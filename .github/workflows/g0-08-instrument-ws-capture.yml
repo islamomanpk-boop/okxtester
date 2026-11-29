@@ -1,0 +1,52 @@
+name: G0-08 OKX Instruments WebSocket Capture
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - src/okx_instrument_ws_monitor.py
+      - src/test_okx_instrument_ws_monitor.py
+      - .github/workflows/g0-08-instrument-ws-capture.yml
+  workflow_dispatch:
+    inputs:
+      duration_seconds:
+        description: "Bounded public metadata capture duration (30-600 seconds)"
+        required: true
+        default: "300"
+permissions:
+  contents: read
+concurrency:
+  group: g0-08-instrument-ws-capture
+  cancel-in-progress: false
+jobs:
+  validate-and-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out price-action-v1
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install WebSocket client
+        run: python -m pip install websocket-client==1.8.0
+      - name: Compile monitor and tests
+        run: python -m py_compile src/okx_instrument_ws_monitor.py src/test_okx_instrument_ws_monitor.py
+      - name: Run offline monitor tests
+        run: python -m unittest discover -s src -p 'test_okx_instrument_ws_monitor.py' -v
+      - name: Capture public instrument changes
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python src/okx_instrument_ws_monitor.py \
+            --duration-seconds "${{ inputs.duration_seconds }}" \
+            --output-dir reports/g0_08_instrument_ws_capture_v1
+      - name: Upload capture evidence
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: g0-08-instrument-ws-capture-${{ github.run_id }}
+          path: reports/g0_08_instrument_ws_capture_v1/
+          if-no-files-found: error
+          retention-days: 90
