@@ -1,0 +1,51 @@
+import unittest
+
+from okx_instrument_ws_monitor import (
+    INST_IDS,
+    decode_json_object,
+    instrument_request_path,
+    message_targets_project_instruments,
+    sha256_hex,
+)
+
+
+class InstrumentWebSocketMonitorTests(unittest.TestCase):
+    def test_decode_requires_json_object(self):
+        with self.assertRaises(ValueError):
+            decode_json_object("[]")
+        with self.assertRaises(ValueError):
+            decode_json_object("{bad")
+
+    def test_target_filter_accepts_project_instrument(self):
+        message = {"arg": {"channel": "instruments"}, "data": [{"instId": "BTC-USDT-SWAP"}]}
+        self.assertTrue(message_targets_project_instruments(message))
+
+    def test_target_filter_rejects_other_instrument(self):
+        message = {"arg": {"channel": "instruments"}, "data": [{"instId": "XRP-USDT-SWAP"}]}
+        self.assertFalse(message_targets_project_instruments(message))
+
+    def test_control_events_are_retained(self):
+        self.assertTrue(message_targets_project_instruments({"event": "subscribe", "connId": "abc"}))
+        self.assertTrue(message_targets_project_instruments({"event": "error", "code": "60012"}))
+
+    def test_all_five_project_ids_are_explicit(self):
+        self.assertEqual(
+            INST_IDS,
+            ("BTC-USDT-SWAP", "ETH-USDT-SWAP", "SOL-USDT-SWAP",
+             "DOGE-USDT-SWAP", "AVAX-USDT-SWAP"),
+        )
+
+    def test_rest_request_is_scoped_to_exact_swap(self):
+        path = instrument_request_path("BTC-USDT-SWAP")
+        self.assertIn("instType=SWAP", path)
+        self.assertIn("instId=BTC-USDT-SWAP", path)
+
+    def test_raw_hash_is_stable(self):
+        self.assertEqual(
+            sha256_hex('{"event":"subscribe"}'),
+            "d9a8e7a4b3c5a8f2d4f6b7a9c0d1e2f3",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
