@@ -38,6 +38,10 @@ def is_okx_heartbeat_ping(raw):
     return raw == "ping" or raw == b"ping"
 
 
+def is_okx_heartbeat_pong(raw):
+    return raw == "pong" or raw == b"pong"
+
+
 def respond_to_okx_heartbeat(ws, raw, lifecycle_handle=None, connection_number=None):
     if not is_okx_heartbeat_ping(raw):
         return False
@@ -223,13 +227,46 @@ def capture(duration_seconds, output_dir, max_reconnects=5):
                     write_jsonl(baseline_file, baseline)
                     counts["rest_baselines"] += 1
 
+                # OKX closes an otherwise healthy connection after 30 seconds
+                # without inbound traffic. The instruments channel is quiet
+                # most of the time, so send the documented text "ping" after
+                # 15 seconds of silence and require the matching "pong".
+                last_message_at = time.monotonic()
+                heartbeat_sent_at = None
                 while time.monotonic() < deadline:
                     try:
                         raw = ws.recv()
                     except websocket.WebSocketTimeoutException:
+                        now = time.monotonic()
+                        if heartbeat_sent_at is not None and now - heartbeat_sent_at > 10:
+                            raise TimeoutError("Timed out waiting for OKX heartbeat pong")
+                        if heartbeat_sent_at is None and now - last_message_at >= 15:
+                            ws.send("ping")
+                            heartbeat_sent_at = now
+                            write_jsonl(lifecycle_file, {
+                                "event": "heartbeat_ping_sent",
+                                "at_utc": utc_now(),
+                                "connection_number": connection_number,
+                            })
                         continue
                     if not raw:
                         continue
+                    now = time.monotonic()
+                    if is_okx_heartbeat_pong(raw):
+                        round_trip_ms = (
+                            round((now - heartbeat_sent_at) * 1000)
+                            if heartbeat_sent_at is not None else None
+                        )
+                        write_jsonl(lifecycle_file, {
+                            "event": "heartbeat_pong_received",
+                            "at_utc": utc_now(),
+                            "connection_number": connection_number,
+                            "round_trip_ms": round_trip_ms,
+                        })
+                        heartbeat_sent_at = None
+                        last_message_at = now
+                        continue
+                    last_message_at = now
                     if respond_to_okx_heartbeat(ws, raw, lifecycle_file, connection_number):
                         continue
                     parsed = decode_json_object(raw)
