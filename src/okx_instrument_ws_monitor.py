@@ -319,6 +319,10 @@ def main(argv=None):
     print(f"Captured WebSocket records: {summary['counts']['websocket_records']}")
     print(f"Connection gaps: {summary['counts']['connection_gaps']}")
     print(f"Summary: {args.output_dir / 'instrument_ws_capture_summary.json'}")
+    if summary["errors"]:
+        print("Connection diagnostics:")
+        for error in summary["errors"]:
+            print(f"  - {error}")
     if summary["status"] != "CAPTURE_COMPLETED":
         raise SystemExit(1)
 
