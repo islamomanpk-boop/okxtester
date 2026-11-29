@@ -5,6 +5,7 @@ from okx_instrument_ws_monitor import (
     decode_json_object,
     instrument_request_path,
     is_okx_heartbeat_ping,
+    is_okx_heartbeat_pong,
     message_targets_project_instruments,
     sha256_hex,
 )
@@ -22,6 +23,9 @@ class InstrumentWebSocketMonitorTests(unittest.TestCase):
         self.assertTrue(is_okx_heartbeat_ping(b"ping"))
         self.assertFalse(is_okx_heartbeat_ping("pong"))
         self.assertFalse(is_okx_heartbeat_ping('{"event":"subscribe"}'))
+        self.assertTrue(is_okx_heartbeat_pong("pong"))
+        self.assertTrue(is_okx_heartbeat_pong(b"pong"))
+        self.assertFalse(is_okx_heartbeat_pong("ping"))
 
     def test_target_filter_accepts_project_instrument(self):
         message = {"arg": {"channel": "instruments"}, "data": [{"instId": "BTC-USDT-SWAP"}]}
