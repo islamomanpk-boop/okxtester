@@ -17,7 +17,7 @@ from urllib.request import Request, urlopen
 import websocket
 
 BASE_URL = "https://www.okx.com"
-WS_URL = "wss://ws.okx.com:8443/ws/v5/public"
+WS_URL = "wss://ws.okx.com/ws/v5/public"
 ASSETS = ("BTC", "ETH", "SOL", "DOGE", "AVAX")
 INST_IDS = tuple(f"{asset}-USDT-SWAP" for asset in ASSETS)
 USER_AGENT = "okxtester-g0-08-instrument-ws-monitor/1.0"
@@ -162,7 +162,7 @@ def capture(duration_seconds, output_dir, max_reconnects=5):
          lifecycle_path.open("w", encoding="utf-8") as lifecycle_file:
         connection_number = 0
         while time.monotonic() < deadline:
-            if connection_number > max_reconnects:
+            if connection_number > max_reconnects + 1:
                 errors.append("maximum reconnect attempts exceeded")
                 break
             connection_number += 1

@@ -43,7 +43,7 @@ class InstrumentWebSocketMonitorTests(unittest.TestCase):
     def test_raw_hash_is_stable(self):
         self.assertEqual(
             sha256_hex('{"event":"subscribe"}'),
-            "d9a8e7a4b3c5a8f2d4f6b7a9c0d1e2f3",
+            "4585245a0c1a1f1c32b80ad951715a01187e9c0496776f66790d9a1c15233b83",
         )
 
 
