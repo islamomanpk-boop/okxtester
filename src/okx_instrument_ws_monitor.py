@@ -34,6 +34,23 @@ def sha256_hex(value):
     return hashlib.sha256(value).hexdigest()
 
 
+def is_okx_heartbeat_ping(raw):
+    return raw == "ping" or raw == b"ping"
+
+
+def respond_to_okx_heartbeat(ws, raw, lifecycle_handle=None, connection_number=None):
+    if not is_okx_heartbeat_ping(raw):
+        return False
+    ws.send("pong")
+    if lifecycle_handle is not None:
+        write_jsonl(lifecycle_handle, {
+            "event": "heartbeat_ping_pong",
+            "at_utc": utc_now(),
+            "connection_number": connection_number,
+        })
+    return True
+
+
 def decode_json_object(raw):
     try:
         value = json.loads(raw)
@@ -125,6 +142,8 @@ def wait_for_subscription_ack(ws, raw_handle, connection_number, deadline):
             continue
         if not raw:
             continue
+        if respond_to_okx_heartbeat(ws, raw):
+            continue
         parsed = decode_json_object(raw)
         record_ws_message(raw_handle, raw, connection_number)
         if parsed.get("event") == "error":
@@ -210,6 +229,8 @@ def capture(duration_seconds, output_dir, max_reconnects=5):
                     except websocket.WebSocketTimeoutException:
                         continue
                     if not raw:
+                        continue
+                    if respond_to_okx_heartbeat(ws, raw, lifecycle_file, connection_number):
                         continue
                     parsed = decode_json_object(raw)
                     if message_targets_project_instruments(parsed):
