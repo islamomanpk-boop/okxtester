@@ -65,7 +65,7 @@ The single controlling roadmap is `docs/research_checkpoints/2026-11-25_phase3_e
 
 | Gate | Required outcome | Current status |
 |---|---|---|
-| G0 | Archive/source readiness: exact source/event ledgers and hashes, causal availability, market/funding inputs, instrument/fee/mark provenance | **CONDITIONAL HOLD — not passed**; funding file coverage G0-01/G0-02 closed for audited Termux files; G0-03 fail-closed contract implemented and focused CI passed but full acceptance remains open |
+| G0 | Archive/source readiness: exact source/event ledgers and hashes, causal availability, market/funding inputs, instrument/fee/mark provenance | **CONDITIONAL HOLD — not passed**; G0-01/G0-02 closed for audited files; G0-04/G0-05 accepted/closed; G0-03, G0-07, G0-08 and G0-09 remain open/partial. See the 2026-11-30 [supporting-evidence reconciliation](research_checkpoints/2026-11-30_gate0_supporting_evidence_reconciliation_v1.md). |
 | G1 | Complete descriptive lifecycle for rejection, breakout continuation, and failed-breakout reversal | **COMPLETE — descriptive lifecycle scope accepted**; P3-13 rejection Module A and P3-14 breakout/failed-breakout Module B both formally accepted. This does not imply strategy execution or profitability validation. |
 | G2 | Compare 1M/3M/5M/15M execution on identical completed 15M signals | Open |
 | G3 | Freeze and compare causal entry methods with fill/miss/expiry rules | Open |
@@ -73,6 +73,8 @@ The single controlling roadmap is `docs/research_checkpoints/2026-11-25_phase3_e
 | G5 | Accept single-trade and portfolio engines with realistic costs/funding and deterministic tests | Partial/open |
 | G6 | Backtest each Phase 3 family separately under frozen risk/accounting rules | Not authorized |
 | G7 | Chronological validation with untouched OOS data | Not started |
+
+**Latest status reconciliation (2026-11-30):** G0-04 and G0-05 are accepted/closed; G0-03, G0-07, G0-08 and G0-09 remain open/partial. The detailed item-level evidence and limitations are recorded in [the supporting-evidence reconciliation addendum](research_checkpoints/2026-11-30_gate0_supporting_evidence_reconciliation_v1.md). This supersedes stale blocker wording in earlier snapshots only for the named items.
 
 **Current hard stop:** Do not run Phase 3 strategy PnL backtests until G0–G5 have documented passes. Gate 0 remains conditional hold. The roadmap, G0 audit, and G0-03 funding checkpoint are the source of truth for individual blockers.
 
