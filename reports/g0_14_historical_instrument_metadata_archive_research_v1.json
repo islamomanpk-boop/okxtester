@@ -1,0 +1,91 @@
+{
+  "audit_id": "G0-14_HISTORICAL_INSTRUMENT_METADATA_ARCHIVE_RESEARCH_V1",
+  "captured_at_utc": "2026-11-30",
+  "scope": {
+    "exchange": "OKX",
+    "instruments": [
+      "BTC-USDT-SWAP",
+      "ETH-USDT-SWAP",
+      "SOL-USDT-SWAP",
+      "DOGE-USDT-SWAP",
+      "AVAX-USDT-SWAP"
+    ],
+    "fields_of_interest": [
+      "tickSz",
+      "ctVal",
+      "lotSz",
+      "minSz"
+    ],
+    "mode": "public/read-only research",
+    "excluded": [
+      "LINK",
+      "authenticated account access",
+      "order placement"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "subject": "OKX instruments WebSocket channel",
+      "finding": "A current third-party OKX API client reference documents that the instruments WebSocket channel can send only changed instruments, and that upcomingChanges can describe future tickSz, minSz, or maxMktSz changes. It recommends upserting actual instrument records and not treating absent records as deletions.",
+      "evidence_level": "documented_current_behavior",
+      "historical_value": "Potential forward-looking capture source only; it does not provide a complete retrospective history or prove prior values.",
+      "source_url": "https://github.com/burakoner/OKX.Api/blob/master/docs/reference/public.md",
+      "source_detail": "Instrument Catalog and Incremental Updates section; cites OKX September 30 notice and official instruments channel."
+    },
+    {
+      "id": "F2",
+      "subject": "OKX daily public trade archives",
+      "finding": "A third-party archive importer documents daily OKX trade ZIP files on the OKX CDN, with swap file naming based on instrument ID and UTC+8 daily boundaries. It notes BTC swap files start in October 2021. Archive availability must be checked per instrument and date.",
+      "evidence_level": "documented_archive_format",
+      "historical_value": "Trade prints can be used to test observed price-grid increments, but cannot independently establish the exact minimum permitted tick size or order validation grid.",
+      "source_url": "https://docs.lrvx.dev/how-to/import-multi-exchange-archives/",
+      "source_detail": "OKX URL layout, columns, and days/time-zones sections."
+    },
+    {
+      "id": "F3",
+      "subject": "Current API metadata is not a historical archive",
+      "finding": "The current public instruments endpoint returns current instrument metadata. The earlier G0-13 probe found empty upcChg arrays for all five target instruments.",
+      "evidence_level": "project_read_only_probe",
+      "historical_value": "Empty current upcChg arrays are not evidence that no historical tick-size changes occurred.",
+      "related_report": "reports/g0_13_historical_tick_size_audit_preliminary_v1.json"
+    }
+  ],
+  "assessment_by_instrument": {
+    "BTC-USDT-SWAP": "No complete dated tickSz archive identified in this research pass. Daily trade archive availability is documented in general; BTC swap archive is reported from October 2021.",
+    "ETH-USDT-SWAP": "No complete dated tickSz archive identified in this research pass.",
+    "SOL-USDT-SWAP": "No complete dated tickSz archive identified in this research pass.",
+    "DOGE-USDT-SWAP": "No complete dated tickSz archive identified in this research pass. Existing G0-13 launch/current evidence still indicates a post-launch change, but exact effective date remains unresolved.",
+    "AVAX-USDT-SWAP": "No complete dated tickSz archive identified in this research pass. Existing G0-13 official notice documents 0.01 to 0.001 in the 2023-08-24 UTC window."
+  },
+  "methodology_limits": [
+    "A historical trade price lying on a decimal grid does not prove that the exchange's minimum tick was that grid.",
+    "Absence of a contract from a sampled announcement or archive is not proof that no change occurred.",
+    "No historical tickSz values are inferred or fabricated from OHLC candles or trade prints.",
+    "No complete retrospective metadata archive covering all five instruments has been verified."
+  ],
+  "next_steps": [
+    "Check dated GitHub repository history and archived exchange metadata snapshots for exact instrument records and timestamps.",
+    "Search official OKX announcement history for each target instrument and distinguish contract family and quote currency exactly.",
+    "If retrospective coverage remains incomplete, preserve the gap and implement a future read-only metadata change collector only after approval."
+  ],
+  "sources": [
+    {
+      "title": "OKX.Api public reference: Instrument Catalog and Incremental Updates",
+      "url": "https://github.com/burakoner/OKX.Api/blob/master/docs/reference/public.md"
+    },
+    {
+      "title": "lrvx: Import multi-exchange public archives (OKX section)",
+      "url": "https://docs.lrvx.dev/how-to/import-multi-exchange-archives/"
+    },
+    {
+      "title": "CCXT OKX exchange documentation",
+      "url": "https://docs.ccxt.com/docs/exchanges/okx"
+    },
+    {
+      "title": "OKX official agent skills: instrument discovery",
+      "url": "https://github.com/okx/agent-skills/blob/github-main/skills/okx-cex-market/references/instrument-commands.md"
+    }
+  ],
+  "status": "PARTIAL_RESEARCH_COMPLETE_HISTORICAL_TICK_SIZE_TIMELINES_STILL_UNRESOLVED"
+}
