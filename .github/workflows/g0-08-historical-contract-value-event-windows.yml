@@ -1,0 +1,38 @@
+name: G0-08 Historical Contract-Value Event Windows
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - src/g0_08_historical_contract_value_event_windows.py
+      - .github/workflows/g0-08-historical-contract-value-event-windows.yml
+permissions:
+  contents: read
+concurrency:
+  group: g0-08-historical-contract-value-event-windows
+  cancel-in-progress: false
+jobs:
+  public-event-window-audit:
+    name: Sample historical candles around candidate contract-size changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out price-action-v1
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile read-only event-window sampler
+        run: python -m py_compile src/g0_08_historical_contract_value_event_windows.py
+      - name: Fetch bounded historical public candle windows
+        run: python src/g0_08_historical_contract_value_event_windows.py
+      - name: Upload event-window report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g0-08-historical-contract-value-event-windows-v1
+          path: reports/g0_08_historical_contract_value_event_windows_v1.json
+          if-no-files-found: warn
+          retention-days: 30
