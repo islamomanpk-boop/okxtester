@@ -5,8 +5,8 @@
 
 ## 1. Reproducibility and population
 
-- GitHub Actions run: [46484346044](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484346044) — SUCCESS.
-- Output artifact: [phase3-entry-opportunity-audit-46484346044](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484346044/artifacts/15409711116), artifact ID `15409711116`, ZIP SHA-256 `ae622a591126f63cbb20b324eddc4e43643804ad8b9a2f5dc3463a77f6df8667`.
+- GitHub Actions run: [46484355206](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484355206) — SUCCESS.
+- Output artifact: [phase3-entry-opportunity-audit-46484355206](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484355206/artifacts/15408643862), artifact ID `15408643862`, ZIP SHA-256 `ddc0c789fbc56f7d9343b7a22aa9ea996f42215abb61c1ece348c25df66a00e7`.
 - Canonical candidate artifact ID `15265023491`; ZIP SHA-256 `0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935`.
 - Canonical ledger: 4,947 rows; CSV SHA-256 `325c714e5923612a711d18a855d1540e1f59b27d26d65636ebabd7578c81bb43`.
 - Dispositions preserved: 2,856 eligible, 1,884 rejected, 207 expired. No rejected/expired rows were promoted.
