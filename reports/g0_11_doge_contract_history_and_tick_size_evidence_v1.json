@@ -1,0 +1,97 @@
+{
+  "audit_id": "G0-11_DOGE_CONTRACT_HISTORY_AND_TICK_SIZE_EVIDENCE_V1",
+  "captured_at_utc": "2026-11-30",
+  "scope": "DOGE-USDT linear perpetual contract face-value history and current live/demo tick-size comparison",
+  "instruments": ["DOGE-USDT-SWAP"],
+  "findings": [
+    {
+      "date": "2020-07-10",
+      "environment": "live",
+      "face_value": "1000 DOGE",
+      "tick_size": "0.000001",
+      "status": "official_launch_specification",
+      "source": "https://www.okx.com/en-us/help/margin-trading-and-savings-for-doge-and-dogeusdt-perpetual-swap-now-available",
+      "notes": "OKX launch notice states DOGEUSDT perpetual went live at 03:00 UTC on 2020-07-10 with face value 1000 DOGE and tick size 0.000001."
+    },
+    {
+      "date": "2021-05-25",
+      "environment": "live",
+      "face_value_change": "1000 DOGE -> 10 DOGE",
+      "status": "postponed_not_confirmed_executed",
+      "source": "https://www.okx.com/en-gb/help/postponement-of-face-value-adjustment",
+      "notes": "OKX explicitly states the adjustment originally scheduled for 2021-05-25 was postponed due to market volatility. Do not treat this notice as evidence the change occurred."
+    },
+    {
+      "date": "2022-04-14",
+      "environment": "live",
+      "face_value_change": "1000 DOGE -> 10 DOGE",
+      "status": "scheduled_in_reproduced_announcement_execution_unconfirmed",
+      "source": "https://www.coincarp.com/exchange/announcement/okex-5195605187853-okx-will-adjust-the-contract-size-for-usdt-margined-perpetual-futures-contracts/",
+      "notes": "CoinCarp reproduces an OKX announcement scheduling the DOGEUSDT perpetual adjustment for 09:10-09:30 UTC on 2022-04-14. This is secondary-hosted evidence of the schedule, not independent confirmation of actual execution."
+    },
+    {
+      "date": "2024-11-07",
+      "environment": "demo, with explicit alignment statement referring to live",
+      "face_value_change": "10 DOGE -> 1000 DOGE",
+      "status": "official_demo_change_and_live_value_confirmed_by_alignment_statement",
+      "source": "https://www.okx.com/en-gb/help/demo-trading-maintenance-for-several-contracts",
+      "notes": "OKX states demo contract-size changes effective 2024-11-07 would align affected pairs with Live Trading. DOGE/USDT perpetual changes from 10 DOGE to 1000 DOGE. This establishes live was at 1000 DOGE by this date, but does not identify when live returned to 1000."
+    },
+    {
+      "date": "2026-11-30",
+      "environment": "live public instruments API",
+      "face_value": "1000 DOGE",
+      "tick_size": "0.00001",
+      "lot_size": "0.01 contracts",
+      "minimum_size": "0.01 contracts",
+      "status": "captured_current_api_value",
+      "source": "reports/g0_08_current_instrument_specs_public_v1.json",
+      "notes": "Current unauthenticated public instruments response captured on VPS."
+    },
+    {
+      "date": "2026-11-30",
+      "environment": "demo-header public instruments API response",
+      "face_value": "1000 DOGE",
+      "tick_size": "0.0000001",
+      "lot_size": "0.01 contracts",
+      "minimum_size": "0.01 contracts",
+      "status": "captured_current_api_value",
+      "source": "reports/g0_10_live_demo_contract_specs_comparison_v1.json",
+      "notes": "Unauthenticated request included x-simulated-trading: 1. Face value, lot size and minimum size matched live; tick size differed."
+    }
+  ],
+  "timeline_conclusion": {
+    "supported": "DOGEUSDT perpetual launched at 1000 DOGE in July 2020. A 2021 reduction proposal was postponed. A 2022 reduction to 10 DOGE was scheduled in a reproduced announcement, but execution is not independently proven here. OKX's official November 2024 demo maintenance notice says demo DOGE changed from 10 to 1000 DOGE to align with live, establishing live was 1000 DOGE by then. Current 2026 live API also reports 1000 DOGE.",
+    "unresolved": [
+      "Exact live effective timestamp of any 2022 reduction from 1000 to 10 DOGE.",
+      "Exact live effective timestamp when DOGE returned from 10 to 1000 DOGE, if the 2022 change executed.",
+      "Historical tick-size change dates between the 2020 launch tick size and 2026 live/demo values."
+    ],
+    "confidence": "strong_for_2020_launch_and_2024_live_state; incomplete_for_intermediate_live_transition_dates"
+  },
+  "methodology_notes": [
+    "Do not equate an announced schedule with proof of execution.",
+    "Do not treat the 2021 postponed adjustment as executed.",
+    "Do not infer historical tick sizes from contract face-value announcements.",
+    "Current live and demo tickSz values are separate environment metadata and must be sourced from the corresponding environment when validating order prices.",
+    "No authenticated account calls, order placement, or trading actions were performed for this research."
+  ],
+  "sources": [
+    {
+      "type": "official_OKX_launch_notice",
+      "url": "https://www.okx.com/en-us/help/margin-trading-and-savings-for-doge-and-dogeusdt-perpetual-swap-now-available"
+    },
+    {
+      "type": "official_OKX_postponement_notice",
+      "url": "https://www.okx.com/en-gb/help/postponement-of-face-value-adjustment"
+    },
+    {
+      "type": "reproduced_OKX_announcement_secondary_host",
+      "url": "https://www.coincarp.com/exchange/announcement/okex-5195605187853-okx-will-adjust-the-contract-size-for-usdt-margined-perpetual-futures-contracts/"
+    },
+    {
+      "type": "official_OKX_demo_maintenance_notice",
+      "url": "https://www.okx.com/en-gb/help/demo-trading-maintenance-for-several-contracts"
+    }
+  ]
+}
