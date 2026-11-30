@@ -35,13 +35,12 @@ def target_levels(row):
     lo=float(row["frozen_lower_boundary"]); hi=float(row["frozen_upper_boundary"])
     midpoint=(lo+hi)/2.0
     side=row["side"]; family=row["family"]; bside=row["boundary_side"]
-    out={"RANGE_MIDPOINT":midpoint,"OPPOSITE_RANGE_BOUNDARY":hi if side=="LONG" else lo}
     if family=="BREAKOUT_CONTINUATION":
         width=hi-lo
-        out["ONE_RANGE_WIDTH_MEASURED_MOVE"]=(hi+width if side=="LONG" and bside=="UPPER"
-                                                else lo-width if side=="SHORT" and bside=="LOWER"
-                                                else None)
-    return out
+        measured=(hi+width if side=="LONG" and bside=="UPPER"
+                  else lo-width if side=="SHORT" and bside=="LOWER" else None)
+        return {"RANGE_MIDPOINT":midpoint,"ONE_RANGE_WIDTH_MEASURED_MOVE":measured}
+    return {"RANGE_MIDPOINT":midpoint,"OPPOSITE_RANGE_BOUNDARY":hi if side=="LONG" else lo}
 
 def geometry(entry_price, side, stop, target):
     if not all(math.isfinite(x) and x>0 for x in (entry_price,stop,target)):
