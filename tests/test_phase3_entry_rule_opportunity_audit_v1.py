@@ -56,7 +56,7 @@ class EntryOpportunityAuditTests(unittest.TestCase):
         result = limit_opportunity(bars, self.candidate(), 99.0, 0, 960000)
         self.assertEqual(result["status"], "TOUCH_OPPORTUNITY")
         self.assertTrue(result["gap_crossed"])
-        self.assertEqual(result["ambiguous"], "OPEN_THROUGH_LIMIT")
+        self.assertEqual(result["ambiguity"], "OPEN_THROUGH_LIMIT")
 
     def test_invalidation_without_touch(self):
         bars = self.make_bars([
