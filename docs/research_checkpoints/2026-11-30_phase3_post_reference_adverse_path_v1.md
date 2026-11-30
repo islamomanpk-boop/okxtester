@@ -61,3 +61,28 @@ The complete JSON and CSV retain asset, family, side, boundary side, candidate I
 The remaining useful entry work is a concise review of the family/asset/side/cluster tables and any material outliers, followed by a decision on whether the entry research is sufficient to move to a separately predeclared stop/target hypothesis study. Avoid expanding into a large parameter grid.
 
 No stop/target simulation, sizing, fees/funding rerun, actual fills, order-book model, trade PnL or profitability claim. Gate 0 remains CONDITIONAL HOLD; this is not a formal Gate 2/3 closeout.
+
+
+## 6. Cluster-level tail watchlist (not exclusions)
+
+The detailed side/family/asset cluster tables identify several higher-tail cells at 60m. Values below are P90 of the per-cluster median adverse excursion (bps), with the number of represented clusters in parentheses:
+
+| Method | Family / asset / side | 60m cluster-median P90 | 240m cluster-median P90 |
+|---|---|---:|---:|
+| E0 | Breakout continuation / DOGE / LONG | 185.0 (47) | 229.9 |
+| E0 | Resistance rejection / SOL / SHORT | 150.6 (45) | 227.6 |
+| E0 | Support rejection / AVAX / LONG | 136.4 (50) | 349.6 |
+| E1 | Support rejection / AVAX / LONG | 214.2 (45) | 343.9 |
+| E1 | Resistance rejection / SOL / SHORT | 193.1 (42) | 272.4 |
+| E1 | Breakout continuation / DOGE / LONG | 185.7 (36) | 245.3 |
+| E2 | Support rejection / SOL / LONG | 230.1 (22) | 287.3 |
+| E2 | Resistance rejection / SOL / SHORT | 229.6 (21) | 386.9 |
+| E2 | Support rejection / AVAX / LONG | 221.2 (26) | 381.0 |
+| E3 3m | Breakout continuation / DOGE / LONG | 152.5 (42) | 229.0 |
+| E3 3m | Support rejection / AVAX / LONG | 128.7 (47) | 294.8 |
+| E3 3m | Breakout continuation / SOL / LONG | 128.0 (51) | 200.8 |
+| E3 5m | Breakout continuation / DOGE / LONG | 165.4 (41) | 235.0 |
+| E3 5m | Breakout continuation / AVAX / SHORT | 147.5 (43) | 268.7 |
+| E3 5m | Resistance rejection / AVAX / SHORT | 131.0 (43) | 234.4 |
+
+These cells are an outlier-review list only. The counts are clusters, not independent trades. E1/E2 remain conditional touch samples with post-touch-candle measurements; do not compare their tails as post-fill risk. Keep these asset/family/side cells visible when designing any later structural-stop hypotheses rather than removing them or tuning them away.
