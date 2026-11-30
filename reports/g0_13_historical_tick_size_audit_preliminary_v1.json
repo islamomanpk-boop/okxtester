@@ -107,7 +107,8 @@
     "Original listing tick sizes for all five exact USDT-margined swap instruments.",
     "Historical tick-size timeline for BTC-USDT-SWAP and ETH-USDT-SWAP; listing tick size records are still needed.",
     "DOGE-USDT-SWAP tick-size change from launch 0.000001 to current 0.00001, exact announcement/effective date.",
-    "Whether AVAX-USDT-SWAP or SOL-USDT-SWAP had earlier tick changes before the located announcements."
+    "Whether AVAX-USDT-SWAP or SOL-USDT-SWAP had earlier tick changes before the located announcements.",
+    "Public instruments endpoint upcChg returned empty arrays for all five contracts; historical tick-size changes still require archived notices or third-party historical metadata."
   ],
   "confidence": "official_sources_confirm_SOL_USDT_2023_adjustment_AVAX_USDT_2023_adjustment_and_DOGE_launch_tick; full history remains incomplete",
   "sources": [
@@ -198,5 +199,38 @@
     "finding": "OKX public instruments endpoint supplies current instrument configuration; the instruments WebSocket channel publishes subsequent updates. These sources do not by themselves provide a complete pre-connection historical tick-size archive.",
     "source": "https://app.okx.com/docs-v5/trick_en/",
     "implication": "A future read-only WebSocket capture can preserve changes going forward; recovering past effective dates requires archived exchange notices or third-party historical instrument metadata."
+  },
+  "upcChg_live_public_api_probe": {
+    "captured_date": "2026-11-30",
+    "endpoint": "GET https://www.okx.com/api/v5/public/instruments?instType=SWAP",
+    "authenticated": false,
+    "request_headers": {
+      "User-Agent": "OKX-Historical-Spec-Audit/1.0"
+    },
+    "result": "success; code 0; all five instruments found",
+    "instruments": {
+      "BTC-USDT-SWAP": {
+        "tickSz": "0.1",
+        "upcChg": []
+      },
+      "ETH-USDT-SWAP": {
+        "tickSz": "0.01",
+        "upcChg": []
+      },
+      "SOL-USDT-SWAP": {
+        "tickSz": "0.01",
+        "upcChg": []
+      },
+      "DOGE-USDT-SWAP": {
+        "tickSz": "0.00001",
+        "upcChg": []
+      },
+      "AVAX-USDT-SWAP": {
+        "tickSz": "0.001",
+        "upcChg": []
+      }
+    },
+    "interpretation": "The live public endpoint returned empty upcChg arrays for all five instruments. This does not provide past tick-size changes. It indicates no upcChg entries were present in this response at capture time; do not interpret empty arrays as proof that no historical changes occurred.",
+    "limitation": "Current instruments endpoint is a snapshot and this field did not expose historical effective-time records in this test."
   }
 }
