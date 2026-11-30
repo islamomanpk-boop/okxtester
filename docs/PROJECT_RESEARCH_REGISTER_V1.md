@@ -1259,3 +1259,17 @@ Next: review the detailed family/asset/side/cluster tables for material outliers
 
 
 A further review of the 150 cluster-path groups added a bounded high-tail watchlist to the checkpoint. Notable 60m cluster-median P90 cells include E2 SOL support rejection LONG 230.1 bps (22 clusters), E2 SOL resistance rejection SHORT 229.6 bps (21 clusters), E1 AVAX support rejection LONG 214.2 bps (45 clusters), E1 SOL resistance rejection SHORT 193.1 bps (42 clusters), and E0 DOGE breakout continuation LONG 185.0 bps (47 clusters). These are outlier-review targets, not exclusions or independent-trade estimates. See section 6 of `docs/research_checkpoints/2026-11-30_phase3_post_reference_adverse_path_v1.md`.
+
+
+
+### 12.76 Phase 3 structural stop/target geometry audit (2026-11-30)
+
+GitHub Actions [run 46487993105](https://github.com/islamomanpk-boop/okxtester/actions/runs/46487993105) succeeded; 10/10 synthetic contract tests passed. The same G0-05 canonical ledger (4,947 dispositions; 2,856 eligible) was reused and all dispositions retained. Artifact ID 15409823711, ZIP SHA-256 de358e6bfae0bc8ae0bbd18ace94fbef2763a7a58ac8dc4b35072830652e2861. The 46,698 output rows cover E0 immediate 1m and E3 completed 3m/5m references; E1/E2 touch-only methods were excluded because OHLC touch is not a verified fill.
+
+Predeclared stop references: signal-candle extreme, family invalidation boundary, and the farther adverse of both. Targets: range midpoint; opposite range boundary for rejection families; one-range-width measured move for breakout continuation. The report includes 600 family/asset/side/stop/target groups.
+
+For the farther-of-both stop, pooled geometric R P50 values for E0 were 3.01 (midpoint), 6.89 (opposite boundary/rejections), and 7.85 (measured move/breakouts); E3 3m 2.39, 5.66, 6.10; E3 5m 2.26, 5.42, 5.79. Cluster-median R P50/P90 and full family/asset breakdowns are in docs/research_checkpoints/2026-11-30_phase3_structural_stop_target_geometry_v1.md.
+
+**Critical limitation:** these are geometric distances only, not evidence targets are reached or stops survive. E3 has 428 no-confirmation candidates at 3m and 514 at 5m. No path collision, intrabar ordering, fill, PnL, win rate, expectancy, drawdown or profitability was tested. No entry or stop/target winner selected. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
+
+Next bounded step: 1m path feasibility with conservative same-candle ambiguity, stop gaps, missing-minute censoring, expiry, and cluster dependence. Do not tune the geometry using outcomes.
