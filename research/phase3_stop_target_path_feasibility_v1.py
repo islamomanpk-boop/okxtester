@@ -21,10 +21,14 @@ def scan_path(bars,entry_ts,side,stop,target,end_ts):
             return {"status":"CENSORED_DATA_GAP","event_ts_ms":None,"bars_scanned":scanned}
         o,h,l=bars.open[i],bars.high[i],bars.low[i]
         scanned+=1
-        stop_open=(o<=stop if side=="LONG" else o>=stop)
-        target_open=(o>=target if side=="LONG" else o<=target)
-        if stop_open: return {"status":"STOP_GAP_OPEN","event_ts_ms":ts,"bars_scanned":scanned}
-        if target_open: return {"status":"TARGET_GAP_OPEN_FILL_UNRESOLVED","event_ts_ms":ts,"bars_scanned":scanned}
+        stop_gap=(o<stop if side=="LONG" else o>stop)
+        stop_equal=(o==stop)
+        target_gap=(o>target if side=="LONG" else o<target)
+        target_equal=(o==target)
+        if stop_gap: return {"status":"STOP_GAP_OPEN","event_ts_ms":ts,"bars_scanned":scanned}
+        if stop_equal: return {"status":"STOP_OPEN_TOUCH_EXECUTION_UNRESOLVED","event_ts_ms":ts,"bars_scanned":scanned}
+        if target_gap: return {"status":"TARGET_GAP_OPEN_FILL_UNRESOLVED","event_ts_ms":ts,"bars_scanned":scanned}
+        if target_equal: return {"status":"TARGET_OPEN_TOUCH_FILL_UNRESOLVED","event_ts_ms":ts,"bars_scanned":scanned}
         stop_hit=(l<=stop if side=="LONG" else h>=stop)
         target_hit=(h>=target if side=="LONG" else l<=target)
         if stop_hit and target_hit: return {"status":"SAME_BAR_STOP_TARGET_AMBIGUOUS","event_ts_ms":ts,"bars_scanned":scanned}
