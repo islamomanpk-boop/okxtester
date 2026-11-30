@@ -1245,3 +1245,14 @@ Side-adjusted distance median versus signal close: E0 immediate 1m 0.00 bps; E1 
 Waiting-path median favourable/adverse excursions: E1 17.96/9.40 bps (n=2,061); E2 24.41/15.58 bps (n=2,502); E3 3m 11.86/9.92 bps (n=2,856); E3 5m 14.55/12.64 bps (n=2,856). E1/E2 exclude the touch candle; E3 includes complete confirmation bars. Different conditional denominators mean these are descriptive, not directly comparable trade returns.
 
 **Next:** post-reference adverse path distributions by family, asset, side and overlap cluster, keeping conditional denominators explicit. No entry winner selected, no stop/target/PnL work, no fees/funding rerun. Gate 0 remains CONDITIONAL HOLD; no Gate 2/3 closeout.
+
+
+### 12.75 Post-reference adverse-path and overlap-cluster descriptives — 2026-11-30
+
+The next bounded descriptive pass succeeded in GitHub Actions [run 46485273539](https://github.com/islamomanpk-boop/okxtester/actions/runs/46485273539); 9/9 synthetic tests passed. Artifact ID `15408093290`, ZIP SHA-256 `84218440ac2f80582c24991a550572a86f45c96ae45df8cd5f8cbef28978532d`. It retains the same 2,856 candidates and adds 292 method/family/asset/side/boundary/disposition path groups and 150 overlap-cluster adverse-path groups.
+
+At the pooled method level, candidate-level P50/P90 adverse excursion (bps) at 15m/60m/240m respectively: E0 16.10/51.13, 32.80/107.80, 64.13/205.19; E1 18.96/62.68, 35.69/121.75, 68.22/210.10; E2 17.97/63.85, 35.67/118.53, 67.07/209.94; E3 3m 16.04/51.07, 33.98/109.04, 63.81/199.87; E3 5m 16.37/51.80, 33.14/104.14, 62.32/193.99. Equal-weighted overlap-cluster median P50/P90 distributions are reported separately in `docs/research_checkpoints/2026-11-30_phase3_post_reference_adverse_path_v1.md`.
+
+**Measurement caveat:** E1/E2 adverse windows start after the touch candle and are not post-fill outcomes; E0/E3 start from bar-open references, and confirmation/touch denominators differ. No method ranking or profitability inference is allowed. The cluster summaries preserve dependence; candidate rows are not independent.
+
+Next: review the detailed family/asset/side/cluster tables for material outliers, then decide whether entry work is sufficient to move to a separately predeclared stop/target hypothesis study. Do not expand into a large parameter grid. No stop/target simulation or PnL yet; Gate 0 remains CONDITIONAL HOLD.
