@@ -51,7 +51,7 @@ class EntryOpportunityAuditTests(unittest.TestCase):
 
     def test_limit_open_through_is_not_claimed_as_fill(self):
         bars = self.make_bars([
-            (900000, 98.5, 100, 98, 99),
+            (900000, 98.5, 100.2, 98, 100.1),
         ])
         result = limit_opportunity(bars, self.candidate(), 99.0, 0, 960000)
         self.assertEqual(result["status"], "TOUCH_OPPORTUNITY")
