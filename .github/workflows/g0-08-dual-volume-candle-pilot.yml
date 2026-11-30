@@ -1,0 +1,38 @@
+name: G0-08 OKX Dual-Volume Historical Candle Pilot
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - src/g0_08_dual_volume_candle_pilot.py
+      - .github/workflows/g0-08-dual-volume-candle-pilot.yml
+permissions:
+  contents: read
+concurrency:
+  group: g0-08-dual-volume-candle-pilot
+  cancel-in-progress: false
+jobs:
+  public-candle-pilot:
+    name: Sample historical dual-volume candles for five USDT perpetuals
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out price-action-v1
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile read-only pilot
+        run: python -m py_compile src/g0_08_dual_volume_candle_pilot.py
+      - name: Fetch three small historical windows per asset
+        run: python src/g0_08_dual_volume_candle_pilot.py
+      - name: Upload pilot report even if the data check fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g0-08-dual-volume-candle-pilot-v1
+          path: reports/g0_08_dual_volume_candle_pilot_v1.json
+          if-no-files-found: warn
+          retention-days: 30
