@@ -828,3 +828,12 @@ This is dated risk-tier metadata, not AVAX face-value evidence. Contract counts 
 Private detail: okxtester_private/research/G0_08_AVAX_POSITION_TIER_CHANGE_2026-02-04_EVIDENCE_2026-11-30.md. Official source: https://www.okx.com/ro/help/okx-to-adjust-position-tiers-of-several-futures-20260130
 
 **Disposition:** one additional effective-dated AVAX position-tier change is evidenced. AVAX historical ctVal/ctMult, full five-asset parameter history, and account-specific fee/jurisdiction evidence remain open. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD.
+
+
+### 12.52 G0-08 AVAX-USDT 2025 position-tier adjustment — 2025-02-10
+
+A targeted official-notice check found an additional AVAXUSDT Perpetual risk-tier change scheduled for 2025-02-10 06:00–10:00 UTC (OKX notice published 2025-02-07). Tier 1/2/3 maximum contract limits increased from 1,000 / 2,000 / 4,500 to 4,500 / 10,000 / 18,000 contracts; MMR, minimum IMR and maximum leverage remained 0.65%/2.00%/50x, 1.00%/2.50%/40x, and 1.50%/5.00%/20x. Tier 4's incremental amount step changed from 4,500 to 18,000 contracts.
+
+Official source: https://www.okx.com/en-us/help/okx-to-adjust-position-tiers-of-several-futures-20250207. Detailed evidence is in the private AVAX position-tier addendum. This is contract-count risk-tier metadata, not contract face-value evidence; historical AVAX ctVal/ctMult remains unresolved. The notice does not establish account-specific margin tier or jurisdiction applicability.
+
+**Disposition:** the public AVAX tier history now includes a dated Feb 2025 increase and Feb 2026 reduction in maximum contract limits. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD.
