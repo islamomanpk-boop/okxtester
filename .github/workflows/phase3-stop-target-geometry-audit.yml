@@ -29,11 +29,11 @@ jobs:
         run: python -m unittest discover -s tests -p "test_phase3_stop_target_geometry_audit_v1.py" -v
       - name: Download and verify canonical G0-05 artifact
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/g005 /tmp/geometry-output
-          curl --fail --location -H "Authorization: Bearer \${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/\${GITHUB_REPOSITORY}/actions/artifacts/15265023491/zip" -o /tmp/g005/canonical.zip
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15265023491/zip" -o /tmp/g005/canonical.zip
           echo "0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935  /tmp/g005/canonical.zip" | sha256sum --check
           unzip -q /tmp/g005/canonical.zip -d /tmp/g005/unpacked
           LEDGER="$(find /tmp/g005/unpacked -type f -name 'g0_05_canonical_candidate_ledger.csv' -print -quit)"
@@ -44,7 +44,7 @@ jobs:
           python research/phase3_stop_target_geometry_audit_v1.py --ledger "$LEDGER_PATH" --data-dir data/market_1m --out-dir /tmp/geometry-output
       - uses: actions/upload-artifact@v4
         with:
-          name: phase3-stop-target-geometry-\${{ github.run_id }}
+          name: phase3-stop-target-geometry-${{ github.run_id }}
           path: /tmp/geometry-output/
           if-no-files-found: error
           retention-days: 30
