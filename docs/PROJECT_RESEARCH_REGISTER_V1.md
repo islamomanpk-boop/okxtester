@@ -1234,3 +1234,14 @@ Implementation: `research/phase3_entry_rule_opportunity_audit_v1.py`; synthetic 
 **Interpretation:** the four Phase 3 families have materially different midpoint and boundary-touch rates; the same-candle ambiguity on boundary retests is substantial. Completed 3m/5m confirmation occurs more often in this cohort, but this is not evidence of superior price, fills, risk or profitability. Next research remains descriptive: entry reference price versus signal close/boundary and pre-entry favourable/adverse path by family, asset and overlap cluster.
 
 **Disposition:** no fill model, stop/target simulation, trade PnL or profitability claim. Fees/funding were not re-audited. Gate 0 remains CONDITIONAL HOLD; this is not a Gate 2/3 closeout.
+
+
+### 12.74 Entry reference-price and waiting-path descriptives — 2026-11-30
+
+A follow-up audit in GitHub Actions run [46484843862](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484843862) succeeded with the same frozen 2,856 eligible candidates and 14,280 method rows. Artifact ID `15408304876`, ZIP SHA-256 `b1a8171b396bd6040f236ef081d44eb0ab894110d72181862b83f55cfc6b0250`. The output adds side-adjusted reference-price distance to signal close and frozen boundary, plus family/asset/status summaries of wait favourable/adverse excursions.
+
+Side-adjusted distance median versus signal close: E0 immediate 1m 0.00 bps; E1 midpoint touch -7.23 bps; E2 boundary touch -14.08 bps; E3 3m confirmation +7.36 bps; E3 5m confirmation +9.22 bps. Positive is adverse and negative favourable. E1/E2 values are frozen limit reference levels conditional on OHLC touch opportunity, not fill prices. E3 is conditional on confirmation. Family-specific medians and waiting-path distributions are in `docs/research_checkpoints/2026-11-30_phase3_entry_price_and_waiting_path_v1.md`.
+
+Waiting-path median favourable/adverse excursions: E1 17.96/9.40 bps (n=2,061); E2 24.41/15.58 bps (n=2,502); E3 3m 11.86/9.92 bps (n=2,856); E3 5m 14.55/12.64 bps (n=2,856). E1/E2 exclude the touch candle; E3 includes complete confirmation bars. Different conditional denominators mean these are descriptive, not directly comparable trade returns.
+
+**Next:** post-reference adverse path distributions by family, asset, side and overlap cluster, keeping conditional denominators explicit. No entry winner selected, no stop/target/PnL work, no fees/funding rerun. Gate 0 remains CONDITIONAL HOLD; no Gate 2/3 closeout.
