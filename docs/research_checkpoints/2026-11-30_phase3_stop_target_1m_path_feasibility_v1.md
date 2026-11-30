@@ -8,7 +8,7 @@
 - GitHub Actions [run 46489797496](https://github.com/islamomanpk-boop/okxtester/actions/runs/46489797496) — SUCCESS.
 - Synthetic contract tests: **12/12 passed**, including same-bar ambiguity when the candle opens exactly at a barrier.
 - Output artifact ID: 15412151006; ZIP SHA-256: 8dc592fab14c1510fa178ee102d9441c4a1109d7f95b539f04c751735ee0939a.
-- Final script blob: 9d6f... (fetch current branch blob SHA for exact value; see GitHub source).
+- Final script blob SHA: 4e426c153b34dc223882f4d247c717871d58106b.
 - Frozen geometry input artifact ID 15409823711; frozen G0-05 candidate artifact ID 15265023491. Both input ZIP checksums were verified by the workflow before processing.
 - Exactly 4,947 ledger dispositions were read; 2,856 eligible candidate IDs retained. No candidate regeneration or promotion.
 - 46,698 candidate × entry-reference × stop × target rows; 600 summary groups.
