@@ -965,3 +965,52 @@ Private evidence report: `okxtester_private/research/G0_08_HISTORICAL_CONTRACT_V
 **Next step:** extend coarse sampling across earlier 2021–2025 dates for all five assets; if a ratio change appears, densify around that interval and cross-check official notices. Sparse windows cannot establish continuity across the entire sample and do not resolve tick/lot/minimum/maximum-size history, tiers, account-specific historical fees or G0-07.
 
 **Disposition:** the dual-volume method has now been empirically validated at sparse 2022, 2024 and 2025–2026 windows for all five target assets. G0-08 remains OPEN because complete historical plateaus/effective dates and other instrument parameters remain unverified. Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
+
+
+
+### 12.61 G0-08 correction — asset-specific November 2024 maintenance windows — 2026-11-30
+
+A direct review of the two official OKX notices found that the November 2024 Demo-to-Live alignment was split across two schedules, not one:
+- BTC-USDT and ETH-USDT perpetuals: 2024-11-01, 06:00–08:00 UTC. Official notice published 2024-10-25: https://www.okx.com/en-us/help/demo-trading-maintenance-for-several-contracts
+- AVAX-USDT, DOGE-USDT and SOL-USDT perpetuals: 2024-11-07, 02:00–10:00 UTC. Official notice published 2024-11-05: https://www.okx.com/en-gb/help/demo-trading-maintenance-for-several-contracts-241105
+
+The Nov 7 notice lists BTC/USDC and ETH/USDC contracts, not the target BTC-USDT and ETH-USDT instruments. The Nov 1 event-window samples are applicable to BTC/ETH only; the earlier Nov 1 samples for AVAX/DOGE/SOL are comparison observations, not their actual maintenance windows.
+
+The event-window sampler was corrected and rerun. GitHub Actions run 46461397190 completed successfully: 20/20 corrected asset-window pairs, 400/400 completed nonzero-volume candles. Each asset's implied contract value was unchanged before/after its correct schedule:
+- BTC: 0.01 BTC/contract (Nov 1)
+- ETH: 0.1 ETH/contract (Nov 1)
+- SOL: 1 SOL/contract (Nov 7)
+- DOGE: 1,000 DOGE/contract (Nov 7)
+- AVAX: 1 AVAX/contract (Nov 7)
+
+Corrected source commit `c494bd898ac0a15f377ad3c9e652068da4cd84d0`; fetchback blob SHA `d585e99af0d69ed5055a652d10d9fc68b6d4a764`. Artifact ID 15397833195; SHA-256 `cdf93fce435072138dd7d295b64f54a5a2e3e5fc16ff10facad1f9adf6c7cd6f`; downloaded and JSON inspected.
+
+Private evidence: `okxtester_private/research/G0_08_HISTORICAL_CONTRACT_VALUE_EVENT_WINDOW_RESULTS_2026-11-30.md` and corrected 2024 source reconciliation `okxtester_private/research/G0_08_FIVE_ASSET_LIVE_CONTRACT_VALUE_2024_ALIGNMENT_CROSS_CHECK_2026-11-30.md`.
+
+**Disposition:** the 2024 event-window evidence is now asset-date-correct. This corrects the scope of the initial 12.60 run; the 2022 findings are unchanged. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD.
+
+
+### 12.62 G0-08 quarterly historical contract-value grid — 2021–2026 — 2026-11-30
+
+A read-only quarterly grid sampled 20 one-minute candles at 22 UTC anchors from 2021-12-01 through 2026-11-19 for each of BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, DOGE-USDT-SWAP and AVAX-USDT-SWAP.
+
+**Result:** GitHub Actions run 46461261277 completed successfully. All 110/110 asset/date windows returned usable data, with 2,195/2,200 completed nonzero-volume candles. AVAX on 2023-03-01 had 15 valid candles and 5 zero-contract-volume candles; all 15 valid rows agreed. Every other window had 20 valid candles. No window showed ratio dispersion or a different contract value:
+- BTC: 0.01 BTC/contract at all 22 anchors (440 valid candles)
+- ETH: 0.1 ETH/contract at all 22 anchors (440)
+- SOL: 1 SOL/contract at all 22 anchors (440)
+- DOGE: 1,000 DOGE/contract at all 22 anchors (440)
+- AVAX: 1 AVAX/contract at all 22 anchors (435)
+
+This is materially stronger sampled evidence than the initial three-window pilot and supports stable implied contract face values at quarterly checkpoints from December 2021 to November 2026. It is still a coarse grid: it cannot exclude a temporary change between checkpoints or establish exact effective timestamps. The 2022 secondary-source notice remains unauthenticated and is not accepted as a completed change.
+
+Implementation:
+- `src/g0_08_quarterly_contract_value_grid.py`
+- `.github/workflows/g0-08-quarterly-contract-value-grid.yml`
+- Workflow commit `4a2821768a11df35729d202fdf485f113d859980`; script commit `c530f8fdd6454457cde19dd64ac9136999cd30b7`.
+- Artifact ID 15398368272; SHA-256 `39f95360673b1a6036458f4b45ed1855384147cc7eda7f4dbc0e740a130b3ced`. Artifact downloaded and JSON inspected.
+
+Private evidence: `okxtester_private/research/G0_08_QUARTERLY_CONTRACT_VALUE_GRID_RESULTS_2026-11-30.md`.
+
+**Next step:** cross-check the 2021 listing baseline and known official parameter notices. Only expand to monthly/daily sampling if a specific gap remains; no need to indiscriminately densify every interval when all quarterly points agree.
+
+**Disposition:** the dual-volume method now has empirical support across sparse 2021–2026 checkpoints for all five target assets. G0-08 remains OPEN because quarterly sampling does not prove a continuous historical timeline and other instrument-parameter/account-fee requirements remain unresolved. Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
