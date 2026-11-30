@@ -32,6 +32,25 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def percentile(values, p):
+    values = sorted(float(v) for v in values if v is not None and math.isfinite(float(v)))
+    if not values:
+        return None
+    position = (len(values) - 1) * p / 100.0
+    lower, upper = math.floor(position), math.ceil(position)
+    if lower == upper:
+        return values[lower]
+    weight = position - lower
+    return values[lower] * (1.0 - weight) + values[upper] * weight
+
+
+def side_adjusted_distance_bps(price, reference, side):
+    if side not in ("LONG", "SHORT") or reference <= 0 or price <= 0:
+        raise ValueError("positive prices and LONG/SHORT side are required")
+    sign = 1.0 if side == "LONG" else -1.0
+    return sign * (price / reference - 1.0) * 10_000.0
+
+
 class MinuteBars:
     def __init__(self, path: Path):
         self.path = path
@@ -306,6 +325,8 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         side = row["side"]
         if side not in ("LONG", "SHORT"):
             raise ValueError(f"invalid side {side}")
+        boundary = float(row["frozen_upper_boundary"] if row["boundary_side"] == "UPPER"
+                         else row["frozen_lower_boundary"])
         source_expiry = as_int(row, "expiry_ts_ms")
         deadline = min(available + WAIT, source_expiry) if source_expiry else available + WAIT
 
@@ -316,7 +337,11 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
                 "boundary_side": row["boundary_side"], "method": method, "status": status,
                 "signal_available_at_ts_ms": available, "entry_ts_ms": None,
                 "entry_time_kind": "NONE", "entry_price_reference": None,
-                "reference_level": None, "delay_minutes": None, "delay_precision": "NONE",
+                "reference_level": None, "signal_close_reference": sig["close"],
+                "frozen_boundary_reference": boundary,
+                "side_adjusted_entry_vs_signal_close_bps": None,
+                "side_adjusted_entry_vs_boundary_bps": None,
+                "delay_minutes": None, "delay_precision": "NONE",
                 "touch_ts_ms": None, "waiting_end_ts_ms": deadline,
                 "adverse_measurement_basis": "NONE",
                 "wait_favourable_bps": None, "wait_adverse_bps": None,
@@ -358,8 +383,6 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         rows_out.append(e1)
 
         # E2: immutable upper/lower range boundary.
-        boundary = float(row["frozen_upper_boundary"] if row["boundary_side"] == "UPPER"
-                         else row["frozen_lower_boundary"])
         e2raw = limit_opportunity(bars, row, boundary, start_i, deadline)
         e2 = base("E2_RANGE_BOUNDARY", e2raw["status"])
         e2["reference_level"] = boundary
@@ -391,8 +414,15 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
                 entry["adverse_measurement_basis"] = "FROM_REFERENCE_ENTRY_OPEN"
             rows_out.append(entry)
 
-        # Waiting-path movement for touch/confirmation methods, measured from signal close.
+        # Waiting-path movement and reference-price distances; limit prices remain touch-only references.
         for result in rows_out[-5:]:
+            if result["entry_price_reference"] is not None:
+                result["side_adjusted_entry_vs_signal_close_bps"] = side_adjusted_distance_bps(
+                    result["entry_price_reference"], sig["close"], side
+                )
+                result["side_adjusted_entry_vs_boundary_bps"] = side_adjusted_distance_bps(
+                    result["entry_price_reference"], boundary, side
+                )
             stop_ts = (result["entry_ts_ms"] if result["entry_ts_ms"] is not None
                        else deadline)
             if result["method"] != "E0_IMMEDIATE_1M":
@@ -459,6 +489,30 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         ["git", "rev-parse", "HEAD:research/phase3_entry_rule_opportunity_audit_v1.py"],
         text=True
     ).strip()
+    metric_fields = (
+        "side_adjusted_entry_vs_signal_close_bps",
+        "side_adjusted_entry_vs_boundary_bps",
+        "wait_favourable_bps", "wait_adverse_bps",
+        "adverse_15m_bps", "adverse_60m_bps", "adverse_240m_bps",
+    )
+    metric_groups = defaultdict(list)
+    for item in rows_out:
+        metric_groups[(item["method"], item["family"], item["asset"], item["status"])].append(item)
+    price_path_summary = []
+    for key, items in sorted(metric_groups.items()):
+        metric_stats = {}
+        for field in metric_fields:
+            values = [item[field] for item in items if item[field] is not None]
+            metric_stats[field] = {
+                "n": len(values), "p50": percentile(values, 50),
+                "p75": percentile(values, 75), "p90": percentile(values, 90),
+            }
+        price_path_summary.append({
+            "method": key[0], "family": key[1], "asset": key[2], "status": key[3],
+            "candidate_count": len(items),
+            "clusters": len({item["overlap_cluster_id"] for item in items}),
+            "metrics": metric_stats,
+        })
     report = {
         "audit_id": "PHASE3_ENTRY_RULE_OPPORTUNITY_AUDIT_V1",
         "candidate_artifact_id": int(os.environ.get("CANDIDATE_ARTIFACT_ID", "15265023491")),
@@ -483,6 +537,7 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         "methods": list(methods),
         "assets": source_manifest,
         "summary": summary,
+        "price_path_summary": price_path_summary,
         "limitations": [
             "OHLC limit touches are opportunities, not verified fills; touch time is only a minute-bar lower-bound proxy.",
             "For limit opportunities, adverse windows start after the touch candle and are not post-fill outcomes.",
