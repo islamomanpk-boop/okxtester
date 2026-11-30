@@ -1291,3 +1291,9 @@ These are dependent geometry variants, not independent trades. Stop touch is not
 ### 12.78 Family-level path interpretation (derived from frozen 1m path artifact)
 
 The family-level and stop-model sensitivity tables were added to the 2026-11-30 path checkpoint. Under OUTER_OF_BOTH, primary target first-touch rates were low for measured-move breakout targets (4.7–5.7%) and opposite-boundary targets for failed-breakout/rejection families (1.0–2.1%) during the 4h window. Midpoint first-touch rates were higher for rejection families (13.8–24.6%) and failed-breakout reversals (13.1–16.1%). These are not fills or profitability. Family invalidation stops had materially higher first-stop event rates for breakout and failed-breakout families than the farther-of-both / signal-extreme stop. Wider stop distances trade lower touch frequency for higher risk distance; no stop model is selected. Keep the path and geometry outputs together for any later execution accounting.
+
+
+
+### 12.79 Dependence-aware path cluster rollup
+
+GitHub Actions run 46490746983 succeeded; 4/4 tests passed. The job verified and reprocessed the frozen path artifact; output artifact 15412496635, ZIP SHA-256 6044145ca6588c59367773d1b566d569e7e594cc17c65ab07654290ebfaaf6b8. For OUTER_OF_BOTH, it classified 6,140 entry/family/asset/side/target/overlap-cluster combinations: E0 2,174 (794 STOP_FIRST, 142 TARGET_FIRST, 499 NO_TOUCH, 739 MIXED); E3 3m 1,999 (634, 152, 610, 603); E3 5m 1,967 (613, 160, 613, 581). These are cluster-combination units, not unique independent market events. Mixed groups confirm candidate-level outcomes often disagree within an overlap cluster. Full details are in the Phase 3 1m path checkpoint and artifact.
