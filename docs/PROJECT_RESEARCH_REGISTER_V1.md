@@ -787,3 +787,19 @@ The 2026-11-30 current snapshot values (AVAX 0.001; SOL 0.01) agree with those p
 Private detailed evidence: `okxtester_private/research/G0_08_HISTORICAL_TICK_SIZE_OFFICIAL_NOTICE_ADDENDUM_2026-11-30.md`. Official notices: https://www.okx.com/en-us/help/okx-to-adjust-tick-size-and-trading-amount-precision-2023-08-17 and https://www.okx.com/en-ae/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps-2023-11-04.
 
 **Disposition:** useful pre-sample historical tick-size evidence for AVAX and SOL only; G0-08 remains OPEN and Gate 0 remains CONDITIONAL HOLD.
+
+
+
+### 12.49 G0-08 SOL minimum-size and original face-value notice addendum — 2026-11-30
+
+A bounded official-notice follow-up resolved the previously undated SOL minimum-size transition:
+- SOL-USDT-SWAP minimum order quantity / step size: 0.1 → 0.01 contract, scheduled 2024-06-06 06:00–08:00 UTC (OKX notice published 2024-05-31). This follows the earlier 1 → 0.1 contract scheduled 2024-03-28.
+- SOL-USDT-SWAP original listing notice (2021-01-22 07:00 UTC) specifies face value 1 SOL and initial tick size 0.001. This is a dated original baseline, not proof of no intervening ctVal changes.
+- The 2023-11-10 SOL tick-size change 0.001 → 0.01 remains a separate parameter event.
+- No qualifying official production Main-account AVAX-USDT-SWAP ctVal history was identified in this pass. The 2024-11-05 OKX demo-trading maintenance notice is demo-only and is explicitly excluded as production instrument evidence. Current AVAX snapshot ctVal 1 AVAX is not backdated.
+
+Private detailed evidence: `okxtester_private/research/G0_08_SOL_MIN_SIZE_AND_FACE_VALUE_NOTICE_ADDENDUM_2026-11-30.md`. Official sources:
+- SOL minimum-size change: https://www.okx.com/en-gb/help/okx-to-adjust-the-minimum-order-quantities-for-several-futures-240531
+- SOL original listing / face value: https://www.okx.com/es-la/help/okx-to-enable-margin-trading-savings-and-list-perpetual-for-sol-lon
+
+**Disposition:** the specific SOL minimum-size date gap is resolved at scheduled-notice level. Historical AVAX ctVal/ctMult and the complete effective-dated parameter history for all five instruments remain incomplete. G0-08 remains OPEN; G0-07 historical contract-rounding remains blocked; Gate 0 remains CONDITIONAL HOLD.
