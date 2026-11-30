@@ -151,6 +151,23 @@
         }
       ],
       "limitation": "The SOL archive is comparatively large; do not download it until the smaller AVAX archive has been inspected and the parsing/storage requirements are understood."
+    },
+    {
+      "id": "F12",
+      "subject": "Downloaded AVAX 2023-08-24 official 400-level L2 archive",
+      "finding": "The VPS successfully downloaded the exact archive returned by the official OKX historical-data query. HTTP 200; Content-Length and downloaded size both 24,931,182 bytes. SHA-256: ce3e75cd0525ea2ba29c8590bdb4f3d7a70887842c2f28995f0f7a93d82ed4a9. The gzip tar contains one member: AVAX-USDT-SWAP-L2orderbook-400lv-2023-08-24.data, uncompressed member size 230,163,180 bytes.",
+      "evidence_level": "downloaded_official_cdn_archive_vps_verified",
+      "historical_value": "Confirms the archive is retrievable and its container/member metadata. The data payload has not yet been parsed; no tick-size inference is made.",
+      "archive": {
+        "url": "https://static.okx.com/cdn/okx/match/orderbook/L2/400lv/daily/20230824/AVAX-USDT-SWAP-L2orderbook-400lv-2023-08-24.tar.gz",
+        "http_status": 200,
+        "content_length_bytes": 24931182,
+        "downloaded_bytes": 24931182,
+        "sha256": "ce3e75cd0525ea2ba29c8590bdb4f3d7a70887842c2f28995f0f7a93d82ed4a9",
+        "member_name": "AVAX-USDT-SWAP-L2orderbook-400lv-2023-08-24.data",
+        "member_uncompressed_bytes": 230163180
+      },
+      "limitation": "Only archive container metadata has been inspected; the large .data member remains unextracted and its schema and timestamps are unknown."
     }
   ],
   "assessment_by_instrument": {
@@ -169,10 +186,9 @@
     "Successful archive listing responses confirm availability for AVAX-USDT-SWAP on 2023-08-24 and SOL-USDT-SWAP on 2023-11-10, but archive contents remain uninspected and cannot yet support a tick-grid conclusion."
   ],
   "next_steps": [
-    "Download and inspect only the 23.78 MB AVAX-USDT-SWAP 400-level L2 archive for 2023-08-24; record file size, archive members, schema, timestamps, and a small sample of price levels.",
-    "Do not download the 313.83 MB SOL archive until the AVAX archive format and analysis method are validated.",
-    "After validating the AVAX archive, inspect the SOL archive selectively or stream/extract only necessary members if technically feasible.",
-    "Probe representative archive dates for BTC, ETH, and DOGE using the same corrected instFamilyList request format; record returned files and sizes before downloading."
+    "Stream-read the beginning of the AVAX .data member directly from the gzip tar without extracting the 230 MB member; identify its encoding, record format, headers, and representative records.",
+    "After identifying the schema, sample timestamps and bid/ask price levels across the UTC day and test observed price increments around the documented 0.01 to 0.001 tick adjustment. Do not treat observed prices alone as proof of the full permitted grid.",
+    "Keep the 313.83 MB SOL archive undownloaded until the AVAX parsing workflow is validated."
   ],
   "sources": [
     {
@@ -208,5 +224,5 @@
       "url": "https://www.okx.com/docs-v5/log_en/"
     }
   ],
-  "status": "TWO_OFFICIAL_ARCHIVE_LISTINGS_CONFIRMED_CONTENT_INSPECTION_PENDING"
+  "status": "AVAX_ARCHIVE_DOWNLOADED_CONTENT_SCHEMA_INSPECTION_PENDING"
 }
