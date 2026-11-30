@@ -85,6 +85,24 @@
       "historical_value": "A programmatic first-party route exists to request archived data. The endpoint is a data retrieval service, not a historical instrument-specification database. Date-window and module restrictions must be respected.",
       "source_url": "https://www.okx.com/docs-v5/log_en/",
       "source_detail": "2025-09-02 Historical market data query endpoint; 2026-08-06 maximum query range reduced."
+    },
+    {
+      "id": "F8",
+      "subject": "Official historical-data query window constraints",
+      "finding": "OKX's official API changelog dated 2026-08-06 states that the Get historical market data endpoint maximum query range is 10 days for daily data and 10 months for monthly data, reduced from 20. Current official docs classify market-data endpoints as unauthenticated, but this alone does not establish that the historical-data query module has no additional access constraints.",
+      "evidence_level": "official_api_changelog_and_documentation",
+      "historical_value": "A future archive probe must use bounded date windows and respect the documented maximums. No actual archive response or per-instrument file availability has yet been tested in this audit.",
+      "source_url": "https://app.okx.com/docs-v5/log_en/",
+      "source_detail": "2026-08-06 Get historical market data maximum query range reduced; current API guide Market Data authentication note."
+    },
+    {
+      "id": "F9",
+      "subject": "Official historical order-book archive time basis",
+      "finding": "A third-party OKX API client reference documents that historical order-book modules 4, 5 and 6 use UTC, while daily trade/candlestick/funding modules 1, 2, 3 and 11 use UTC+8. It also documents historical order-book data availability on T+3 and a five-requests-per-two-seconds IP limit. These operational details are secondary documentation and should be checked against actual responses before relying on them.",
+      "evidence_level": "secondary_api_client_documentation",
+      "historical_value": "Important for selecting the correct day around the AVAX and SOL effective windows and interpreting returned timestamps. Do not assume archive timestamps or date boundaries without verifying the downloaded response.",
+      "source_url": "https://github.com/burakoner/OKX.Api/blob/master/docs/reference/public.md",
+      "source_detail": "GetMarketDataHistoryAsync usage notes."
     }
   ],
   "assessment_by_instrument": {
@@ -98,12 +116,15 @@
     "A historical trade price lying on a decimal grid does not prove that the exchange's minimum tick was that grid.",
     "Absence of a contract from a sampled announcement or archive is not proof that no change occurred.",
     "No historical tickSz values are inferred or fabricated from OHLC candles or trade prints.",
-    "No complete retrospective metadata archive covering all five instruments has been verified."
+    "No complete retrospective metadata archive covering all five instruments has been verified.",
+    "The official historical-data catalogue confirms broad coverage dates but does not by itself prove that each target USDT swap has data for each selected date.",
+    "The archive's actual per-instrument availability, module response schema, and access behavior have not yet been probed; no archive data has been downloaded or analyzed in this audit."
   ],
   "next_steps": [
-    "Use the official historical-data catalogue and public historical market-data query endpoint to test availability for the five exact USDT swap instrument IDs, starting with a small set of dates around already-confirmed tick-size changes.",
-    "Record archive link availability, returned instrument identifiers, timestamps, and order-book levels; do not download broad date ranges until the small availability probe succeeds.",
-    "Use L2 data as empirical corroboration only, not as proof of the complete permitted tick grid.",
+    "Perform a minimal read-only archive availability probe for exact SWAP families covering BTC-USDT, ETH-USDT, SOL-USDT, DOGE-USDT and AVAX-USDT; use a short date window around the confirmed AVAX and SOL tick-size change windows first.",
+    "Respect OKX's current maximum query window of 10 days for daily data or 10 months for monthly data; verify date/time interpretation from the actual response.",
+    "Record whether the endpoint returns data, empty data, or an error for each instrument family and date; do not infer archive availability from the catalogue alone.",
+    "If L2 snapshots are returned, inspect actual price-level strings and timestamp coverage as empirical corroboration only, never as authoritative proof of the permitted tickSz.",
     "Continue searching official notices and dated metadata snapshots for exact tickSz values and effective timestamps.",
     "If retrospective coverage remains incomplete, preserve the gap and implement a future read-only metadata change collector only after approval."
   ],
@@ -141,5 +162,5 @@
       "url": "https://www.okx.com/docs-v5/log_en/"
     }
   ],
-  "status": "OFFICIAL_HISTORICAL_MARKET_DATA_ROUTE_CONFIRMED_METADATA_TIMELINES_UNRESOLVED"
+  "status": "OFFICIAL_ARCHIVE_ROUTE_AND_QUERY_LIMITS_DOCUMENTED_PER_INSTRUMENT_AVAILABILITY_NOT_YET_TESTED"
 }
