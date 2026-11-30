@@ -1118,3 +1118,30 @@ Private evidence: `okxtester_private/research/G0_08_MONTHLY_2021_2026_CONTRACT_V
 **Next step:** stop indiscriminate volume-ratio sampling. Use this monthly evidence to target the remaining gaps: historical `ctMult` and effective-dated tick/lot/minimum quantity, position tiers, and account fee applicability. Densify candle sampling only around any newly identified official candidate transition dates.
 
 **Disposition:** the five effective contract face-value ratios are now strongly supported by public market data across monthly checkpoints from Feb 2021 through Nov 2026, plus earlier 2020 AVAX and 2021 January checks. G0-08 remains OPEN because continuous effective-dated proof, separate historical `ctVal`/`ctMult`, other instrument parameters and account-specific historical fees are incomplete. Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
+
+
+
+### 12.67 G0-08 external-source expansion — Tardis, Market History, Kaiko and social platforms — 2026-11-30
+
+The external-source sweep moved beyond OKX help pages and public API documentation.
+
+**Highest-value new lead: Tardis.dev OKX Swap archive.** Tardis documents OKX perpetual-swap historical data since 2019-03-30. Its OKX Swap WebSocket archive includes an `instruments` channel, described as listing, suspension and parameter-change updates, available in the documented v5 channel set from 2021-12-23. Tardis says it stores exchange-originated WebSocket messages without modification. The raw API examples require an API key; do not assume the no-key monthly CSV sample route includes the instruments channel. The documented legacy v3 channels through 2021-12-23 do not list an instruments channel. This is a third-party preserved archive of OKX-originated messages, potentially useful for exact parameter change times and values from Dec 2021 onward.
+
+Sources:
+- https://docs.tardis.dev/historical-data-details/okex-swap
+- https://docs.tardis.dev/historical-data-details
+- https://docs.tardis.dev/faq/data
+
+**Market History contract-value dataset lead.** Market History documents a dated `ct_val` dataset with `valid_from`, `ct_val_ccy`, evidence `basis` and `recorded_at`; however, the Contract Values product is labelled Not live. Its documentation says pre-2023-08-20 16:00 UTC minute data lacks coin-volume fields in its source, and earlier values rely on listing records or the 2022-07-22 coin-denominated trade day. It warns that changes inside listings ending before then may be missed. Source: https://getmarkethistory.com/docs/contract-values/
+
+**Important validation caveat:** current OKX API documentation defines derivative candle `vol` as contract count and `volCcy` as base-currency volume. The Market History source limitation raises a question about what historical data fields are actually populated before 2023-08-20. Therefore, the previous pre-2023-08-20 `volCcy/vol` ratio samples are now **provisional pending raw-field reconciliation**; they are not deleted or declared false. Do not treat them as independently conclusive until reconciled.
+
+**Other provider routes:** Kaiko publicly describes reference data with derivatives contract details and exchange asset mapping, but historical effective-date coverage and access for the exact five swaps remain unverified. Tardis also documents historical trades, book, funding, mark/index and derivative-ticker feeds. CoinAPI, CryptoCompare and Coin Metrics remain candidate sources; no exact five-asset effective-dated OKX contract metadata was verified in this pass.
+
+**Social platforms:** initial indexed searches targeting X/Twitter and Reddit for exact OKX swap IDs, `ctVal`, face value and contract-size terms produced no reliable historical records suitable for acceptance. This is not exhaustive of logged-in search, deleted posts or private groups. Community posts remain leads only. GitHub search surfaced OKX's public agent-skill docs for current instrument fields and an independent research toolkit; neither is itself a historical parameter archive.
+
+Private evidence report: `okxtester_private/research/G0_08_EXTERNAL_SOURCE_EXPANSION_TARDIS_MARKETHISTORY_KAIKO_2026-11-30.md`.
+
+**Next step:** prioritize determining whether Tardis's historical `instruments` channel contains the five target USDT swaps and the required parameter fields from 2021-12-23 onward; separately reconcile pre-2023-08-20 candle-volume semantics before relying on the old ratio grid. No vendor plan has been purchased and no credentials were shared.
+
+**Disposition:** G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
