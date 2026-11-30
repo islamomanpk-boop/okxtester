@@ -1273,3 +1273,15 @@ For the farther-of-both stop, pooled geometric R P50 values for E0 were 3.01 (mi
 **Critical limitation:** these are geometric distances only, not evidence targets are reached or stops survive. E3 has 428 no-confirmation candidates at 3m and 514 at 5m. No path collision, intrabar ordering, fill, PnL, win rate, expectancy, drawdown or profitability was tested. No entry or stop/target winner selected. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
 
 Next bounded step: 1m path feasibility with conservative same-candle ambiguity, stop gaps, missing-minute censoring, expiry, and cluster dependence. Do not tune the geometry using outcomes.
+
+
+
+### 12.77 Phase 3 1m stop/target path feasibility (2026-11-30)
+
+GitHub Actions run 46489797496 succeeded; 12/12 synthetic tests passed. The workflow checksum-verified and reused the frozen geometry artifact 15409823711 and canonical G0-05 ledger artifact 15265023491. Exact cohort: 2,856 eligible candidates, no regeneration; 46,698 geometry rows and 600 summary groups. Output artifact 15412151006, ZIP SHA-256 8dc592fab14c1510fa178ee102d9441c4a1109d7f95b539f04c751735ee0939a.
+
+Conservative 1m OHLC first-event scan: maximum 240 minutes or candidate expiry. Full 46,698-row accounting: 9,244 geometry-invalid rows; 22,128 stop touches; 59 exact stop-open touches; 3,049 target touches; 12,077 no-touch window ends; 141 expired/no-touch; zero same-bar stop/target ambiguities; zero strict gap-through events; zero missing-minute/data-end censors.
+
+For valid OUTER_OF_BOTH geometry rows, first-stop-event rates ranged 46.8–63.4% across E0/E3 references and target definitions. First-target-touch rates ranged 1.4–19.3%; no-touch/expiry ranged 29.0–49.3%. Full table and limitations are in docs/research_checkpoints/2026-11-30_phase3_stop_target_1m_path_feasibility_v1.md.
+
+These are dependent geometry variants, not independent trades. Stop touch is not a verified stop fill; target touch is not a verified limit fill. No PnL, realised R, win rate, expectancy, drawdown, profitability or strategy selection. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 not formally closed.
