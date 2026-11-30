@@ -1256,3 +1256,6 @@ At the pooled method level, candidate-level P50/P90 adverse excursion (bps) at 1
 **Measurement caveat:** E1/E2 adverse windows start after the touch candle and are not post-fill outcomes; E0/E3 start from bar-open references, and confirmation/touch denominators differ. No method ranking or profitability inference is allowed. The cluster summaries preserve dependence; candidate rows are not independent.
 
 Next: review the detailed family/asset/side/cluster tables for material outliers, then decide whether entry work is sufficient to move to a separately predeclared stop/target hypothesis study. Do not expand into a large parameter grid. No stop/target simulation or PnL yet; Gate 0 remains CONDITIONAL HOLD.
+
+
+A further review of the 150 cluster-path groups added a bounded high-tail watchlist to the checkpoint. Notable 60m cluster-median P90 cells include E2 SOL support rejection LONG 230.1 bps (22 clusters), E2 SOL resistance rejection SHORT 229.6 bps (21 clusters), E1 AVAX support rejection LONG 214.2 bps (45 clusters), E1 SOL resistance rejection SHORT 193.1 bps (42 clusters), and E0 DOGE breakout continuation LONG 185.0 bps (47 clusters). These are outlier-review targets, not exclusions or independent-trade estimates. See section 6 of `docs/research_checkpoints/2026-11-30_phase3_post_reference_adverse_path_v1.md`.
