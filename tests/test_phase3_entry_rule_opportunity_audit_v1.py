@@ -5,6 +5,7 @@ from pathlib import Path
 
 from research.phase3_entry_rule_opportunity_audit_v1 import (
     MinuteBars, confirmation_entry, family_invalidated, limit_opportunity,
+    percentile, side_adjusted_distance_bps,
 )
 
 
@@ -25,6 +26,16 @@ class EntryOpportunityAuditTests(unittest.TestCase):
             "family": family, "side": side, "boundary_side": boundary_side,
             "frozen_upper_boundary": "110", "frozen_lower_boundary": "100",
         }
+
+    def test_side_adjusted_price_distance_sign(self):
+        self.assertAlmostEqual(side_adjusted_distance_bps(101, 100, "LONG"), 100)
+        self.assertAlmostEqual(side_adjusted_distance_bps(99, 100, "SHORT"), 100)
+        self.assertAlmostEqual(side_adjusted_distance_bps(99, 100, "LONG"), -100)
+        self.assertAlmostEqual(side_adjusted_distance_bps(101, 100, "SHORT"), -100)
+
+    def test_percentile_interpolation(self):
+        self.assertAlmostEqual(percentile([0, 10, 20, 30], 50), 15)
+        self.assertEqual(percentile([], 50), None)
 
     def test_family_aware_invalidation(self):
         self.assertTrue(family_invalidated(self.candidate(), 99.9))
