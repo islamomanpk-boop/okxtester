@@ -1065,3 +1065,25 @@ Private evidence: `okxtester_private/research/G0_08_JANUARY_TO_DECEMBER_2021_DUA
 **Next step:** investigate the AVAX-USDT perpetual's original listing record and, if useful, probe public candle availability around the third-party reported 2020-09-23 date. Keep that date unverified until primary evidence is located. Do not treat the official AVAX spot listing notice as a perpetual listing specification.
 
 **Disposition:** five-asset implied contract values are now supported by sparse 2021 samples and quarterly 2021–2026 samples. G0-08 remains OPEN because the timeline is not continuous and tick/lot/minimum/maximum-size history, tiers, fees and L2 evidence remain incomplete. Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
+
+
+
+### 12.65 G0-08 AVAX-USDT-SWAP 2020 public candle baseline — 2026-11-30
+
+The official OKX AVAX notice found so far (published 2020-09-21) confirms AVAX/USDT spot listing but does not state the perpetual listing specification. A third-party listing-history source reports an OKX AVAX-USDT perpetual listing on 2020-09-23; this was treated only as an unverified date lead.
+
+A read-only public OKX history-candles probe sampled 20 completed one-minute candles in each of five windows: 2020-09-23, 2020-09-24, 2020-10-01, 2020-11-01 and 2020-12-01 (all at 12:00 UTC). GitHub Actions run 46462271270 completed successfully: 5/5 windows, 100/100 valid completed nonzero-volume candles, zero API/data errors. Every window implied exactly 1 AVAX/contract using `volCcy / vol`.
+
+This is direct public OKX market-data evidence that AVAX-USDT-SWAP candles existed by the 2020-09-23 window and that the implied contract face value was 1 AVAX/contract at all five sampled dates through Dec 1, 2020. It corroborates, but does not independently prove, the third-party reported Sep 23 listing date. It does not replace an official launch specification or establish the exact first listing time. The 2020-09-21 OKX announcement remains a spot listing notice only.
+
+Implementation:
+- `src/g0_08_avax_2020_listing_window_probe.py`
+- `.github/workflows/g0-08-avax-2020-listing-window-probe.yml`
+- Workflow commit `0a7b048f589af4baa82af5c82968d3b16a6dc9ac`; script commit `7381da344d69f189a03faf6242b29d54948538b0`.
+- Artifact ID 15399991943; SHA-256 `b6feeabceba919f54918d8576673528f7e7e5fab9b5a10deea8989af15199e91`. Artifact downloaded and JSON inspected.
+
+Private evidence: `okxtester_private/research/G0_08_AVAX_2020_PERPETUAL_CANDLE_BASELINE_2026-11-30.md`.
+
+**Correction to 12.63/12.64:** the earliest AVAX public candle evidence is now 2020-09-23, not 2021-12-01 or 2021-01-25. Those later samples remain valid checkpoints. The original official AVAX perpetual listing specification is still unlocated.
+
+**Disposition:** the five target assets now have public market-data-implied contract-value observations as early as 2020-09-23 (AVAX) and official baseline sources for BTC, ETH, DOGE and SOL. G0-08 remains OPEN because continuous daily/effective-dated history and other instrument parameters remain incomplete. Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
