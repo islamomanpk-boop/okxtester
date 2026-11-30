@@ -879,3 +879,12 @@ A separate official OKX help article documents a user-controlled Position Histor
 Official export documentation: https://www.okx.com/en-us/help/how-to-check-download-order-history-position-history-and-trading-history. Detailed route assessment: `okxtester_private/research/G0_08_POSITION_HISTORY_EXPORT_CONTRACT_METADATA_EVIDENCE_ROUTE_2026-11-30.md`.
 
 **Disposition:** this improves the five-asset face-value evidence baseline and identifies a non-API account-history route. Historical effective-dated ctVal/ctMult throughout the canonical sample remains incomplete; historical tick/lot/minimum/maximum-size history and account-specific fee evidence remain separate unresolved items. G0-08 remains OPEN; G0-07 historical contract-rounding remains blocked; Gate 0 remains CONDITIONAL HOLD. Do not backdate the 2024 values or change backtester assumptions from this cross-check alone.
+
+
+### 12.56 G0-08 parameter-notification page access limitation — 2026-11-30
+
+The official OKX parameter notification page was opened directly, but the publicly retrievable response exposed only the site shell/navigation and no parameter records or completed-history table. OKX's 2026-04-24 launch announcement describes the page as a preview of upcoming adjustments, with business-line, instrument and status filters; it does not promise a completed-history archive or export. This does not establish that no logged-in records exist, and it does not establish that no historical changes occurred.
+
+Official page: https://www.okx.com/en-gb/trade-market/parameter-changes. Official launch announcement: https://www.okx.com/en-gb/help/okx-launches-parameter-adjustment-notification-page. Private evidence-route addendum: `okxtester_private/research/G0_08_POSITION_HISTORY_EXPORT_CONTRACT_METADATA_EVIDENCE_ROUTE_2026-11-30.md`.
+
+**Disposition:** the page is not currently a publicly verifiable completed-history source. The user-controlled Position History export remains the best identified non-API account-specific route, subject to whether records exist for the five instruments. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD.
