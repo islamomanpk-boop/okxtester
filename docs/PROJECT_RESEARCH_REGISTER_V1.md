@@ -1087,3 +1087,34 @@ Private evidence: `okxtester_private/research/G0_08_AVAX_2020_PERPETUAL_CANDLE_B
 **Correction to 12.63/12.64:** the earliest AVAX public candle evidence is now 2020-09-23, not 2021-12-01 or 2021-01-25. Those later samples remain valid checkpoints. The original official AVAX perpetual listing specification is still unlocated.
 
 **Disposition:** the five target assets now have public market-data-implied contract-value observations as early as 2020-09-23 (AVAX) and official baseline sources for BTC, ETH, DOGE and SOL. G0-08 remains OPEN because continuous daily/effective-dated history and other instrument parameters remain incomplete. Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
+
+
+
+### 12.66 G0-08 monthly 2021–2026 five-asset contract-value grid — 2026-11-30
+
+A read-only monthly grid sampled 20 one-minute candles at 12:00 UTC on the first day of each month from 2021-02-01 through 2026-11-01 (70 monthly anchors per asset) for BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, DOGE-USDT-SWAP and AVAX-USDT-SWAP.
+
+**Result:** GitHub Actions run 46462540466 completed successfully. All 350/350 asset-month windows returned at least 15 completed nonzero-volume candles; zero no-data windows and zero API/data errors. Total 6,980/7,000 valid candles:
+- BTC: 70 windows, 1,400 valid candles, all 0.01 BTC/contract.
+- ETH: 70 windows, 1,400 valid candles, all 0.1 ETH/contract.
+- SOL: 70 windows, 1,400 valid candles, all 1 SOL/contract.
+- DOGE: 70 windows, 1,400 valid candles, all 1,000 DOGE/contract.
+- AVAX: 70 windows, 1,380 valid candles, all 1 AVAX/contract.
+
+The 20 omitted candles were zero-contract-volume AVAX candles across seven months (Oct 2022, Jan/Mar/Apr/May/Jul/Aug 2023); every valid AVAX candle in those windows still agreed on 1 AVAX/contract. No window showed ratio dispersion. All five assets retained one distinct exact implied value across all 70 monthly anchors.
+
+This is substantially stronger than the prior quarterly grid. Combined with the Jan–Dec 2021 probe and AVAX Sep–Dec 2020 probe, public market data now supports the same effective base-coin amount per contract at sampled checkpoints from Sep 2020 through Nov 2026.
+
+**Important limitation:** `volCcy/vol` identifies effective base-coin amount per contract; it does not independently separate historical `ctVal` from `ctMult`. Monthly sampling also cannot exclude temporary changes between monthly checkpoints. Historical `ctMult`, tick/lot/minimum/maximum size, position tiers, account-specific historical fees and G0-07 L2 semantics remain separate open items.
+
+Implementation:
+- `src/g0_08_monthly_contract_value_grid.py`
+- `.github/workflows/g0-08-monthly-contract-value-grid.yml`
+- Workflow commit `54e4010f136ca37dcd90a502cdc409f9a8ae4a87`; script commit `3b0cc99d7a1949cd90eb9e525e1438d33c0cb1d7`.
+- Artifact ID 15399072143; SHA-256 `1f1c32bafc3782794e2a8a0cf7ce6a392c56f23c469c0d40fec670c29e8d6f22`. Artifact downloaded and JSON inspected.
+
+Private evidence: `okxtester_private/research/G0_08_MONTHLY_2021_2026_CONTRACT_VALUE_GRID_RESULTS_2026-11-30.md`.
+
+**Next step:** stop indiscriminate volume-ratio sampling. Use this monthly evidence to target the remaining gaps: historical `ctMult` and effective-dated tick/lot/minimum quantity, position tiers, and account fee applicability. Densify candle sampling only around any newly identified official candidate transition dates.
+
+**Disposition:** the five effective contract face-value ratios are now strongly supported by public market data across monthly checkpoints from Feb 2021 through Nov 2026, plus earlier 2020 AVAX and 2021 January checks. G0-08 remains OPEN because continuous effective-dated proof, separate historical `ctVal`/`ctMult`, other instrument parameters and account-specific historical fees are incomplete. Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
