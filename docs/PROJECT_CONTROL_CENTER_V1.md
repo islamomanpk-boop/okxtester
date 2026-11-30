@@ -507,3 +507,9 @@ This is path feasibility only: stop touches are not verified fills, target touch
 ### Family-level path review added
 
 The 1m path checkpoint now includes family-specific first-stop/first-target/no-touch rates and stop-model sensitivity. Measured-move and opposite-boundary targets were rarely the first barrier reached in the 4h window; midpoint targets were touched more often in rejection and failed-breakout families. Family-invalidation stops were touched more frequently in breakout and failed-breakout families than the farther-of-both / signal-extreme references. This is descriptive only: no stop/target choice, fills or profitability claim. See the detailed checkpoint for denominators and caveats.
+
+
+
+### Dependence-aware cluster rollup completed
+
+The frozen 1m path output was rolled up by overlap cluster for the OUTER_OF_BOTH stop. 6,140 cluster-combination units were classified; mixed within-cluster outcomes were common (739 E0, 603 E3 3m, 581 E3 5m). This prevents repeated signals from being counted as independent evidence. The rollup is descriptive, not a statistical confidence interval or strategy ranking. Workflow run 46490746983; artifact 15412496635.
