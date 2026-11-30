@@ -936,3 +936,32 @@ Private evidence report: `okxtester_private/research/G0_08_DUAL_VOLUME_CANDLE_PI
 **Next step:** extend bounded public candle sampling to earlier historical dates, especially around the disputed 2022 contract-size leads, earliest available listings and the 2024 Live-alignment notices. Use denser sampling only around candidate transitions; preserve raw fields and exact UTC timestamps; record unavailable dates as gaps.
 
 **Disposition:** the dual-volume method is empirically validated for sparse 2025–2026 samples across all five target assets, but full historical change dates and plateaus remain unverified. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
+
+
+
+### 12.60 G0-08 historical contract-value event-window reconstruction — 2026-11-30
+
+A second read-only public-candle audit sampled 20 one-minute candles in each of 20 UTC windows (400 candles total) around two candidate historical events:
+- Secondary-source 2022 scheduled contract-size notice leads: DOGE 2022-04-14 09:10–09:30 UTC; BTC/ETH/SOL/AVAX 2022-04-21 09:10–09:30 UTC. Samples were taken immediately before (08:50–09:10) and after (09:40–10:00).
+- Official 2024-11-01 Demo-to-Live alignment maintenance reference: all five assets sampled before (05:30–05:50) and after (08:30–08:50) the 06:00–08:00 UTC maintenance window.
+
+**Result:** GitHub Actions run 46461003163 completed successfully. All 20/20 asset-window pairs returned 20 completed nonzero-volume candles (400/400). Implied contract values were unchanged in every pre/post window:
+- BTC: 0.01 BTC/contract
+- ETH: 0.1 ETH/contract
+- SOL: 1 SOL/contract
+- DOGE: 1,000 DOGE/contract
+- AVAX: 1 AVAX/contract
+
+This is material negative evidence against the claim that the secondary-source 2022 reductions were executed at their stated scheduled windows: none of the claimed post-change values appeared immediately after those windows. The 2022 original linked OKX Zendesk article remains inaccessible, and the secondary reproduction is not authenticated. The correct interpretation is that the claimed scheduled reductions were not observed at those dates; this does not prove that no later or earlier change ever occurred. The 2024 pre/post stability is consistent with the official notice's statement that Demo was being aligned to already-existing Live values.
+
+Implementation:
+- `src/g0_08_historical_contract_value_event_windows.py`
+- `.github/workflows/g0-08-historical-contract-value-event-windows.yml`
+- Workflow commit `fd2f3b001e8ba6a83bfe8e64b9dfb7bb4a4c5395`; script commit `c2bdeca48d5aa50eed18aedd51d5249b6a5ee4e9`.
+- Artifact ID 15400005849; SHA-256 `9080f6be8dfaf352de9c9079b27f436107703b4048ffa4bff85eba139890fe61`. Artifact downloaded and JSON inspected.
+
+Private evidence report: `okxtester_private/research/G0_08_HISTORICAL_CONTRACT_VALUE_EVENT_WINDOW_RESULTS_2026-11-30.md`.
+
+**Next step:** extend coarse sampling across earlier 2021–2025 dates for all five assets; if a ratio change appears, densify around that interval and cross-check official notices. Sparse windows cannot establish continuity across the entire sample and do not resolve tick/lot/minimum/maximum-size history, tiers, account-specific historical fees or G0-07.
+
+**Disposition:** the dual-volume method has now been empirically validated at sparse 2022, 2024 and 2025–2026 windows for all five target assets. G0-08 remains OPEN because complete historical plateaus/effective dates and other instrument parameters remain unverified. Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
