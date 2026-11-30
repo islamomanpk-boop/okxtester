@@ -803,3 +803,17 @@ Private detailed evidence: `okxtester_private/research/G0_08_SOL_MIN_SIZE_AND_FA
 - SOL original listing / face value: https://www.okx.com/es-la/help/okx-to-enable-margin-trading-savings-and-list-perpetual-for-sol-lon
 
 **Disposition:** the specific SOL minimum-size date gap is resolved at scheduled-notice level. Historical AVAX ctVal/ctMult and the complete effective-dated parameter history for all five instruments remain incomplete. G0-08 remains OPEN; G0-07 historical contract-rounding remains blocked; Gate 0 remains CONDITIONAL HOLD.
+
+
+
+### 12.50 G0-08 2026 Futures fee-group effective-date evidence — 2026-11-30
+
+OKX's official 2026-07-30 “Upcoming Token Pair Groups Adjustment” notice explicitly lists all five project USDT perpetual pairs — BTC-USDT, ETH-USDT, SOL-USDT, DOGE-USDT and AVAX-USDT — in Futures Group 1 for updated group definitions scheduled effective 2026-08-05 15:00–17:00 UTC+8. This gives symbol-specific post-change public group evidence, including AVAX, which was Group 2 under the 2025-11-25 framework's “all other Futures pairs” definition.
+
+This is public pair-group classification only. It does not establish account-specific fee tier/rates or the user's jurisdiction/legal-entity applicability. A separate 2026-07-31 Group 2 fee-consolidation notice effective 2026-08-14 remains a distinct regional/framework notice; do not merge the two schedules or assume either governs the user's account without jurisdiction evidence.
+
+Private detail: `okxtester_private/research/G0_08_FUTURES_FEE_GROUP_EFFECTIVE_DATE_ADDENDUM_2026-11-30.md`. Official notices:
+- https://www.okx.com/en-gb/help/important-notice-token-pairs-adjustment
+- https://www.okx.com/en-us/help/important-notice-token-pairs-adjustment
+
+**Disposition:** public post-2026-08-05 Group 1 classification for all five target USDT pairs is now evidenced. Historical account-specific maker/taker rates and jurisdiction mapping remain unresolved. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD.
