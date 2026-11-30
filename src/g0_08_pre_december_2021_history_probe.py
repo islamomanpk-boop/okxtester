@@ -14,6 +14,11 @@ API_BASE = "https://www.okx.com/api/v5"
 USER_AGENT = "okxtester-g0-08-early-history-probe/1.0"
 ASSETS = ("BTC", "ETH", "SOL", "DOGE", "AVAX")
 ANCHORS = {
+    "2021-01-25_1200": "2021-01-25T12:00:00+00:00",
+    "2021-02-01_1200": "2021-02-01T12:00:00+00:00",
+    "2021-03-01_1200": "2021-03-01T12:00:00+00:00",
+    "2021-04-01_1200": "2021-04-01T12:00:00+00:00",
+    "2021-05-01_1200": "2021-05-01T12:00:00+00:00",
     "2021-06-01_1200": "2021-06-01T12:00:00+00:00",
     "2021-09-01_1200": "2021-09-01T12:00:00+00:00",
     "2021-11-01_1200": "2021-11-01T12:00:00+00:00",
@@ -110,7 +115,7 @@ def main():
         "assets": list(ASSETS),
         "anchors_utc": ANCHORS,
         "method": (
-            "Probe four bounded 20-minute UTC windows per asset before Dec 2021, "
+            "Probe nine bounded 20-minute UTC windows per asset across 2021, "
             "using after at each exclusive window end. Preserve raw volume fields "
             "and calculate volCcy/vol for completed nonzero-volume candles."
         ),
