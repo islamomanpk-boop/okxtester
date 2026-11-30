@@ -459,7 +459,7 @@ Protocol: `docs/research_checkpoints/2026-11-30_phase3_entry_rule_protocol_v1.md
 
 ### 2026-11-30 Phase 3 entry opportunity audit — completed descriptive milestone
 
-GitHub Actions [run 46484346044](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484346044) succeeded. Artifact ID `15409711116` contains the JSON summary and 14,280 candidate/method rows; artifact ZIP SHA-256 `ae622a591126f63cbb20b324eddc4e43643804ad8b9a2f5dc3463a77f6df8667`. The exact 2,856 eligible G0-05 candidates were reused; all 4,947 original dispositions were retained in accounting (2,856 eligible / 1,884 rejected / 207 expired).
+GitHub Actions [run 46484355206](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484355206) succeeded. Artifact ID `15408643862` contains the JSON summary and 14,280 candidate/method rows; artifact ZIP SHA-256 `ddc0c789fbc56f7d9343b7a22aa9ea996f42215abb61c1ece348c25df66a00e7`. The exact 2,856 eligible G0-05 candidates were reused; all 4,947 original dispositions were retained in accounting (2,856 eligible / 1,884 rejected / 207 expired).
 
 Opportunity results: E1 signal midpoint 1,883/2,856 touches (65.9%); E2 frozen boundary 1,619/2,856 touches (56.7%); E3 completed 3m confirmation 2,428/2,856 (85.0%); E3 completed 5m confirmation 2,342/2,856 (82.0%). E0 immediate 1m reference is 2,856/2,856. Limit touches are not verified fills. E1 has 813 ambiguity-flagged touches; E2 has 918, including 899 same-candle touch/invalidation cases. Family-specific rates and source provenance are recorded in `docs/research_checkpoints/2026-11-30_phase3_entry_opportunity_results_v1.md`.
 
