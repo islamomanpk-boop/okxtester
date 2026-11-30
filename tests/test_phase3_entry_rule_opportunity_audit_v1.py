@@ -90,9 +90,8 @@ class EntryOpportunityAuditTests(unittest.TestCase):
     def test_confirmation_bar_gap_is_censored(self):
         bars = self.make_bars([
             (900000, 100, 100.5, 99.8, 100.1),
-            (960000, 100.1, 100.8, 100, 100.6),
             (1020000, 100.6, 101.2, 100.5, 101.1),
-            (1140000, 101.1, 101.4, 101, 101.2),
+            (1080000, 101.1, 101.4, 101, 101.2),
         ])
         row = {"side": "LONG", "signal_available_at_ts_ms": "900000"}
         result = confirmation_entry(bars, row, 100.0, 0, 3)
