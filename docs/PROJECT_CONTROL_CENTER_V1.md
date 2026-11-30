@@ -105,10 +105,13 @@ Do not renumber, skip, or silently redefine these gates. The earlier five-gate c
 
 ### Current gate decision
 
-**Gate 0: CONDITIONAL HOLD — not passed.** Funding source coverage/hash items G0-01/G0-02 passed for the five actual local files audited in Termux. The explicit fail-closed funding contracts are now integrated in both engines and the focused GitHub workflow passed; real-input integration and exact settlement-mark acceptance remain open. Critical G0-04/G0-05 work remains: freeze Phase 3 event provenance/availability and build the separate three-family range candidate generator. Fee/instrument assumptions, mark-price fidelity, contract rounding, and remaining execution realism are also open. No Phase 3 strategy PnL backtest until all required gates permit it.
+**Gate 0: CONDITIONAL HOLD — not passed. Gate 1: COMPLETE.** The latest item-by-item reconciliation is recorded in [the 2026-11-30 Gate 0 supporting-evidence addendum](research_checkpoints/2026-11-30_gate0_supporting_evidence_reconciliation_v1.md).
 
-The latest detailed blocker register and evidence in the controlling roadmap/audit supersede informal chat summaries. When new evidence closes an item, update the relevant source document with commit/run/artifact references and tests before changing its status.
+The addendum reconciles newer evidence from the supporting private repository. In particular, G0-04 and G0-05 are now accepted/closed; do not continue treating them as open blockers. G0-03 remains partial/open because exact funding-assessment mark/time evidence is not fully established. G0-07 remains open because historical L2 archive continuity/empty-side semantics and execution-grade stop assumptions are unresolved. G0-08 remains open because historical fee attribution and effective-dated instrument parameters are incomplete. G0-09 remains open because account-specific funding/trigger provenance is incomplete.
 
+The detailed addendum preserves exact report paths, bounded sample limitations, and the distinction between public/demo/current evidence and historical account-specific evidence. It does not authorize production account API access, new account exports, orders, fills, execution simulation, strategy PnL, or live trading. Do not repeat completed funding-candle coverage or demo-fee checks.
+
+**Hard stop:** Do not begin Gate 2 execution-resolution comparison or Gate 6 strategy PnL backtests until the controlling roadmap's prerequisites are formally satisfied. A successful workflow is not, by itself, a gate pass.
 
 ## 4A. Repository reconciliation and research register
 
