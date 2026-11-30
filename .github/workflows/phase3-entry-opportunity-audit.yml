@@ -55,6 +55,9 @@ jobs:
           echo "LEDGER_PATH=$LEDGER" >> "$GITHUB_ENV"
 
       - name: Run descriptive entry opportunity audit
+        env:
+          CANDIDATE_ARTIFACT_ID: "15265023491"
+          CANDIDATE_ARTIFACT_ZIP_SHA256: "0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935"
         run: |
           python research/phase3_entry_rule_opportunity_audit_v1.py \
             --ledger "$LEDGER_PATH" \
