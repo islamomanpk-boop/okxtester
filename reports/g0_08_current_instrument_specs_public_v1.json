@@ -1,0 +1,81 @@
+{
+  "audit_id": "G0-08_OKX_CURRENT_PUBLIC_INSTRUMENT_SPECS_V1",
+  "captured_at_utc": "2026-11-30T17:09:14.324761+00:00",
+  "source": "https://www.okx.com/api/v5/public/instruments?instType=SWAP",
+  "authenticated": false,
+  "assets_requested": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "DOGE",
+    "AVAX"
+  ],
+  "assets_found": 5,
+  "missing_assets": [],
+  "instruments": [
+    {
+      "asset": "BTC",
+      "instId": "BTC-USDT-SWAP",
+      "state": "live",
+      "ctType": "linear",
+      "ctVal": "0.01",
+      "ctValCcy": "BTC",
+      "tickSz": "0.1",
+      "lotSz": "0.01",
+      "minSz": "0.01",
+      "listTime": "1573557408000",
+      "expTime": ""
+    },
+    {
+      "asset": "ETH",
+      "instId": "ETH-USDT-SWAP",
+      "state": "live",
+      "ctType": "linear",
+      "ctVal": "0.1",
+      "ctValCcy": "ETH",
+      "tickSz": "0.01",
+      "lotSz": "0.01",
+      "minSz": "0.01",
+      "listTime": "1573557408000",
+      "expTime": ""
+    },
+    {
+      "asset": "SOL",
+      "instId": "SOL-USDT-SWAP",
+      "state": "live",
+      "ctType": "linear",
+      "ctVal": "1",
+      "ctValCcy": "SOL",
+      "tickSz": "0.01",
+      "lotSz": "0.01",
+      "minSz": "0.01",
+      "listTime": "1611298800000",
+      "expTime": ""
+    },
+    {
+      "asset": "DOGE",
+      "instId": "DOGE-USDT-SWAP",
+      "state": "live",
+      "ctType": "linear",
+      "ctVal": "1000",
+      "ctValCcy": "DOGE",
+      "tickSz": "0.00001",
+      "lotSz": "0.01",
+      "minSz": "0.01",
+      "listTime": "1587463971000",
+      "expTime": ""
+    },
+    {
+      "asset": "AVAX",
+      "instId": "AVAX-USDT-SWAP",
+      "state": "live",
+      "ctVal": "1",
+      "ctValCcy": "AVAX",
+      "tickSz": "0.001",
+      "lotSz": "0.1",
+      "minSz": "0.1",
+      "listTime": "1600840800000",
+      "expTime": ""
+    }
+  ]
+}
