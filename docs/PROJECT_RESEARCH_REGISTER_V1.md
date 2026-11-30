@@ -1014,3 +1014,27 @@ Private evidence: `okxtester_private/research/G0_08_QUARTERLY_CONTRACT_VALUE_GRI
 **Next step:** cross-check the 2021 listing baseline and known official parameter notices. Only expand to monthly/daily sampling if a specific gap remains; no need to indiscriminately densify every interval when all quarterly points agree.
 
 **Disposition:** the dual-volume method now has empirical support across sparse 2021–2026 checkpoints for all five target assets. G0-08 remains OPEN because quarterly sampling does not prove a continuous historical timeline and other instrument-parameter/account-fee requirements remain unresolved. Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
+
+
+
+### 12.63 G0-08 official historical listing/postponement baseline — 2020–2021 — 2026-11-30
+
+New official OKX announcements strengthen the earliest historical contract-value baselines for four assets:
+- BTC-USDT perpetual: official 2020 adjustment from 0.0001 BTC to 0.01 BTC, scheduled 2020-03-20 08:00–08:30 UTC.
+- ETH-USDT perpetual: official 2020 adjustment from 0.001 ETH to 0.1 ETH, scheduled 2020-03-19 08:00–08:30 UTC.
+- DOGE-USDT perpetual: official listing notice states face value 1,000 DOGE at launch on 2020-07-10 03:00 UTC.
+- SOL-USDT perpetual: official listing notice states face value 1 SOL at launch on 2021-01-22 07:00 UTC.
+
+The official May 8, 2021 OKX postponement notice states that the proposed May 25 face-value adjustment was postponed. Its embedded proposal listed BTC 0.01→0.001, ETH 0.1→0.001 and DOGE 1,000→10. This confirms those reductions did not occur on the original May 25 schedule. It does not exclude a later rescheduling; the 2022 secondary-source lead remains unverified, and the April 2022 event-window candle samples did not show the reductions.
+
+Official sources:
+- BTC/ETH 2020 adjustment: https://www.okx.com/en-eu/help/adjustment-of-face-value-for-usdt-margined-perpetual-swap-futures-trading
+- DOGE 2020 listing: https://www.okx.com/ro/help/margin-trading-and-savings-for-doge-and-dogeusdt-perpetual-swap-now-available
+- SOL 2021 listing: https://www.okx.com/en-us/help/okx-to-enable-margin-trading-savings-and-list-perpetual-for-sol-lon
+- 2021 postponement: https://www.okx.com/de/help/postponement-of-face-value-adjustment
+
+AVAX: the located official 2020 AVAX listing notice establishes AVAX/USDT spot listing only; it does not establish an AVAX-USDT perpetual launch specification. Do not treat it as perpetual evidence. The first currently sampled public dual-volume grid point for AVAX perpetual is 2021-12-01 at 1 AVAX/contract; official 2024 Demo-to-Live alignment notice also corroborates 1 AVAX/contract by Nov 7, 2024. The earlier AVAX perpetual listing baseline remains an archival gap.
+
+Private evidence: `okxtester_private/research/G0_08_OFFICIAL_LISTING_AND_2021_POSTPONEMENT_BASELINE_2026-11-30.md`.
+
+**Disposition:** official early baseline evidence now supports BTC, ETH, DOGE and SOL; AVAX initial perpetual listing remains unresolved. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
