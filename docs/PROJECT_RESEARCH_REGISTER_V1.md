@@ -912,3 +912,21 @@ No actual dual-volume candle payload has yet been queried. Per-symbol coverage, 
 Official sources: https://my.okx.com/docs-v5/en/ (Market Data: GET / Candlesticks and GET / Candlesticks history; Public Data). OKX historical-data portal: https://www.okx.com/historical-data. Private assessment: `okxtester_private/research/G0_08_OKX_HISTORICAL_CANDLE_DUAL_VOLUME_CONTRACT_VALUE_RECONSTRUCTION_ROUTE_2026-11-30.md`.
 
 **Disposition:** strong first-party public no-account-credentials candidate for historical `ctVal`, but not yet empirically validated. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
+
+
+### 12.59 G0-08 OKX dual-volume historical candle pilot implemented — 2026-11-30
+
+The official OKX API guide explicitly defines derivative candle `vol` as number of contracts, `volCcy` as number of base-currency units, `volCcyQuote` as quote-currency volume, and `confirm=1` as a completed candle. The response schema is `[ts,o,h,l,c,vol,volCcy,volCcyQuote,confirm]`. The public history-candles endpoint supports 1m bars, recent-years history, up to 300 rows/request, and a documented 20 requests/2s IP-based rate limit. Thus, for active completed linear USDT SWAP candles, `volCcy / vol` is the implied base-coin contract face value when calculated from the original fields using exact decimal arithmetic.
+
+A small read-only GitHub Actions pilot has been added for all five target USDT perpetuals, sampling 20 one-minute candles around each of three UTC anchors (2025-10-20 08:50, 2026-05-20 12:00, 2026-11-19 14:00). The script uses both pagination cursors to bound each 20-minute interval, retains raw `vol` and `volCcy`, filters to completed candles and nonzero contract volume, and emits a JSON artifact. It does not alter canonical data or strategy/backtester inputs. The existing canonical CSV `vol` remains `volCcy` (base-currency volume), not contract count.
+
+Implementation:
+- `src/g0_08_dual_volume_candle_pilot.py`
+- `.github/workflows/g0-08-dual-volume-candle-pilot.yml`
+- Script commit after pagination correction: `cb54bb5178f97ce7f03166f7a4db5dd866f8363b`
+- Workflow commit: `137d1fbbe639a1bed61bcfa4670e15179637cdbf`
+- Fetchback verified script blob: `1ca03f24edcb76fcb6f746d62249cd7b67360bc3`; workflow blob: `71f50d19595f2c398136f14b5535b962208f84ce`.
+
+Official API source: https://www.okx.com/docs-v5/en/ (Market Data → GET / Candlesticks and GET / Candlesticks history).
+
+**Execution status:** implementation and fetchback verified, but no GitHub Actions result or candle payload has yet been inspected. This is not an empirical pass. The pilot artifact must be reviewed before accepting any ratio. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD; no backtester assumptions change.
