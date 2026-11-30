@@ -143,7 +143,8 @@ def limit_opportunity(bars, row, level, start_i, deadline):
         if i > first_i and bars.ts[i] != bars.ts[i - 1] + MINUTE:
             return {"status": "CENSORED_DATA_GAP", "touch_ts_ms": None,
                     "touch_open": None, "touch_high": None, "touch_low": None,
-                    "gap_crossed": None, "ambiguity": "GAP_BEFORE_TOUCH"}
+                    "gap_crossed": None, "ambiguity": "GAP_BEFORE_TOUCH",
+                    "end_ts_ms": bars.ts[i - 1] + MINUTE}
         b = bars.bar(i)
         invalid = family_invalidated(row, b["close"])
         touched = (b["low"] <= level) if side == "LONG" else (b["high"] >= level)
@@ -153,21 +154,24 @@ def limit_opportunity(bars, row, level, start_i, deadline):
                     "touch_open": b["open"], "touch_high": b["high"],
                     "touch_low": b["low"], "gap_crossed": bool(gap_crossed),
                     "ambiguity": "TOUCH_AND_INVALIDATION_SAME_BAR" if invalid else
-                                 ("OPEN_THROUGH_LIMIT" if gap_crossed else "NONE")}
+                                 ("OPEN_THROUGH_LIMIT" if gap_crossed else "NONE"),
+                    "end_ts_ms": b["ts"]}
         if invalid:
             return {"status": "INVALIDATED_NO_TOUCH", "touch_ts_ms": None,
                     "touch_open": None, "touch_high": None, "touch_low": None,
-                    "gap_crossed": None, "ambiguity": "NONE"}
+                    "gap_crossed": None, "ambiguity": "NONE",
+                    "end_ts_ms": b["ts"] + MINUTE}
         i += 1
     last_scanned = i - 1
     if last_scanned < first_i or bars.ts[last_scanned] < deadline - MINUTE:
         status = "CENSORED_DATA_END" if i >= len(bars.ts) else "CENSORED_DATA_GAP"
         return {"status": status, "touch_ts_ms": None,
                 "touch_open": None, "touch_high": None, "touch_low": None,
-                "gap_crossed": None, "ambiguity": "NONE"}
+                "gap_crossed": None, "ambiguity": "NONE",
+                "end_ts_ms": bars.ts[last_scanned] + MINUTE}
     return {"status": "EXPIRED_NO_TOUCH", "touch_ts_ms": None,
             "touch_open": None, "touch_high": None, "touch_low": None,
-            "gap_crossed": None, "ambiguity": "NONE"}
+            "gap_crossed": None, "ambiguity": "NONE", "end_ts_ms": deadline}
 
 
 def confirmation_entry(bars, row, signal_close, start_i, minutes):
@@ -312,7 +316,8 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
                 "signal_available_at_ts_ms": available, "entry_ts_ms": None,
                 "entry_time_kind": "NONE", "entry_price_reference": None,
                 "reference_level": None, "delay_minutes": None, "delay_precision": "NONE",
-                "touch_ts_ms": None, "adverse_measurement_basis": "NONE",
+                "touch_ts_ms": None, "waiting_end_ts_ms": deadline,
+                "adverse_measurement_basis": "NONE",
                 "wait_favourable_bps": None, "wait_adverse_bps": None,
                 "touch_open": None, "touch_high": None, "touch_low": None,
                 "gap_crossed": None, "ambiguity": "NONE",
@@ -338,6 +343,7 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         e1raw = limit_opportunity(bars, row, midpoint, start_i, deadline)
         e1 = base("E1_SIGNAL_MIDPOINT", e1raw["status"])
         e1["reference_level"] = midpoint
+        e1["waiting_end_ts_ms"] = e1raw["end_ts_ms"]
         for k in ("touch_open", "touch_high", "touch_low", "gap_crossed", "ambiguity"):
             e1[k] = e1raw[k]
         if e1raw["touch_ts_ms"] is not None:
@@ -356,6 +362,7 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         e2raw = limit_opportunity(bars, row, boundary, start_i, deadline)
         e2 = base("E2_RANGE_BOUNDARY", e2raw["status"])
         e2["reference_level"] = boundary
+        e2["waiting_end_ts_ms"] = e2raw["end_ts_ms"]
         for k in ("touch_open", "touch_high", "touch_low", "gap_crossed", "ambiguity"):
             e2[k] = e2raw[k]
         if e2raw["touch_ts_ms"] is not None:
@@ -375,6 +382,7 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
             entry = base(method, raw["status"])
             entry["entry_ts_ms"] = raw["entry_ts_ms"]
             entry["entry_price_reference"] = raw["entry_price"]
+            entry["waiting_end_ts_ms"] = raw["entry_ts_ms"] or deadline
             if raw["entry_ts_ms"] is not None:
                 entry["entry_time_kind"] = "BAR_OPEN_AFTER_COMPLETED_CONFIRMATION"
                 entry["delay_minutes"] = (raw["entry_ts_ms"] - available) / MINUTE
@@ -387,7 +395,8 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
             stop_ts = (result["entry_ts_ms"] if result["entry_ts_ms"] is not None
                        else deadline)
             if result["method"] != "E0_IMMEDIATE_1M":
-                fav, adv = waiting_excursion(bars, start_i, stop_ts, sig["close"], side)
+                wait_end = result.get("waiting_end_ts_ms") or stop_ts
+                fav, adv = waiting_excursion(bars, start_i, wait_end, sig["close"], side)
                 result["wait_favourable_bps"] = fav
                 result["wait_adverse_bps"] = adv
             if result["entry_ts_ms"] is not None:
