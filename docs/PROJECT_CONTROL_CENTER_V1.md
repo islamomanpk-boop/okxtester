@@ -464,3 +464,10 @@ GitHub Actions [run 46484355206](https://github.com/islamomanpk-boop/okxtester/a
 Opportunity results: E1 signal midpoint 1,883/2,856 touches (65.9%); E2 frozen boundary 1,619/2,856 touches (56.7%); E3 completed 3m confirmation 2,428/2,856 (85.0%); E3 completed 5m confirmation 2,342/2,856 (82.0%). E0 immediate 1m reference is 2,856/2,856. Limit touches are not verified fills. E1 has 813 ambiguity-flagged touches; E2 has 918, including 899 same-candle touch/invalidation cases. Family-specific rates and source provenance are recorded in `docs/research_checkpoints/2026-11-30_phase3_entry_opportunity_results_v1.md`.
 
 Next: descriptive entry-price distance and pre-entry favourable/adverse path analysis, retaining family, asset and overlap-cluster splits. Do not repeat fees/funding checks. No stops/targets, PnL, profitability or strategy selection at this stage. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 are not formally closed.
+
+
+### 2026-11-30 Entry reference-price and waiting-path analysis completed
+
+The next descriptive pass succeeded in [Actions run 46484843862](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484843862), artifact ID `15408304876`. It adds signed entry-reference distance from signal close and frozen boundary, plus waiting-path favourable/adverse excursion summaries by method/family/asset/status. Median side-adjusted distance versus signal close: E0 0.00 bps; E1 midpoint -7.23 bps; E2 boundary -14.08 bps; E3 3m +7.36 bps; E3 5m +9.22 bps. Positive is adverse; negative favourable. E1/E2 are touch-only reference levels, not fills. See `docs/research_checkpoints/2026-11-30_phase3_entry_price_and_waiting_path_v1.md`.
+
+Next: post-reference adverse path by family, asset, side and overlap cluster, with conditional denominators. No winner chosen, no stop/target/PnL work, no repeated fees/funding. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
