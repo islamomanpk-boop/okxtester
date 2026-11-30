@@ -1,0 +1,36 @@
+{
+  "audit_id": "G0-10_OKX_LIVE_DEMO_CONTRACT_SPECS_COMPARISON_V1",
+  "captured_at_utc": "2026-11-30T17:20:22.838356+00:00",
+  "authenticated": false,
+  "assets_requested": ["BTC", "ETH", "SOL", "DOGE", "AVAX"],
+  "live": {
+    "BTC": {"instId": "BTC-USDT-SWAP", "state": "live", "ctType": "linear", "ctVal": "0.01", "ctValCcy": "BTC", "tickSz": "0.1", "lotSz": "0.01", "minSz": "0.01"},
+    "ETH": {"instId": "ETH-USDT-SWAP", "state": "live", "ctType": "linear", "ctVal": "0.1", "ctValCcy": "ETH", "tickSz": "0.01", "lotSz": "0.01", "minSz": "0.01"},
+    "SOL": {"instId": "SOL-USDT-SWAP", "state": "live", "ctType": "linear", "ctVal": "1", "ctValCcy": "SOL", "tickSz": "0.01", "lotSz": "0.01", "minSz": "0.01"},
+    "DOGE": {"instId": "DOGE-USDT-SWAP", "state": "live", "ctType": "linear", "ctVal": "1000", "ctValCcy": "DOGE", "tickSz": "0.00001", "lotSz": "0.01", "minSz": "0.01"},
+    "AVAX": {"instId": "AVAX-USDT-SWAP", "state": "live", "ctType": "linear", "ctVal": "1", "ctValCcy": "AVAX", "tickSz": "0.001", "lotSz": "0.1", "minSz": "0.1"}
+  },
+  "demo": {
+    "BTC": {"instId": "BTC-USDT-SWAP", "state": "live", "ctType": "linear", "ctVal": "0.01", "ctValCcy": "BTC", "tickSz": "0.01", "lotSz": "0.01", "minSz": "0.01"},
+    "ETH": {"instId": "ETH-USDT-SWAP", "state": "live", "ctType": "linear", "ctVal": "0.1", "ctValCcy": "ETH", "tickSz": "0.01", "lotSz": "0.01", "minSz": "0.01"},
+    "SOL": {"instId": "SOL-USDT-SWAP", "state": "live", "ctType": "linear", "ctVal": "1", "ctValCcy": "SOL", "tickSz": "0.01", "lotSz": "0.01", "minSz": "0.01"},
+    "DOGE": {"instId": "DOGE-USDT-SWAP", "state": "live", "ctType": "linear", "ctVal": "1000", "ctValCcy": "DOGE", "tickSz": "0.0000001", "lotSz": "0.01", "minSz": "0.01"},
+    "AVAX": {"instId": "AVAX-USDT-SWAP", "state": "live", "ctType": "linear", "ctVal": "1", "ctValCcy": "AVAX", "tickSz": "0.001", "lotSz": "0.1", "minSz": "0.1"}
+  },
+  "comparison": {
+    "BTC": {"status": "DIFFERENT", "different_fields": ["tickSz"]},
+    "ETH": {"status": "MATCH", "different_fields": []},
+    "SOL": {"status": "MATCH", "different_fields": []},
+    "DOGE": {"status": "DIFFERENT", "different_fields": ["tickSz"]},
+    "AVAX": {"status": "MATCH", "different_fields": []}
+  },
+  "errors": [],
+  "notes": [
+    "Unauthenticated public instrument metadata was queried once without and once with the x-simulated-trading: 1 header.",
+    "All five instruments have matching contract face value, contract value currency, contract type, lot size, and minimum size between the two returned payloads.",
+    "BTC and DOGE differ only in tickSz: live BTC 0.1 vs demo BTC 0.01; live DOGE 0.00001 vs demo DOGE 0.0000001.",
+    "ETH, SOL, and AVAX match across all compared fields.",
+    "The state field is live in both payloads and therefore does not independently establish that the demo-header response is a distinct demo instrument catalogue.",
+    "This is a captured endpoint comparison, not proof that demo order validation or matching-engine rules use the demo tick sizes. Verify with authoritative OKX documentation or a safe demo-only validation before relying on them."
+  ]
+}
