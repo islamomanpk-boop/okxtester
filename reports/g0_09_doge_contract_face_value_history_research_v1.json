@@ -1,0 +1,50 @@
+{
+  "audit_id": "G0-09_OKX_DOGE_CONTRACT_FACE_VALUE_HISTORY_RESEARCH_V1",
+  "captured_at_utc": "2026-11-30",
+  "instrument": "DOGE-USDT-SWAP",
+  "scope": "Historical contract face value evidence for OKX USDT-margined DOGE perpetual swap",
+  "findings": [
+    {
+      "period_or_date": "2020-04-21",
+      "face_value_doge_per_contract": 1000,
+      "evidence_type": "OKX original listing notice",
+      "source_url": "https://www.okx.com/en-us/help/margin-trading-and-savings-for-doge-and-dogeusdt-perpetual-swap-now-available",
+      "source_note": "OKX notice describes DOGEUSDT Perpetual Swap face value as 1,000 DOGE."
+    },
+    {
+      "period_or_date": "2022-04-14 scheduled",
+      "face_value_before_doge": 1000,
+      "face_value_after_doge": 10,
+      "adjustment_multiplier": "1/100",
+      "evidence_type": "Archived exchange announcement reproduced by CoinCarp",
+      "source_url": "https://www.coincarp.com/exchange/announcement/okex-5195605187853-okx-will-adjust-the-contract-size-for-usdt-margined-perpetual-futures-contracts/",
+      "source_note": "Announcement states DOGEUSDT USDT-margined perpetual contract size would be adjusted from 1,000 to 10 at 09:10-09:30 UTC on 2022-04-14. This is evidence of the announced schedule, not by itself proof of execution."
+    },
+    {
+      "period_or_date": "2024-11-07",
+      "face_value_before_doge_demo": 10,
+      "face_value_after_doge_demo": 1000,
+      "evidence_type": "Official OKX Demo Trading maintenance notice",
+      "source_url": "https://www.okx.com/en-gb/help/demo-trading-maintenance-for-several-contracts-241105",
+      "source_note": "OKX states Demo Trading maintenance from 2024-11-07 would change DOGE/USDT perpetual contract size from 10 DOGE to 1,000 DOGE and explicitly says the changes align affected pairs with Live Trading. This strongly supports that Live Trading was using 1,000 DOGE by this date, but this notice itself documents the Demo Trading change."
+    },
+    {
+      "period_or_date": "2026-11-30 current snapshot",
+      "face_value_doge_per_contract": 1000,
+      "evidence_type": "OKX public instruments API snapshot",
+      "source_url": "https://www.okx.com/api/v5/public/instruments?instType=SWAP",
+      "source_note": "Current public API report records DOGE-USDT-SWAP ctVal=1000 and ctValCcy=DOGE. Full five-asset snapshot is stored in g0_08_current_instrument_specs_public_v1.json."
+    }
+  ],
+  "conclusion": {
+    "current_face_value_doge_per_contract": 1000,
+    "historical_interpretation": "The evidence supports an original 1,000 DOGE contract, a 2022 announced reduction to 10 DOGE, and a return to 1,000 DOGE by November 2024. The 2024 official notice documents the Demo Trading adjustment and says it aligns with Live Trading.",
+    "confidence": "strong_but_not_complete",
+    "limitations": [
+      "The located 2022 source is an archived reproduction of the OKX announcement and documents the scheduled adjustment, not an execution confirmation.",
+      "The 2024 OKX notice is specifically for Demo Trading. Its statement that the change aligns with Live Trading is strong corroboration, but it is not a historical Live Trading instrument API snapshot.",
+      "Do not assume one constant DOGE contract face value across the entire historical backtest."
+    ],
+    "backtest_requirement": "Use time-segmented contract metadata for DOGE. Do not apply the current 1,000 DOGE face value to all historical periods without accounting for the contract-size changes. Confirm the exact effective timestamps before final production backtest sizing."
+  }
+}
