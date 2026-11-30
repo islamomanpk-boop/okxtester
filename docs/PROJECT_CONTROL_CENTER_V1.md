@@ -471,3 +471,10 @@ Next: descriptive entry-price distance and pre-entry favourable/adverse path ana
 The next descriptive pass succeeded in [Actions run 46484843862](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484843862), artifact ID `15408304876`. It adds signed entry-reference distance from signal close and frozen boundary, plus waiting-path favourable/adverse excursion summaries by method/family/asset/status. Median side-adjusted distance versus signal close: E0 0.00 bps; E1 midpoint -7.23 bps; E2 boundary -14.08 bps; E3 3m +7.36 bps; E3 5m +9.22 bps. Positive is adverse; negative favourable. E1/E2 are touch-only reference levels, not fills. See `docs/research_checkpoints/2026-11-30_phase3_entry_price_and_waiting_path_v1.md`.
 
 Next: post-reference adverse path by family, asset, side and overlap cluster, with conditional denominators. No winner chosen, no stop/target/PnL work, no repeated fees/funding. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
+
+
+### 2026-11-30 Post-reference adverse-path audit completed
+
+GitHub Actions [run 46485273539](https://github.com/islamomanpk-boop/okxtester/actions/runs/46485273539) succeeded; 9/9 synthetic tests passed. The same 2,856 eligible candidates were retained. The artifact now includes 292 method/family/asset/side/boundary/status groups and 150 overlap-cluster adverse-path groups. See `docs/research_checkpoints/2026-11-30_phase3_post_reference_adverse_path_v1.md`.
+
+Interpretation remains descriptive: E1/E2 adverse windows begin after the touch candle and are not post-fill; E0/E3 use bar-open references with different confirmation denominators. Overlap-cluster summaries are retained. Next: review material family/asset/side/cluster outliers, then decide whether entry work is sufficient for a separate stop/target hypothesis protocol. No PnL or profitability claims; Gate 0 remains CONDITIONAL HOLD.
