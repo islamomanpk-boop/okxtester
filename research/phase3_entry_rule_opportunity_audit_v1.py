@@ -9,6 +9,8 @@ import csv
 import hashlib
 import json
 import math
+import subprocess
+import statistics
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -122,7 +124,7 @@ def waiting_excursion(bars, start_i, stop_ts, signal_close, side):
         highs.append(bars.high[i])
         lows.append(bars.low[i])
         i += 1
-    if not highs:
+    if not highs or bars.ts[i - 1] != stop_ts - MINUTE:
         return None, None
     if side == "LONG":
         favourable = max(0.0, (max(highs) / signal_close - 1.0) * 10_000)
@@ -230,7 +232,7 @@ def post_entry_adverse(bars, entry_ts, entry_price, side):
             else:
                 worst = max(worst, bars.high[j])
             j += 1
-        if j == len(bars.ts) and (not bars.ts or bars.ts[-1] < end - MINUTE):
+        if j == i or bars.ts[j - 1] != end - MINUTE:
             complete = False
         if complete:
             adverse = ((entry_price - worst) / entry_price * 10_000 if side == "LONG"
@@ -246,7 +248,12 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
     for asset in ASSETS:
         path = data_dir / f"{asset}_USDT_USDT_1m.csv"
         bars_by_asset[asset] = MinuteBars(path)
-        source_manifest[asset] = {"path": str(path), "sha256": bars_by_asset[asset].sha256,
+        relative_path = path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+        blob_id = subprocess.check_output(
+            ["git", "rev-parse", f"HEAD:{relative_path}"], text=True
+        ).strip()
+        source_manifest[asset] = {"path": relative_path, "git_blob_id": blob_id,
+                                  "sha256": bars_by_asset[asset].sha256,
                                   "rows": len(bars_by_asset[asset].ts),
                                   "first_ts_ms": bars_by_asset[asset].ts[0],
                                   "last_ts_ms": bars_by_asset[asset].ts[-1]}
@@ -255,7 +262,17 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         ledger = list(csv.DictReader(handle))
     if not ledger:
         raise ValueError("canonical candidate ledger is empty")
+    disposition_counts = defaultdict(int)
+    for item in ledger:
+        disposition_counts[item.get("candidate_status", "MISSING")] += 1
+    expected_dispositions = {
+        "ELIGIBLE_FOR_FURTHER_VALIDATION": 2856, "REJECTED": 1884, "EXPIRED": 207
+    }
+    if dict(disposition_counts) != expected_dispositions:
+        raise ValueError(f"canonical disposition counts changed: {dict(disposition_counts)}")
     eligible = [r for r in ledger if r.get("candidate_status") == ELIGIBLE]
+    if len(ledger) != 4947:
+        raise ValueError(f"canonical ledger row count mismatch: expected 4947, got {len(ledger)}")
     if len(eligible) != 2856:
         raise ValueError(f"eligible ledger count mismatch: expected 2856, got {len(eligible)}")
     if len({r["candidate_id"] for r in eligible}) != len(eligible):
@@ -273,6 +290,8 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         first_eligible = as_int(row, "first_eligible_execution_bar_open_ts_ms")
         if available is None or first_eligible != available:
             raise ValueError(f"{row['candidate_id']}: availability/first eligible mismatch")
+        if row.get("confirmation_status") != "CONFIRMED":
+            raise ValueError(f"{row['candidate_id']}: eligible row is not CONFIRMED")
         sig = signal_ohlc(bars, row)
         start_i = bars.index(available)
         if start_i >= len(bars.ts) or bars.ts[start_i] != available:
@@ -387,7 +406,7 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
             "candidate_count": len(items), "status_counts": dict(sorted(counts.items())),
             "entry_reference_count": len(delays),
             "mean_delay_minutes": sum(delays) / len(delays) if delays else None,
-            "median_delay_minutes": sorted(delays)[len(delays)//2] if delays else None,
+            "median_delay_minutes": statistics.median(delays) if delays else None,
             "clusters_with_entry_reference": len(cluster_means),
             "mean_of_cluster_mean_delay_minutes": sum(cluster_means) / len(cluster_means) if cluster_means else None,
             "touch_open_through_count": sum(1 for x in items if x["gap_crossed"] is True),
