@@ -1,6 +1,6 @@
 # OKX Price Action V1 — Repository Reconciliation and Research Register V1
 
-**Review date:** 2026-11-28  
+**Review date:** 2026-11-30  
 **Canonical repository/ref:** `islamomanpk-boop/okxtester@price-action-v1`  
 **Canonical tree commit reviewed:** `3587dc08bdd3ad932dc0cd61f74c8c76054210f6`  
 **Supporting repository/ref:** `islamomanpk-boop/okxtester_private@main`  
