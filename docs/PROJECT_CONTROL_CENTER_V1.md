@@ -501,3 +501,9 @@ GitHub Actions run 46489797496 succeeded; 12/12 synthetic tests passed. Frozen g
 First-event 1m OHLC accounting over up to 240 minutes: 22,128 stop touches + 59 exact stop-open touches; 3,049 target touches; 12,077 no-touch window ends; 141 expired/no-touch; 9,244 invalid geometry rows. No same-bar ambiguities, strict gap-through events or missing-minute/data-end censors were observed in this cohort. Outer-of-both stop group results: first-stop event 46.8–63.4%; first-target touch 1.4–19.3%; no-touch/expiry 29.0–49.3%, conditional on valid geometry.
 
 This is path feasibility only: stop touches are not verified fills, target touches are not verified limit fills, and repeated candidate variants are dependent. No PnL/profitability or strategy selection. Gate 0 remains CONDITIONAL HOLD. Full checkpoint: docs/research_checkpoints/2026-11-30_phase3_stop_target_1m_path_feasibility_v1.md.
+
+
+
+### Family-level path review added
+
+The 1m path checkpoint now includes family-specific first-stop/first-target/no-touch rates and stop-model sensitivity. Measured-move and opposite-boundary targets were rarely the first barrier reached in the 4h window; midpoint targets were touched more often in rejection and failed-breakout families. Family-invalidation stops were touched more frequently in breakout and failed-breakout families than the farther-of-both / signal-extreme references. This is descriptive only: no stop/target choice, fills or profitability claim. See the detailed checkpoint for denominators and caveats.
