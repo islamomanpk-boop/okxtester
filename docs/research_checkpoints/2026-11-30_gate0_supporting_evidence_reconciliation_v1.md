@@ -92,3 +92,44 @@ Findings:
 ## Safety and scope
 
 This reconciliation is read-only. It does not authorize account API access, orders, fills, execution simulation, strategy PnL, live trading, destructive repository changes, or VPS work. The VPS is not required for the evidence summarized here; GitHub-hosted workflows and existing artifacts are sufficient for the completed bounded audits.
+
+
+## Supplemental evidence reconciliation — 2026-11-30 (later same-day captures)
+
+This section adds later bounded evidence without changing any gate decision.
+
+### G0-07 — additional AVAX daily-boundary samples
+
+Three consecutive AVAX 5000-level daily boundaries were audited in the supporting private repository:
+
+- [2026-07-27 → 2026-07-28](https://github.com/islamomanpk-boop/okxtester_private/blob/main/research/G0_07_L2_AVAX_JUL27_JUL28_BOUNDARY_CONTINUITY_EVIDENCE_2026-11-30.md)
+- [2026-07-28 → 2026-07-29](https://github.com/islamomanpk-boop/okxtester_private/blob/main/research/G0_07_L2_AVAX_JUL28_JUL29_BOUNDARY_CONTINUITY_EVIDENCE_2026-11-30.md)
+- [2026-07-29 → 2026-07-30](https://github.com/islamomanpk-boop/okxtester_private/blob/main/research/G0_07_L2_AVAX_JUL29_JUL30_BOUNDARY_CONTINUITY_EVIDENCE_2026-11-30.md)
+
+All three had a 1,000 ms gap between the previous day's final update and the next day's first snapshot. The shared price-key sets matched, but shared-price size/order-count values did not reconcile exactly:
+
+| Boundary | Ask value mismatches | Bid value mismatches |
+|---|---:|---:|
+| AVAX 2026-07-27 → 2026-07-28 | 14 | 20 |
+| AVAX 2026-07-28 → 2026-07-29 | 13 | 7 |
+| AVAX 2026-07-29 → 2026-07-30 | 12 | 7 |
+
+The samples contain no usable sequence IDs or checksums. The one-second interval allows legitimate market changes, so these results do **not** prove missing records or an archive defect. They extend the observed non-exact boundary behavior from BTC to AVAX; they do not establish its cause or a missing-record rate. Empty-side update arrays remain interpreted under a provisional preserve/no-op replay rule, not an authoritative historical-archive guarantee.
+
+**Disposition unchanged:** historical L2 completeness, archive continuity and execution-grade replay remain OPEN; G0-07 remains OPEN.
+
+### G0-08 — prospective instrument capture progress
+
+The supporting repository's [prospective instrument archive report](https://github.com/islamomanpk-boop/okxtester_private/blob/main/research/G0_08_PROSPECTIVE_INSTRUMENT_PARAMETER_ARCHIVE_2026-11-30.md) records a corrected immutable capture at 2026-11-30 13:15:23 UTC:
+
+- Five expected instruments (BTC, ETH, SOL, DOGE, AVAX) captured and validated.
+- Offline tests: 14/14 passed.
+- Snapshot committed as `23359b9e529b36bfb9b6b0eba214d69e6a3564d8`.
+- Comparison with the earlier validated 05:13 UTC capture found zero normalized instrument-field changes across the five instruments.
+- A later instrument WebSocket capture workflow also completed successfully (run [46430045652](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46430045652)); its compact artifact is retained.
+
+This is prospective coverage only. Two same-day snapshots do not establish uninterrupted intraday history or retroactively recover effective-dated historical values. Historical instrument parameters and account fee schedule gaps remain open.
+
+### Gate decision
+
+No item is promoted to PASS by these supplemental observations. Gate 0 remains CONDITIONAL HOLD; Gate 1 remains COMPLETE; Gates 2–7 remain closed/not authorized under the controlling roadmap.
