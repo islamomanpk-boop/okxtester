@@ -194,6 +194,93 @@
           "order_count"
         ]
       }
+    },
+    {
+      "id": "F14",
+      "subject": "Full-day AVAX L2 stream audit and snapshot price-grid transition evidence",
+      "finding": "The verified official 2023-08-24 AVAX 400-level L2 archive was streamed line by line from its tar member without extracting it. The parser processed 1,419,755 JSON records with 0 malformed records: 1,440 snapshots and 1,418,315 updates. Coverage ran from 2023-08-24T00:00:00.009Z through 2023-08-24T23:59:59.606Z, with 60 snapshots in each UTC hour. A second exact-Decimal audit examined snapshot asks and bids only. In 04:00 and 05:00 UTC buckets, 0 observed prices were nonmultiples of 0.01 and the smallest adjacent distinct price gap within a side was 0.01. In 06:00, 471 observed prices were nonmultiples of 0.01 and the minimum adjacent gap was 0.001; the first such observed snapshot timestamp was 2023-08-24T06:50:00.007Z. Counts of prices not divisible by 0.01 rose to 5,295 at 07:00, 8,586 at 08:00, 9,942 at 09:00 and 11,067 at 10:00. No observed snapshot price in the tested 04:00-10:00 buckets was non-divisible by 0.001.",
+      "evidence_level": "direct_full_day_official_archive_stream_and_exact_decimal_snapshot_analysis",
+      "historical_value": "Strong empirical corroboration that AVAX-USDT-SWAP's displayed price grid changed from 0.01 to 0.001 during OKX's announced 06:00-08:00 UTC adjustment window on 2023-08-24. First observed finer-grid price is at 06:50:00.007 UTC. This is not proof of the exact exchange-side activation instant or of every permitted price; official notice remains the authority for the specification and effective window.",
+      "archive_sha256": "ce3e75cd0525ea2ba29c8590bdb4f3d7a70887842c2f28995f0f7a93d82ed4a9",
+      "full_day_stream": {
+        "total_records": 1419755,
+        "malformed_records": 0,
+        "actions": {
+          "snapshot": 1440,
+          "update": 1418315
+        },
+        "first_timestamp_utc": "2023-08-24T00:00:00.009Z",
+        "last_timestamp_utc": "2023-08-24T23:59:59.606Z",
+        "snapshots_per_utc_hour": 60
+      },
+      "snapshot_grid_checks": {
+        "arithmetic": "Python Decimal exact arithmetic; asks and bids checked separately; unique prices sorted within each side; minimum adjacent distinct price gap recorded within each side.",
+        "buckets_utc": [
+          {
+            "hour": "04:00",
+            "snapshots": 60,
+            "prices": 43931,
+            "not_multiple_of_0_01": 0,
+            "not_multiple_of_0_001": 0,
+            "min_adjacent_gap": "0.01"
+          },
+          {
+            "hour": "05:00",
+            "snapshots": 60,
+            "prices": 44051,
+            "not_multiple_of_0_01": 0,
+            "not_multiple_of_0_001": 0,
+            "min_adjacent_gap": "0.01"
+          },
+          {
+            "hour": "06:00",
+            "snapshots": 60,
+            "prices": 44320,
+            "not_multiple_of_0_01": 471,
+            "not_multiple_of_0_001": 0,
+            "min_adjacent_gap": "0.001"
+          },
+          {
+            "hour": "07:00",
+            "snapshots": 60,
+            "prices": 46587,
+            "not_multiple_of_0_01": 5295,
+            "not_multiple_of_0_001": 0,
+            "min_adjacent_gap": "0.001"
+          },
+          {
+            "hour": "08:00",
+            "snapshots": 60,
+            "prices": 47664,
+            "not_multiple_of_0_01": 8586,
+            "not_multiple_of_0_001": 0,
+            "min_adjacent_gap": "0.001"
+          },
+          {
+            "hour": "09:00",
+            "snapshots": 60,
+            "prices": 47974,
+            "not_multiple_of_0_01": 9942,
+            "not_multiple_of_0_001": 0,
+            "min_adjacent_gap": "0.001"
+          },
+          {
+            "hour": "10:00",
+            "snapshots": 60,
+            "prices": 47985,
+            "not_multiple_of_0_01": 11067,
+            "not_multiple_of_0_001": 0,
+            "min_adjacent_gap": "0.001"
+          }
+        ],
+        "first_observed_price_not_multiple_of_0_01_utc": "2023-08-24T06:50:00.007Z"
+      },
+      "limitations": [
+        "Observed L2 levels corroborate the grid in the archived snapshots; they do not prove all order prices the exchange would have accepted.",
+        "The first observed finer-grid level at 06:50 UTC is bounded by snapshot observation cadence and does not establish the exact activation time.",
+        "The official notice's 06:00-08:00 UTC adjustment window remains the authoritative timing statement.",
+        "Counts represent price entries across snapshot asks and bids, not unique prices across the whole day."
+      ]
     }
   ],
   "assessment_by_instrument": {
@@ -201,7 +288,7 @@
     "ETH-USDT-SWAP": "No complete dated tickSz archive identified in this research pass.",
     "SOL-USDT-SWAP": "Official module-4 query successfully returned the 400-level L2 archive for 2023-11-10 (313.83 MB), the documented tick-size adjustment date. Contents not yet downloaded or inspected.",
     "DOGE-USDT-SWAP": "No complete dated tickSz archive identified in this research pass. Existing G0-13 launch/current evidence still indicates a post-launch change, but exact effective date remains unresolved.",
-    "AVAX-USDT-SWAP": "Official module-4 query successfully returned the 400-level L2 archive for 2023-08-24 (23.78 MB), the documented tick-size adjustment date. Contents not yet downloaded or inspected."
+    "AVAX-USDT-SWAP": "Official 2023-08-24 400-level L2 archive downloaded, SHA-256 verified, and fully streamed: 1,419,755 records, 0 malformed, full UTC day. Exact-Decimal snapshot analysis corroborates 0.01 grid before 06:00 UTC and 0.001 grid appearing within the official 06:00-08:00 UTC adjustment window; first observed finer-grid level at 06:50:00.007 UTC. Exact exchange activation time and full permitted grid are not inferred from L2 observations."
   },
   "methodology_limits": [
     "A historical trade price lying on a decimal grid does not prove that the exchange's minimum tick was that grid.",
@@ -209,12 +296,13 @@
     "No historical tickSz values are inferred or fabricated from OHLC candles or trade prints.",
     "No complete retrospective metadata archive covering all five instruments has been verified.",
     "The official historical-data catalogue confirms broad coverage dates but does not by itself prove that each target USDT swap has data for each selected date.",
-    "Successful archive listing responses confirm availability for AVAX-USDT-SWAP on 2023-08-24 and SOL-USDT-SWAP on 2023-11-10, but archive contents remain uninspected and cannot yet support a tick-grid conclusion."
+    "Successful archive listing responses confirm availability for AVAX-USDT-SWAP on 2023-08-24 and SOL-USDT-SWAP on 2023-11-10, but archive contents remain uninspected and cannot yet support a tick-grid conclusion.",
+    "Observed historical L2 snapshot levels and adjacent gaps are empirical corroboration, not definitive proof of the exchange's full permitted price grid or order-validation rules."
   ],
   "next_steps": [
-    "Stream the AVAX member line by line without extracting it; verify JSONL record structure, count snapshot/update actions, timestamp coverage, and sample order-book prices before and after the 06:00-08:00 UTC adjustment window.",
-    "Use exact decimal arithmetic (not floating point) to summarize observed price increments in timestamp buckets. Report empirical observed levels separately from the official tick-size specification.",
-    "Do not download the SOL archive until the AVAX stream audit confirms a reliable low-memory parser."
+    "The AVAX parser and exact-Decimal snapshot audit are validated on the full-day archive; retain the archive hash and parser outputs as provenance.",
+    "Inspect the already-identified SOL 2023-11-10 400-level L2 archive only if needed to corroborate the documented 0.001 to 0.01 tick-size change; it is approximately 313.83 MB and should be handled as a low-memory stream.",
+    "Continue historical instrument metadata coverage for BTC, ETH and DOGE without treating observed trades or book levels as authoritative tickSz metadata."
   ],
   "sources": [
     {
@@ -250,5 +338,5 @@
       "url": "https://www.okx.com/docs-v5/log_en/"
     }
   ],
-  "status": "AVAX_ARCHIVE_SCHEMA_SAMPLE_IDENTIFIED_FULL_DAY_STREAM_AUDIT_PENDING"
+  "status": "AVAX_FULL_DAY_L2_AUDIT_COMPLETE_TICK_GRID_TRANSITION_EMPIRICALLY_CORROBORATED"
 }
