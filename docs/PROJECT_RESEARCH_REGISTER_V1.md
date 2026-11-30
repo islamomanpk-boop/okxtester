@@ -817,3 +817,14 @@ Private detail: `okxtester_private/research/G0_08_FUTURES_FEE_GROUP_EFFECTIVE_DA
 - https://www.okx.com/en-us/help/important-notice-token-pairs-adjustment
 
 **Disposition:** public post-2026-08-05 Group 1 classification for all five target USDT pairs is now evidenced. Historical account-specific maker/taker rates and jurisdiction mapping remain unresolved. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD.
+
+
+### 12.51 G0-08 AVAX-USDT historical position-tier adjustment — 2026-02-04
+
+OKX's 2026-01-30 official notice schedules an AVAXUSDT Perpetual position-tier adjustment for 2026-02-04 06:00–10:00 UTC. In the first three tiers, maximum contract limits change from 7,800 / 15,000 / 32,000 to 4,800 / 10,000 / 18,000 contracts. MMR, minimum initial margin ratio and maximum leverage remain 1.00%/2.00%/50x, 1.50%/2.50%/40x, and 3.00%/5.00%/20x respectively. Tier 4's incremental contract step changes from 32,000 to 18,000.
+
+This is dated risk-tier metadata, not AVAX face-value evidence. Contract counts cannot be converted to token exposure without effective-dated ctVal/ctMult. The notice does not establish the user's account-specific tier or regional applicability.
+
+Private detail: okxtester_private/research/G0_08_AVAX_POSITION_TIER_CHANGE_2026-02-04_EVIDENCE_2026-11-30.md. Official source: https://www.okx.com/ro/help/okx-to-adjust-position-tiers-of-several-futures-20260130
+
+**Disposition:** one additional effective-dated AVAX position-tier change is evidenced. AVAX historical ctVal/ctMult, full five-asset parameter history, and account-specific fee/jurisdiction evidence remain open. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD.
