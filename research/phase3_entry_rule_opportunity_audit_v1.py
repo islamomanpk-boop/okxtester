@@ -497,7 +497,8 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
     )
     metric_groups = defaultdict(list)
     for item in rows_out:
-        metric_groups[(item["method"], item["family"], item["asset"], item["status"])].append(item)
+        metric_groups[(item["method"], item["family"], item["asset"], item["side"],
+                        item["boundary_side"], item["status"])].append(item)
     price_path_summary = []
     for key, items in sorted(metric_groups.items()):
         metric_stats = {}
@@ -508,10 +509,36 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
                 "p75": percentile(values, 75), "p90": percentile(values, 90),
             }
         price_path_summary.append({
-            "method": key[0], "family": key[1], "asset": key[2], "status": key[3],
+            "method": key[0], "family": key[1], "asset": key[2],
+            "side": key[3], "boundary_side": key[4], "status": key[5],
             "candidate_count": len(items),
             "clusters": len({item["overlap_cluster_id"] for item in items}),
             "metrics": metric_stats,
+        })
+    cluster_groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    for item in rows_out:
+        key = (item["method"], item["family"], item["asset"], item["side"],
+               item["boundary_side"], item["status"])
+        for field in ("adverse_15m_bps", "adverse_60m_bps", "adverse_240m_bps"):
+            if item[field] is not None:
+                cluster_groups[key][item["overlap_cluster_id"]][field].append(item[field])
+    cluster_path_summary = []
+    for key, clusters in sorted(cluster_groups.items()):
+        metric_stats = {}
+        for field in ("adverse_15m_bps", "adverse_60m_bps", "adverse_240m_bps"):
+            cluster_medians = [
+                statistics.median(values[field]) for values in clusters.values() if values.get(field)
+            ]
+            metric_stats[field] = {
+                "clusters_n": len(cluster_medians),
+                "cluster_median_p50": percentile(cluster_medians, 50),
+                "cluster_median_p75": percentile(cluster_medians, 75),
+                "cluster_median_p90": percentile(cluster_medians, 90),
+            }
+        cluster_path_summary.append({
+            "method": key[0], "family": key[1], "asset": key[2],
+            "side": key[3], "boundary_side": key[4], "status": key[5],
+            "clusters_n": len(clusters), "metrics": metric_stats,
         })
     report = {
         "audit_id": "PHASE3_ENTRY_RULE_OPPORTUNITY_AUDIT_V1",
@@ -538,6 +565,7 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         "assets": source_manifest,
         "summary": summary,
         "price_path_summary": price_path_summary,
+        "cluster_path_summary": cluster_path_summary,
         "limitations": [
             "OHLC limit touches are opportunities, not verified fills; touch time is only a minute-bar lower-bound proxy.",
             "For limit opportunities, adverse windows start after the touch candle and are not post-fill outcomes.",
