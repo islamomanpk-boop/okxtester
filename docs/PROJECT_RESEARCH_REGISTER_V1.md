@@ -848,3 +848,14 @@ This is contract-count risk-tier metadata, not face-value evidence. It predates 
 Private detail: `okxtester_private/research/G0_08_SOL_POSITION_TIER_CHANGE_2023-08-07_EVIDENCE_2026-11-30.md`. Official source: https://www.okx.com/en-us/help/okx-to-adjust-position-tiers-of-perpetual-swaps-2023-08-02
 
 **Disposition:** one additional dated SOL risk-tier baseline is documented. G0-08 remains OPEN; historical parameter coverage for all five instruments and account-specific fee evidence remain incomplete.
+
+
+### 12.54 G0-08 — 2022 five-asset contract-size change lead (secondary, unverified)
+
+A secondary reproduction of an OKX notice lists DOGE-USDT perpetual at 1,000→10 DOGE/contract scheduled 2022-04-14 09:10–09:30 UTC, and AVAX/BTC/ETH/SOL-USDT perpetuals scheduled 2022-04-21 09:10–09:30 UTC: AVAX 1→0.1, BTC 0.01→0.001, ETH 0.1→0.001, SOL 1→0.1 base units per contract. The reproduced page links to legacy OKX Zendesk article ID 5195605187853, but the original is inaccessible; its footer also says the impossible date April 31, 2022. Treat every 2022 value as an unverified secondary-source lead, not a confirmed completed production change.
+
+Cross-check: OKX's official 2021-05-08 postponement article confirms the earlier BTC/ETH/DOGE proposal was postponed, not completed. It does not include SOL/AVAX. This 2021 postponement does not authenticate the 2022 rescheduled event.
+
+Private evidence: `okxtester_private/research/G0_08_2022_CONTRACT_SIZE_NOTICE_CROSS_ASSET_LEAD_2026-11-30.md`. Secondary reproduction: https://www.coincarp.com/exchange/announcement/okex-5195605187853-okx-will-adjust-the-contract-size-for-usdt-margined-perpetual-futures-contracts/. Official 2021 postponement: https://www.okx.com/de/help/postponement-of-face-value-adjustment
+
+**Disposition:** No historical values are accepted for backtesting from this lead. Confirmed effective dates and any subsequent reversals remain unknown. G0-08 remains OPEN.
