@@ -113,14 +113,52 @@
       "source_url": "https://www.okx.com/docs-v5/log_en/",
       "corroborating_source_url": "https://github.com/burakoner/OKX.Api/blob/1dd5dd09d04627eb27a6b0b15bac980287295b1b/OKX.Api/Public/Enums/OkxPublicMarketDataHistoryModule.cs",
       "request_source_url": "https://github.com/burakoner/OKX.Api/blob/1dd5dd09d04627eb27a6b0b15bac980287295b1b/OKX.Api/Public/Clients/OkxPublicRestClient.cs"
+    },
+    {
+      "id": "F11",
+      "subject": "Successful official historical L2 archive availability probes",
+      "finding": "Two unsigned GET requests to https://www.okx.com/api/v5/public/market-data-history succeeded with code 0 using module=4, instType=SWAP, dateAggrType=daily, instFamilyList, and a one-day timestamp range. AVAX-USDT for 2023-08-24 returned AVAX-USDT-SWAP-L2orderbook-400lv-2023-08-24.tar.gz (23.78 MB). SOL-USDT for 2023-11-10 returned SOL-USDT-SWAP-L2orderbook-400lv-2023-11-10.tar.gz (313.83 MB). Both responses supplied direct static.okx.com archive URLs.",
+      "evidence_level": "official_api_successful_read_only_response",
+      "historical_value": "Confirms actual per-instrument archive availability on the two selected tick-size adjustment dates. It does not yet establish the contents, timestamps, or exact allowed tick grid; archive files have not yet been downloaded or inspected.",
+      "request_parameters": {
+        "module": "4",
+        "instType": "SWAP",
+        "dateAggrType": "daily",
+        "instFamilyList": [
+          "AVAX-USDT",
+          "SOL-USDT"
+        ],
+        "begin_end": "single timestamp per requested UTC date"
+      },
+      "results": [
+        {
+          "instFamily": "AVAX-USDT",
+          "instId": "",
+          "date_utc": "2023-08-24",
+          "api_code": "0",
+          "filename": "AVAX-USDT-SWAP-L2orderbook-400lv-2023-08-24.tar.gz",
+          "sizeMB": 23.78,
+          "url": "https://static.okx.com/cdn/okx/match/orderbook/L2/400lv/daily/20230824/AVAX-USDT-SWAP-L2orderbook-400lv-2023-08-24.tar.gz"
+        },
+        {
+          "instFamily": "SOL-USDT",
+          "instId": "",
+          "date_utc": "2023-11-10",
+          "api_code": "0",
+          "filename": "SOL-USDT-SWAP-L2orderbook-400lv-2023-11-10.tar.gz",
+          "sizeMB": 313.83,
+          "url": "https://static.okx.com/cdn/okx/match/orderbook/L2/400lv/daily/20231110/SOL-USDT-SWAP-L2orderbook-400lv-2023-11-10.tar.gz"
+        }
+      ],
+      "limitation": "The SOL archive is comparatively large; do not download it until the smaller AVAX archive has been inspected and the parsing/storage requirements are understood."
     }
   ],
   "assessment_by_instrument": {
     "BTC-USDT-SWAP": "No complete dated tickSz archive identified in this research pass. Daily trade archive availability is documented in general; BTC swap archive is reported from October 2021.",
     "ETH-USDT-SWAP": "No complete dated tickSz archive identified in this research pass.",
-    "SOL-USDT-SWAP": "No complete dated tickSz archive identified in this research pass.",
+    "SOL-USDT-SWAP": "Official module-4 query successfully returned the 400-level L2 archive for 2023-11-10 (313.83 MB), the documented tick-size adjustment date. Contents not yet downloaded or inspected.",
     "DOGE-USDT-SWAP": "No complete dated tickSz archive identified in this research pass. Existing G0-13 launch/current evidence still indicates a post-launch change, but exact effective date remains unresolved.",
-    "AVAX-USDT-SWAP": "No complete dated tickSz archive identified in this research pass. Existing G0-13 official notice documents 0.01 to 0.001 in the 2023-08-24 UTC window."
+    "AVAX-USDT-SWAP": "Official module-4 query successfully returned the 400-level L2 archive for 2023-08-24 (23.78 MB), the documented tick-size adjustment date. Contents not yet downloaded or inspected."
   },
   "methodology_limits": [
     "A historical trade price lying on a decimal grid does not prove that the exchange's minimum tick was that grid.",
@@ -128,14 +166,13 @@
     "No historical tickSz values are inferred or fabricated from OHLC candles or trade prints.",
     "No complete retrospective metadata archive covering all five instruments has been verified.",
     "The official historical-data catalogue confirms broad coverage dates but does not by itself prove that each target USDT swap has data for each selected date.",
-    "The archive's actual per-instrument availability, module response schema, and access behavior have not yet been probed; no archive data has been downloaded or analyzed in this audit.",
-    "The module-number mapping and request serialization were confirmed in a third-party client source, not independently validated against a successful response for the target SWAP contracts during this research pass."
+    "Successful archive listing responses confirm availability for AVAX-USDT-SWAP on 2023-08-24 and SOL-USDT-SWAP on 2023-11-10, but archive contents remain uninspected and cannot yet support a tick-grid conclusion."
   ],
   "next_steps": [
-    "Run one minimal unsigned GET request for AVAX-USDT-SWAP around 2023-08-24 and one for SOL-USDT-SWAP around 2023-11-10 using module 4 (400-level order book), daily aggregation, and a one-day inclusive UTC range.",
-    "Record the exact API code/message, returned data count, instrument IDs, timestamps, and file metadata; do not download archive files until a successful response is confirmed.",
-    "If module 4 is unavailable for the target dates or instruments, test module 1 trade history as a lower-resolution corroboration route without treating trade prints as authoritative tick-size metadata.",
-    "After the first two date probes, test BTC/ETH/DOGE archive availability on representative dates and record empty responses separately from request errors."
+    "Download and inspect only the 23.78 MB AVAX-USDT-SWAP 400-level L2 archive for 2023-08-24; record file size, archive members, schema, timestamps, and a small sample of price levels.",
+    "Do not download the 313.83 MB SOL archive until the AVAX archive format and analysis method are validated.",
+    "After validating the AVAX archive, inspect the SOL archive selectively or stream/extract only necessary members if technically feasible.",
+    "Probe representative archive dates for BTC, ETH, and DOGE using the same corrected instFamilyList request format; record returned files and sizes before downloading."
   ],
   "sources": [
     {
@@ -171,5 +208,5 @@
       "url": "https://www.okx.com/docs-v5/log_en/"
     }
   ],
-  "status": "PROBE_SPEC_IDENTIFIED_FIRST_LIVE_RESPONSE_PENDING"
+  "status": "TWO_OFFICIAL_ARCHIVE_LISTINGS_CONFIRMED_CONTENT_INSPECTION_PENDING"
 }
