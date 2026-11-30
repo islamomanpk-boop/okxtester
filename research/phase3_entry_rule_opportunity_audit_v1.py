@@ -87,9 +87,9 @@ def family_invalidated(row, close):
         boundary = float(row["frozen_upper_boundary"] if boundary_side == "UPPER"
                          else row["frozen_lower_boundary"])
         return close <= boundary if boundary_side == "UPPER" else close >= boundary
-    if family in ("SUPPORT_REJECTION", "FAILED_BREAKOUT_REVERSAL"):
+    if family == "SUPPORT_REJECTION" or (family == "FAILED_BREAKOUT_REVERSAL" and boundary_side == "LOWER"):
         return close < float(row["frozen_lower_boundary"])
-    if family in ("RESISTANCE_REJECTION", "FAILED_BREAKOUT_REVERSAL"):
+    if family == "RESISTANCE_REJECTION" or (family == "FAILED_BREAKOUT_REVERSAL" and boundary_side == "UPPER"):
         return close > float(row["frozen_upper_boundary"])
     raise ValueError(f"unknown candidate family: {family}")
 
@@ -157,8 +157,10 @@ def limit_opportunity(bars, row, level, start_i, deadline):
                     "touch_open": None, "touch_high": None, "touch_low": None,
                     "gap_crossed": None, "ambiguous": "NONE"}
         i += 1
-    if i < len(bars.ts) and bars.ts[i] < deadline:
-        return {"status": "CENSORED_DATA_END", "touch_ts_ms": None,
+    last_scanned = i - 1
+    if last_scanned < first_i or bars.ts[last_scanned] < deadline - MINUTE:
+        status = "CENSORED_DATA_END" if i >= len(bars.ts) else "CENSORED_DATA_GAP"
+        return {"status": status, "touch_ts_ms": None,
                 "touch_open": None, "touch_high": None, "touch_low": None,
                 "gap_crossed": None, "ambiguous": "NONE"}
     return {"status": "EXPIRED_NO_TOUCH", "touch_ts_ms": None,
@@ -197,6 +199,12 @@ def confirmation_entry(bars, row, signal_close, start_i, minutes):
             return {"status": "CONFIRMED_REFERENCE_ENTRY", "entry_ts_ms": confirmation_ts,
                     "entry_price": bars.open[entry_i], "confirmation_ts_ms": confirmation_ts}
         i += n
+    if i >= len(bars.ts) or bars.ts[i] < deadline:
+        return {"status": "CENSORED_DATA_END", "entry_ts_ms": None,
+                "entry_price": None, "confirmation_ts_ms": None}
+    if i > start_i and bars.ts[i - 1] < deadline - MINUTE:
+        return {"status": "CENSORED_DATA_GAP", "entry_ts_ms": None,
+                "entry_price": None, "confirmation_ts_ms": None}
     return {"status": "NO_CONFIRMATION_WITHIN_60M", "entry_ts_ms": None,
             "entry_price": None, "confirmation_ts_ms": None}
 
