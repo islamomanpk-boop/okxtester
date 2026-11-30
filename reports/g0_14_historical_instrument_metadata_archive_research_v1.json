@@ -168,6 +168,32 @@
         "member_uncompressed_bytes": 230163180
       },
       "limitation": "Only archive container metadata has been inspected; the large .data member remains unextracted and its schema and timestamps are unknown."
+    },
+    {
+      "id": "F13",
+      "subject": "AVAX historical L2 archive payload format identified",
+      "finding": "Streaming the beginning of the downloaded tar member showed UTF-8 JSON records. The first record is an AVAX-USDT-SWAP snapshot with action=snapshot, ts=1692835200009 (2023-08-24 00:00:00.009 UTC), and asks represented as arrays of [price, size, order_count]. The output also shows decimal price strings such as 10.33, 10.34, 10.35 and 10.4. The complete record schema, bids structure, record count, actions, and intraday transition behavior have not yet been audited.",
+      "evidence_level": "direct_payload_sample_from_verified_official_archive",
+      "historical_value": "Confirms that the archive contains timestamped order-book price levels in parseable JSON. The first sample is before the announced 06:00-08:00 UTC adjustment window and is consistent with 0.01 price spacing in the shown levels; it does not prove the exact permitted tick grid or the actual effective transition time.",
+      "sample": {
+        "instId": "AVAX-USDT-SWAP",
+        "action": "snapshot",
+        "ts": "1692835200009",
+        "timestamp_utc": "2023-08-24T00:00:00.009Z",
+        "asks_example": [
+          "10.33",
+          "10.34",
+          "10.35",
+          "10.36",
+          "10.37",
+          "10.38"
+        ],
+        "level_shape": [
+          "price",
+          "size",
+          "order_count"
+        ]
+      }
     }
   ],
   "assessment_by_instrument": {
@@ -186,9 +212,9 @@
     "Successful archive listing responses confirm availability for AVAX-USDT-SWAP on 2023-08-24 and SOL-USDT-SWAP on 2023-11-10, but archive contents remain uninspected and cannot yet support a tick-grid conclusion."
   ],
   "next_steps": [
-    "Stream-read the beginning of the AVAX .data member directly from the gzip tar without extracting the 230 MB member; identify its encoding, record format, headers, and representative records.",
-    "After identifying the schema, sample timestamps and bid/ask price levels across the UTC day and test observed price increments around the documented 0.01 to 0.001 tick adjustment. Do not treat observed prices alone as proof of the full permitted grid.",
-    "Keep the 313.83 MB SOL archive undownloaded until the AVAX parsing workflow is validated."
+    "Stream the AVAX member line by line without extracting it; verify JSONL record structure, count snapshot/update actions, timestamp coverage, and sample order-book prices before and after the 06:00-08:00 UTC adjustment window.",
+    "Use exact decimal arithmetic (not floating point) to summarize observed price increments in timestamp buckets. Report empirical observed levels separately from the official tick-size specification.",
+    "Do not download the SOL archive until the AVAX stream audit confirms a reliable low-memory parser."
   ],
   "sources": [
     {
@@ -224,5 +250,5 @@
       "url": "https://www.okx.com/docs-v5/log_en/"
     }
   ],
-  "status": "AVAX_ARCHIVE_DOWNLOADED_CONTENT_SCHEMA_INSPECTION_PENDING"
+  "status": "AVAX_ARCHIVE_SCHEMA_SAMPLE_IDENTIFIED_FULL_DAY_STREAM_AUDIT_PENDING"
 }
