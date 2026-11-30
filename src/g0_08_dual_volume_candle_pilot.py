@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Small read-only pilot of OKX historical SWAP candle volume semantics.
 
-Fetches 20 completed 1m candles around three dates for each of the five
+Fetches 20 completed 1m candles in three bounded windows for each of the five
 research USDT perpetuals. Uses only public market-data endpoints; no API keys,
 private account endpoints, trading, or strategy calculations.
 """
@@ -135,6 +135,7 @@ def main():
         "limitations": [
             "This is a sparse pilot, not a full-window historical reconstruction.",
             "A ratio in one candle is an implied value, not by itself proof of a change effective timestamp.",
+            "The after cursor is set to the exclusive end of each target window; returned rows are then filtered to the exact window.",
             "No-trade candles cannot establish contract value.",
             "Exact ratio uniqueness can be affected by venue volume precision; preserve raw fields.",
             "This does not test tick size, lot size, minimum/maximum quantity, position tiers, or fees.",
@@ -152,7 +153,7 @@ def main():
                         "instId": f"{asset}-USDT-SWAP",
                         "bar": "1m",
                         "after": str(anchor_ms + LIMIT * BAR_MS),
-                        "before": str(anchor_ms - 1),
+                        "after": str(anchor_ms + LIMIT * BAR_MS),
                         "limit": str(LIMIT),
                     },
                 )
