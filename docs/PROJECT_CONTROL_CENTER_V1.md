@@ -455,3 +455,12 @@ The same 2,856 eligible G0-05 candidates will be compared under four predeclared
 Pullback/retest maximum wait is fixed at 60 minutes, capped by source expiry and family-aware boundary invalidation. OHLC level touches are recorded as touch opportunities, never asserted as actual fills. Outputs are descriptive entry delay/opportunity, waiting-path movement, touch/confirmation, expiry/invalidation/censoring, and cluster-aware breakdowns. No PnL, stop/target selection, profitability claims or strategy backtest is part of this stage.
 
 Protocol: `docs/research_checkpoints/2026-11-30_phase3_entry_rule_protocol_v1.md`. Research register section 12.72. Formal status unchanged: Gate 0 CONDITIONAL HOLD; no Gate 2/3 closeout.
+
+
+### 2026-11-30 Phase 3 entry opportunity audit — completed descriptive milestone
+
+GitHub Actions [run 46484346044](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484346044) succeeded. Artifact ID `15409711116` contains the JSON summary and 14,280 candidate/method rows; artifact ZIP SHA-256 `ae622a591126f63cbb20b324eddc4e43643804ad8b9a2f5dc3463a77f6df8667`. The exact 2,856 eligible G0-05 candidates were reused; all 4,947 original dispositions were retained in accounting (2,856 eligible / 1,884 rejected / 207 expired).
+
+Opportunity results: E1 signal midpoint 1,883/2,856 touches (65.9%); E2 frozen boundary 1,619/2,856 touches (56.7%); E3 completed 3m confirmation 2,428/2,856 (85.0%); E3 completed 5m confirmation 2,342/2,856 (82.0%). E0 immediate 1m reference is 2,856/2,856. Limit touches are not verified fills. E1 has 813 ambiguity-flagged touches; E2 has 918, including 899 same-candle touch/invalidation cases. Family-specific rates and source provenance are recorded in `docs/research_checkpoints/2026-11-30_phase3_entry_opportunity_results_v1.md`.
+
+Next: descriptive entry-price distance and pre-entry favourable/adverse path analysis, retaining family, asset and overlap-cluster splits. Do not repeat fees/funding checks. No stops/targets, PnL, profitability or strategy selection at this stage. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 are not formally closed.
