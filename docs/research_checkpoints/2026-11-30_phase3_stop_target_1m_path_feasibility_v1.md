@@ -116,3 +116,19 @@ Using each family's primary structural target (measured move for breakout contin
 | Support rejection | E3 5m | 46.7% | 59.0% | 45.8% |
 
 These differences are not evidence that one stop is superior: wider stops can reduce first-stop touches while increasing initial risk distance. The stop-risk geometry and target path must be considered together, with cluster dependence and fill uncertainty preserved.
+
+
+
+## 9. Dependence-aware overlap-cluster rollup
+
+A separate GitHub Actions job [run 46490746983](https://github.com/islamomanpk-boop/okxtester/actions/runs/46490746983) successfully processed the frozen 1m path artifact; 4/4 synthetic classification tests passed. Cluster output artifact ID 15412496635, ZIP SHA-256 6044145ca6588c59367773d1b566d569e7e594cc17c65ab07654290ebfaaf6b8.
+
+For the OUTER_OF_BOTH stop only, each cluster-combination is defined by entry method × family × asset × side × target model × overlap_cluster_id. All constituent candidate rows are labelled STOP_FIRST, TARGET_FIRST or NO_TOUCH only if they agree; otherwise the unit is MIXED_WITHIN_CLUSTER.
+
+| Entry reference | Cluster-combination units | STOP_FIRST | TARGET_FIRST | NO_TOUCH | MIXED_WITHIN_CLUSTER |
+|---|---:|---:|---:|---:|---:|
+| E0 immediate 1m | 2,174 | 794 | 142 | 499 | 739 |
+| E3 completed 3m | 1,999 | 634 | 152 | 610 | 603 |
+| E3 completed 5m | 1,967 | 613 | 160 | 613 | 581 |
+
+These are not unique overlap clusters across the entire project and not independent samples: the same underlying cluster can appear under different entry references, family/asset/side cells and target definitions. The large mixed counts show why candidate-level outcomes cannot be treated as independent votes. Detailed per-family/target counts and per-cluster rows are in the cluster artifact.
