@@ -11,6 +11,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: phase3-stop-target-geometry-audit
   cancel-in-progress: false
