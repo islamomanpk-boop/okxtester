@@ -39,6 +39,26 @@
       "status": "official_listing_specification",
       "source": "https://www.okx.com/en-us/help/margin-trading-and-savings-for-doge-and-dogeusdt-perpetual-swap-now-available",
       "evidence": "Official DOGE swap launch announcement lists tick size 0.000001. Current live tick size is 0.00001; an intervening tick-size change is therefore likely but its announcement/effective date remains unlocated."
+    },
+    {
+      "instrument": "BTC-USDT-SWAP",
+      "announcement_published": "2019-12-16",
+      "effective_utc": "2019-12-16 06:00",
+      "tick_size_before": null,
+      "tick_size_after": "0.1",
+      "status": "official_listing_specification",
+      "source": "https://www.okx.com/en-eu/help/usdt-margined-perpetual-swap-now-available",
+      "evidence": "OKX BTC-USDT perpetual launch announcement specifies 0.1 tick size; this matches the current live tick size, but no full intermediate timeline is established."
+    },
+    {
+      "instrument": "ETH-USDT-SWAP",
+      "announcement_published": "2019-12-18",
+      "effective_utc": "2019-12-19 06:00",
+      "tick_size_before": null,
+      "tick_size_after": "0.01",
+      "status": "official_listing_specification",
+      "source": "https://www.okx.com/en-us/help/ethusdt-pereptual-swap-available-soon",
+      "evidence": "OKX ETH-USDT perpetual launch announcement specifies 0.01 tick size; this matches the current live tick size, but no full intermediate timeline is established."
     }
   ],
   "related_but_not_applicable_events": [
@@ -72,14 +92,6 @@
       ],
       "source": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps",
       "reason_excluded": "The official adjustment list does not include any of the five project instruments."
-    },
-    {
-      "date": "2023-08-24",
-      "instrument": "SOL/USD perpetual",
-      "tick_size_before": "0.01",
-      "tick_size_after": "0.001",
-      "source": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-and-trading-amount-precision-2023-08-17",
-      "reason_excluded": "USD-margined SOL/USD is a different instrument from SOL-USDT-SWAP. Do not apply this to the USDT contract."
     }
   ],
   "important_api_and_backtest_implications": [
@@ -95,8 +107,7 @@
     "Original listing tick sizes for all five exact USDT-margined swap instruments.",
     "Historical tick-size timeline for BTC-USDT-SWAP and ETH-USDT-SWAP; listing tick size records are still needed.",
     "DOGE-USDT-SWAP tick-size change from launch 0.000001 to current 0.00001, exact announcement/effective date.",
-    "Whether AVAX-USDT-SWAP or SOL-USDT-SWAP had earlier tick changes before the located announcements.",
-    "Historical live-versus-demo tick-size timelines and effective dates."
+    "Whether AVAX-USDT-SWAP or SOL-USDT-SWAP had earlier tick changes before the located announcements."
   ],
   "confidence": "official_sources_confirm_SOL_USDT_2023_adjustment_AVAX_USDT_2023_adjustment_and_DOGE_launch_tick; full history remains incomplete",
   "sources": [
@@ -119,6 +130,14 @@
     {
       "type": "official_OKX_DOGE_USDT_swap_listing_specs_2020_07_09",
       "url": "https://www.okx.com/en-us/help/margin-trading-and-savings-for-doge-and-dogeusdt-perpetual-swap-now-available"
+    },
+    {
+      "type": "official_OKX_BTC_USDT_perpetual_listing_tick_2019_12_16",
+      "url": "https://www.okx.com/en-eu/help/usdt-margined-perpetual-swap-now-available"
+    },
+    {
+      "type": "official_OKX_ETH_USDT_perpetual_listing_tick_2019_12_19",
+      "url": "https://www.okx.com/en-us/help/ethusdt-pereptual-swap-available-soon"
     }
   ]
 }
