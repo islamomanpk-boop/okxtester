@@ -422,3 +422,12 @@ A local-only read-only fee probe is now available at src/inspect_okx_account_fee
 A new exchange rule changes the evidence requirement: OKX announced automatic tick-size and minimum-trade-amount adjustments beginning 2026-01-15, with routine changes no longer individually announced. Advance notices are available through the public instruments endpoint / Instruments WebSocket channel; the current API field upcChg lists upcoming changes only. The 2026-04-24 parameter notification page consolidates upcoming changes and offers filters, but completed-history retrieval for our five contracts is not yet verified.
 
 One pre-sample notice confirms AVAX/USDT perpetual tick size changed from 0.01 to 0.001 effective 2023-08-24, matching the current AVAX tick. No full historical effective-dated parameter archive was found in the repository. G0-08 therefore remains OPEN; do not apply current tick/lot/minimum settings to the 2025-10 to 2026-11 data until completed parameter history or archived Instruments-channel events are obtained.
+
+
+### 2026-11-30 G0-14 archive audit update — SOL and AVAX evidence (not a gate closure)
+
+The canonical report `reports/g0_14_historical_instrument_metadata_archive_research_v1.json` now contains F14 (AVAX) and F15 (SOL). Both official full-day 400-level L2 archives were streamed without extraction and passed JSON integrity checks: AVAX 1,419,755 records / 0 malformed; SOL 7,328,240 / 0 malformed. Exact-Decimal snapshot analysis empirically corroborates the official tick-grid transitions: AVAX 0.01 → 0.001 and SOL 0.001 → 0.01 within their respective announced 06:00–08:00 UTC windows. Archive SHA-256 values and limitations are in F14/F15.
+
+**Gate mapping:** this is supporting historical tick-grid evidence for G0-08. It does not provide a complete effective-dated metadata timeline for tick/lot/minimum/contract fields, historical fee applicability, or all five instruments, so G0-08 remains OPEN. The archive integrity and snapshot cadence are useful supporting observations for G0-07, but they do not resolve empty-side replay semantics, archive continuity guarantees, or execution-grade replay; G0-07 remains OPEN. G0-03 and G0-09 are unchanged. Gate 0 remains CONDITIONAL HOLD; Gate 1 remains COMPLETE; Gates 2–7 remain blocked/unauthorized pending prerequisites.
+
+Latest G0-14 report commit: `cc09fdb08f0ec605d19b801bdab80bc127afde26`. Report: https://github.com/islamomanpk-boop/okxtester/blob/price-action-v1/reports/g0_14_historical_instrument_metadata_archive_research_v1.json
