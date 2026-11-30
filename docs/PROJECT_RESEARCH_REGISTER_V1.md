@@ -1145,3 +1145,30 @@ Private evidence report: `okxtester_private/research/G0_08_EXTERNAL_SOURCE_EXPAN
 **Next step:** prioritize determining whether Tardis's historical `instruments` channel contains the five target USDT swaps and the required parameter fields from 2021-12-23 onward; separately reconcile pre-2023-08-20 candle-volume semantics before relying on the old ratio grid. No vendor plan has been purchased and no credentials were shared.
 
 **Disposition:** G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
+
+
+### 12.68 G0-08 Tardis instruments-channel and metadata-access assessment — 2026-11-30
+
+A focused review of Tardis's current API documentation confirms that its OKX Swap historical archive lists the v5 `instruments` WebSocket channel from 2021-12-23, describing it as instrument listing, suspension and parameter-change updates. Tardis says OKX swap history overall begins 2019-03-30, but the documented legacy v3 channel set before 2021-12-23 does not include `instruments`. This makes the raw channel a high-value candidate for effective-dated evidence from the v5 boundary onward, if the five target IDs and their change events are present.
+
+The official OKX instruments payload schema contains the exact fields relevant to this audit: `ctVal`, `ctMult`, `ctValCcy`, `ctType`, `tickSz`, `lotSz`, `minSz`, size limits, `state`, `listTime` and `expTime`. Tardis's raw replay is described as exchange-native messages with local capture timestamps.
+
+**Access caution:** Tardis documentation says first-day-of-month CSV samples are available without an API key, but the documented normalized CSV data types do not include an `instruments` dataset. Its HTTP API reference says unauthenticated raw feeds are available for first days of each month, while its FAQ describes raw replay as a Pro/Business feature. This access ambiguity is unresolved. No assumption is made that free access includes the instruments channel; no account, payment, paid plan or credentials are involved.
+
+**Separate metadata API limitation:** Tardis's Instruments Metadata API requires active Pro or Business access for most exchanges. Its own documentation says the `changes` history is complete only for `contractMultiplier` updates tracked from exchange announcements; other historical changes are best-effort and may be incomplete. Therefore it is only a potential cross-check for contract multiplier, not a complete historical source for `ctVal`, tick, lot or minimum-size timelines.
+
+Target IDs for any future no-cost sample validation: BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, DOGE-USDT-SWAP and AVAX-USDT-SWAP. Public documentation does not provide a per-symbol event coverage matrix or a sample historical change payload for these five IDs, so exact coverage, event density and payload completeness remain unverified. An attempt to inspect the live vendor metadata endpoint through the research browser was unsuccessful; this is a tooling limitation, not evidence that the endpoint is unavailable.
+
+Sources:
+- https://docs.tardis.dev/historical-data-details/okex-swap
+- https://docs.tardis.dev/api/http-api-reference
+- https://docs.tardis.dev/downloadable-csv-files/api
+- https://docs.tardis.dev/faq/data
+- https://docs.tardis.dev/api/instruments-metadata-api
+- https://my.okx.com/docs-v5/en/
+
+Private evidence: `okxtester_private/research/G0_08_TARDIS_INSTRUMENTS_CHANNEL_ACCESS_ASSESSMENT_2026-11-30.md`.
+
+**Next step:** seek a genuinely free, no-key raw sample or written vendor clarification for the `instruments` channel. If free access is not confirmed, stop at the access gate; do not purchase. If a sample is available, inspect one monthly date for all five target IDs and validate the actual payload fields and timestamp semantics before designing bulk extraction. Pre-2021-12-23 and pre-2023-08-20 volume-ratio caveats remain unchanged.
+
+**Disposition:** G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No historical parameter is newly accepted from documentation alone. No paid service was purchased, no credentials were shared, and no backtester assumptions changed.
