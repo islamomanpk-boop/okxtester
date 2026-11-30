@@ -9,6 +9,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import subprocess
 import statistics
 from collections import defaultdict
@@ -443,14 +444,41 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
             "touch_open_through_count": sum(1 for x in items if x["gap_crossed"] is True),
             "ambiguous_count": sum(1 for x in items if x["ambiguity"] not in ("NONE", None)),
         })
+    family_counts = defaultdict(int)
+    asset_counts = defaultdict(int)
+    source_event_ids = set()
+    overlap_clusters = set()
+    repeated_groups = set()
+    for item in eligible:
+        family_counts[item["family"]] += 1
+        asset_counts[item["asset"]] += 1
+        source_event_ids.add(item["source_event_id"])
+        overlap_clusters.add(item["overlap_cluster_id"])
+        repeated_groups.add(item["repeated_signal_group_id"])
+    script_blob_id = subprocess.check_output(
+        ["git", "rev-parse", "HEAD:research/phase3_entry_rule_opportunity_audit_v1.py"],
+        text=True
+    ).strip()
     report = {
         "audit_id": "PHASE3_ENTRY_RULE_OPPORTUNITY_AUDIT_V1",
+        "candidate_artifact_id": int(os.environ.get("CANDIDATE_ARTIFACT_ID", "15265023491")),
+        "candidate_artifact_zip_sha256": os.environ.get(
+            "CANDIDATE_ARTIFACT_ZIP_SHA256",
+            "0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935"
+        ),
+        "script_git_blob_id": script_blob_id,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "status": "DESCRIPTIVE_ONLY_NO_FILLS_NO_PNL",
         "ledger_path": str(ledger_path),
         "ledger_sha256": sha256_file(ledger_path),
         "ledger_rows": len(ledger),
+        "disposition_counts": dict(sorted(disposition_counts.items())),
         "eligible_candidates": len(eligible),
+        "eligible_by_family": dict(sorted(family_counts.items())),
+        "eligible_by_asset": dict(sorted(asset_counts.items())),
+        "unique_source_event_ids": len(source_event_ids),
+        "overlap_cluster_count": len(overlap_clusters),
+        "repeated_signal_group_count": len(repeated_groups),
         "candidate_method_rows": len(rows_out),
         "methods": list(methods),
         "assets": source_manifest,
