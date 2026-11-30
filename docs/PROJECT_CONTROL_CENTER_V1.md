@@ -481,3 +481,13 @@ Interpretation remains descriptive: E1/E2 adverse windows begin after the touch 
 
 
 Cluster-level outlier review identified higher 60m adverse-path tails for E2 SOL support/resistance rejection (about 230 bps cluster-median P90), E1 AVAX support rejection (214 bps), E1 SOL resistance rejection (193 bps), and E0 DOGE breakout continuation (185 bps). Preserve these asset/family/side cells for any later structural-stop hypothesis review; do not remove or optimize them away. Detailed counts and 240m tails are in section 6 of the post-reference adverse-path checkpoint. No trade or profitability inference.
+
+
+
+### 2026-11-30 Structural stop/target geometry audit completed
+
+GitHub Actions [run 46487993105](https://github.com/islamomanpk-boop/okxtester/actions/runs/46487993105) succeeded; 10/10 synthetic tests passed. Reused the frozen G0-05 cohort (2,856 eligible; all 4,947 dispositions preserved). Artifact ID 15409823711; 46,698 geometry rows and 600 family/asset/side/stop/target groups. See docs/research_checkpoints/2026-11-30_phase3_structural_stop_target_geometry_v1.md.
+
+Stop references are signal extreme, family-aware invalidation boundary, and farther-of-both. Targets are midpoint, opposite range boundary for rejection families, and one-range-width measured move for breakout continuation. Under the farther-of-both stop, pooled geometric R P50 values are E0 3.01/6.89/7.85, E3 3m 2.39/5.66/6.10, and E3 5m 2.26/5.42/5.79 for midpoint/opposite-boundary/measured-move respectively. These are geometric distances only; target reachability, stop survival and actual fills are untested. E3 no-confirmation counts: 428 (3m), 514 (5m).
+
+Next: bounded 1m path feasibility with same-candle ambiguity, gaps, missing data, expiry and cluster dependence. No PnL or profitability claims; Gate 0 remains CONDITIONAL HOLD.
