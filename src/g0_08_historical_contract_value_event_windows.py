@@ -30,20 +30,20 @@ WINDOWS = {
     "SOL": {
         "2022_04_21_pre": "2022-04-21T08:50:00+00:00",
         "2022_04_21_post": "2022-04-21T09:40:00+00:00",
-        "2024_11_01_pre": "2024-11-01T05:30:00+00:00",
-        "2024_11_01_post": "2024-11-01T08:30:00+00:00",
+        "2024_11_07_pre": "2024-11-07T01:30:00+00:00",
+        "2024_11_07_post": "2024-11-07T10:30:00+00:00",
     },
     "DOGE": {
         "2022_04_14_pre": "2022-04-14T08:50:00+00:00",
         "2022_04_14_post": "2022-04-14T09:40:00+00:00",
-        "2024_11_01_pre": "2024-11-01T05:30:00+00:00",
-        "2024_11_01_post": "2024-11-01T08:30:00+00:00",
+        "2024_11_07_pre": "2024-11-07T01:30:00+00:00",
+        "2024_11_07_post": "2024-11-07T10:30:00+00:00",
     },
     "AVAX": {
         "2022_04_21_pre": "2022-04-21T08:50:00+00:00",
         "2022_04_21_post": "2022-04-21T09:40:00+00:00",
-        "2024_11_01_pre": "2024-11-01T05:30:00+00:00",
-        "2024_11_01_post": "2024-11-01T08:30:00+00:00",
+        "2024_11_07_pre": "2024-11-07T01:30:00+00:00",
+        "2024_11_07_post": "2024-11-07T10:30:00+00:00",
     },
 }
 
@@ -149,7 +149,8 @@ def main():
         "event_context": {
             "2022_04_14": "secondary-source DOGE contract-size notice lead; not verified as completed",
             "2022_04_21": "secondary-source BTC/ETH/SOL/AVAX contract-size notice lead; not verified as completed",
-            "2024_11_01": "OKX Demo-to-Live alignment maintenance reference; post-maintenance Live values explicitly stated to align",
+            "2024_11_01": "official OKX Demo-to-Live alignment maintenance for BTC/USDT and ETH/USDT",
+            "2024_11_07": "official OKX Demo-to-Live alignment maintenance for AVAX/USDT, DOGE/USDT and SOL/USDT",
         },
         "limits_per_window": LIMIT,
         "results": [],
