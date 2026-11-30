@@ -1,0 +1,74 @@
+{
+  "audit_id": "G0-13_HISTORICAL_TICK_SIZE_AUDIT_PRELIMINARY_V1",
+  "captured_at_utc": "2026-11-30",
+  "scope": "Preliminary official-announcement scan for historical tick-size changes affecting BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, DOGE-USDT-SWAP and AVAX-USDT-SWAP.",
+  "current_live_tick_sizes_from_g0_08": {
+    "BTC-USDT-SWAP": "0.1",
+    "ETH-USDT-SWAP": "0.01",
+    "SOL-USDT-SWAP": "0.01",
+    "DOGE-USDT-SWAP": "0.00001",
+    "AVAX-USDT-SWAP": "0.001"
+  },
+  "confirmed_historical_events": [
+    {
+      "instrument": "AVAX-USDT-SWAP",
+      "announcement_published": "2023-08-17",
+      "scheduled_effective_window_utc": "2023-08-24 06:00-08:00",
+      "tick_size_before": "0.01",
+      "tick_size_after": "0.001",
+      "status": "official_OKX_announcement",
+      "source": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-and-trading-amount-precision-2023-08-17",
+      "evidence": "The official OKX table explicitly lists Perpetual AVAX/USDT changing from 0.01 to 0.001. The captured current live API tick size is 0.001, consistent with the announced after-value."
+    }
+  ],
+  "related_but_not_applicable_events": [
+    {
+      "date": "2023-08-24",
+      "instrument": "SOL/USD perpetual",
+      "tick_size_before": "0.01",
+      "tick_size_after": "0.001",
+      "source": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-and-trading-amount-precision-2023-08-17",
+      "reason_excluded": "USD-margined SOL/USD is not the project's SOL-USDT-SWAP instrument. Do not apply this change to SOL-USDT-SWAP."
+    },
+    {
+      "date": "2024-09-05",
+      "instruments": ["DYDX/USDT perpetual", "XLM/USD perpetual"],
+      "source": "https://www.okx.com/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps-0828",
+      "reason_excluded": "The official adjustment list does not include any of the five project USDT-margined instruments."
+    },
+    {
+      "date": "2023-06-02",
+      "instruments": ["CELOUSDT", "CRVUSD", "CRVUSDT", "FITFIUSDT", "SHIBUSDT", "SLPUSDT", "ZENUSDT"],
+      "source": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps",
+      "reason_excluded": "The official adjustment list does not include any of the five project instruments."
+    }
+  ],
+  "important_api_and_backtest_implications": [
+    "Tick size is the minimum price increment, not contract face value and not lot size.",
+    "The 2023 AVAX/USDT perpetual change is directly relevant to AVAX-USDT-SWAP and should be represented in any historical order-price validation timeline.",
+    "The SOL/USD change is a different contract family and must not be confused with SOL-USDT-SWAP.",
+    "OKX's 2023 announcement states the adjustment rules also apply to API orders and describes automatic rounding behavior for API orders after tick-size changes. Historical simulation should nevertheless explicitly model the effective tick size and rounding/acceptance behavior rather than assume arbitrary precision.",
+    "A preliminary announcement scan cannot establish that no other historical changes occurred."
+  ],
+  "unresolved": [
+    "Historical tick-size timelines for BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP and DOGE-USDT-SWAP.",
+    "Whether any AVAX-USDT-SWAP tick-size changes occurred before the confirmed 2023 adjustment.",
+    "Historical live-versus-demo tick-size timelines and effective dates.",
+    "Original listing tick sizes for all five exact USDT-margined swap instruments."
+  ],
+  "confidence": "one_relevant_AVAX_USDT_perpetual_change_confirmed_from_official_OKX_announcement; remaining_history_incomplete",
+  "sources": [
+    {
+      "type": "official_OKX_tick_size_announcement_2023_08_17",
+      "url": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-and-trading-amount-precision-2023-08-17"
+    },
+    {
+      "type": "official_OKX_tick_size_announcement_2023_06_02",
+      "url": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps"
+    },
+    {
+      "type": "official_OKX_tick_size_announcement_2024_09_05",
+      "url": "https://www.okx.com/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps-0828"
+    }
+  ]
+}
