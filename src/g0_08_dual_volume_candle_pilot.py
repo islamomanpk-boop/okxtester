@@ -124,7 +124,8 @@ def main():
             },
         },
         "method": (
-            "For completed nonzero-volume linear USDT SWAP candles, calculate "
+            "Each sample request is bounded by both after and before cursors to isolate " 
+            "the intended 20-minute UTC window. For completed nonzero-volume linear USDT SWAP candles, calculate "
             "volCcy / vol using Decimal arithmetic as an implied base-currency "
             "contract value. This pilot samples three short windows only."
         ),
@@ -150,6 +151,7 @@ def main():
                     {
                         "instId": f"{asset}-USDT-SWAP",
                         "bar": "1m",
+                        "after": str(anchor_ms + LIMIT * BAR_MS),
                         "before": str(anchor_ms - 1),
                         "limit": str(LIMIT),
                     },
