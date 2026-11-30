@@ -1191,3 +1191,17 @@ Private workflow: https://github.com/islamomanpk-boop/okxtester_private/blob/mai
 Private evidence report: `research/G0_08_TARDIS_INSTRUMENTS_CHANNEL_ACCESS_ASSESSMENT_2026-11-30.md`.
 
 **Disposition:** G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. This is a prepared test only, not a completed data audit. No paid access, credentials, account data or trading actions were used.
+
+
+### 12.70 G0-14 official full-day AVAX and SOL L2 archive audits — 2026-11-30
+
+The canonical G0-14 report now records full-day streamed official 400-level L2 archive audits for both tick-size transition dates:
+
+- **AVAX, 2023-08-24:** 1,419,755 JSON records; 0 malformed; 1,440 snapshots. Exact-Decimal snapshot prices corroborate the 0.01 → 0.001 displayed grid transition within the official 06:00–08:00 UTC adjustment window. First observed finer-grid level: 06:50:00.007 UTC. Archive SHA-256: `ce3e75cd0525ea2ba29c8590bdb4f3d7a70887842c2f28995f0f7a93d82ed4a9`.
+- **SOL, 2023-11-10:** 7,328,240 JSON records; 0 malformed; 1,440 snapshots. Exact-Decimal snapshot prices corroborate the 0.001 → 0.01 displayed grid transition within the official 06:00–08:00 UTC adjustment window. Finer-grid prices remain in the 06:00 bucket; all examined snapshots from 07:00 onward use the 0.01 grid. Archive SHA-256: `93eb0ea98ff2c06cc31a49bb62ec540a462fadec46289caa74e8586b696eb263`.
+
+The analyses use observed L2 snapshot levels, not exchange validation logs. They corroborate displayed price grids but do not prove every permitted order price or the exact activation instant.
+
+**Gate disposition:** supporting evidence for G0-08 historical tick-size research; G0-08 remains OPEN because effective-dated tick/lot/minimum/contract metadata, historical fees and full five-asset coverage are incomplete. The full-day archive checks provide limited support for G0-07 data integrity, but do not resolve archive continuity guarantees, empty-side update semantics or execution-grade replay; G0-07 remains OPEN. G0-03 and G0-09 are unchanged. Gate 0 remains CONDITIONAL HOLD; Gate 1 COMPLETE; no Gate 2+ work is authorized.
+
+Canonical report: `reports/g0_14_historical_instrument_metadata_archive_research_v1.json` (report commit `cc09fdb08f0ec605d19b801bdab80bc127afde26`).
