@@ -1221,3 +1221,16 @@ It reuses the exact existing G0-05 eligible cohort (2,856 candidates; four famil
 The planned output is descriptive opportunity, delay, waiting-path adverse/favourable movement, touch/confirmation, expiry/invalidation/censoring and cluster-aware summaries only. No PnL, stops/targets, profitability or strategy selection is authorized by this protocol. Gate 0 remains CONDITIONAL HOLD; this is not a Gate 2/3 closeout. Fee/funding audits are not repeated.
 
 Checkpoint commit: `274da4fb21b273795957806d22881da4598d85a6`; verified file blob SHA: `e7d636d46c711c857b0b685594d71af147624cd1`.
+
+
+### 12.73 Phase 3 entry opportunity audit completed — 2026-11-30
+
+The predeclared E0–E3 descriptive entry-opportunity audit completed successfully in GitHub Actions run [46484346044](https://github.com/islamomanpk-boop/okxtester/actions/runs/46484346044). The exact canonical G0-05 cohort was reused: 4,947 dispositions (2,856 eligible, 1,884 rejected, 207 expired), 2,856 unique source events, 855 overlap clusters and 1,726 repeated-signal groups. Output artifact ID `15409711116`, ZIP SHA-256 `ae622a591126f63cbb20b324eddc4e43643804ad8b9a2f5dc3463a77f6df8667`; canonical candidate artifact ID `15265023491`, ZIP SHA-256 `0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935`.
+
+Overall reference/touch opportunity rates: E0 immediate 1m 2,856/2,856; E1 signal midpoint 1,883/2,856 (65.9%); E2 frozen boundary 1,619/2,856 (56.7%); E3 completed 3m confirmation 2,428/2,856 (85.0%); E3 completed 5m confirmation 2,342/2,856 (82.0%). E1/E2 counts are OHLC touch opportunities only, not fills. Of E1 touches, 1,070 had no ambiguity flag, 484 were open-through/gap-crossed, and 329 shared a candle with invalidation. Of E2 touches, 701 had no ambiguity flag, 19 were open-through/gap-crossed, and 899 shared a candle with invalidation. Family-specific results and limitations are in `docs/research_checkpoints/2026-11-30_phase3_entry_opportunity_results_v1.md`.
+
+Implementation: `research/phase3_entry_rule_opportunity_audit_v1.py`; synthetic tests 7/7 passed; workflow `.github/workflows/phase3-entry-opportunity-audit.yml`. The artifact contains the JSON summary and 14,280-row candidate/method CSV. Source CSV hashes and Git blob IDs are included in the report.
+
+**Interpretation:** the four Phase 3 families have materially different midpoint and boundary-touch rates; the same-candle ambiguity on boundary retests is substantial. Completed 3m/5m confirmation occurs more often in this cohort, but this is not evidence of superior price, fills, risk or profitability. Next research remains descriptive: entry reference price versus signal close/boundary and pre-entry favourable/adverse path by family, asset and overlap cluster.
+
+**Disposition:** no fill model, stop/target simulation, trade PnL or profitability claim. Fees/funding were not re-audited. Gate 0 remains CONDITIONAL HOLD; this is not a Gate 2/3 closeout.
