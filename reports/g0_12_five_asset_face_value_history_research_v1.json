@@ -1,0 +1,123 @@
+{
+  "audit_id": "G0-12_FIVE_ASSET_FACE_VALUE_HISTORY_RESEARCH_V1",
+  "captured_at_utc": "2026-11-30",
+  "scope": "Historical face-value changes for BTC, ETH, SOL and AVAX USDT-margined perpetual swaps; DOGE timeline is documented separately in G0-11.",
+  "assets": {
+    "BTC": {
+      "current_live_face_value": "0.01 BTC",
+      "historical_events": [
+        {
+          "date": "2020-03-20",
+          "change": "0.0001 BTC -> 0.01 BTC",
+          "status": "official_OKX_adjustment_notice",
+          "source": "https://www.okx.com/en-us/help/adjustment-of-face-value-for-usdt-margined-perpetual-swap-futures-trading"
+        },
+        {
+          "date": "2021-05-25",
+          "change": "0.01 BTC -> 0.001 BTC",
+          "status": "postponed_not_confirmed_executed",
+          "source": "https://www.okx.com/en-gb/help/postponement-of-face-value-adjustment"
+        },
+        {
+          "date": "2022-04-21",
+          "change": "0.01 BTC -> 0.001 BTC",
+          "status": "scheduled_in_reproduced_announcement_execution_unconfirmed",
+          "source": "https://www.coincarp.com/exchange/announcement/okex-5195605187853-okx-will-adjust-the-contract-size-for-usdt-margined-perpetual-futures-contracts/"
+        }
+      ],
+      "unresolved": "Exact live effective dates and any subsequent return to 0.01 BTC are not established by the sources collected."
+    },
+    "ETH": {
+      "current_live_face_value": "0.1 ETH",
+      "historical_events": [
+        {
+          "date": "2020-03-19",
+          "change": "0.001 ETH -> 0.1 ETH",
+          "status": "official_OKX_adjustment_notice",
+          "source": "https://www.okx.com/en-us/help/adjustment-of-face-value-for-usdt-margined-perpetual-swap-futures-trading"
+        },
+        {
+          "date": "2021-05-25",
+          "change": "0.1 ETH -> 0.001 ETH",
+          "status": "postponed_not_confirmed_executed",
+          "source": "https://www.okx.com/en-gb/help/postponement-of-face-value-adjustment"
+        },
+        {
+          "date": "2022-04-21",
+          "change": "0.1 ETH -> 0.001 ETH",
+          "status": "scheduled_in_reproduced_announcement_execution_unconfirmed",
+          "source": "https://www.coincarp.com/exchange/announcement/okex-5195605187853-okx-will-adjust-the-contract-size-for-usdt-margined-perpetual-futures-contracts/"
+        }
+      ],
+      "unresolved": "Exact live effective dates and any subsequent return to 0.1 ETH are not established by the sources collected. A 2024 ETH/USDT minimum-order-quantity notice concerns lot/minimum order sizing, not contract face value, and must not be confused with a face-value change."
+    },
+    "SOL": {
+      "current_live_face_value": "1 SOL",
+      "historical_events": [
+        {
+          "date": "2022-04-21",
+          "change": "1 SOL -> 0.1 SOL",
+          "status": "scheduled_in_reproduced_announcement_execution_unconfirmed",
+          "source": "https://www.coincarp.com/exchange/announcement/okex-5195605187853-okx-will-adjust-the-contract-size-for-usdt-margined-perpetual-futures-contracts/"
+        },
+        {
+          "date": "2024-11-07",
+          "change": "Demo 0.1 SOL -> 1 SOL",
+          "status": "official_OKX_demo_change_with_alignment_to_live",
+          "source": "https://www.okx.com/en-gb/help/demo-trading-maintenance-for-several-contracts"
+        }
+      ],
+      "unresolved": "Exact live effective time of the 2022 scheduled reduction and the later live return to 1 SOL are not established. The 2024 official notice establishes demo was aligned to live at 1 SOL from 2024-11-07."
+    },
+    "AVAX": {
+      "current_live_face_value": "1 AVAX",
+      "historical_events": [
+        {
+          "date": "2022-04-21",
+          "change": "1 AVAX -> 0.1 AVAX",
+          "status": "scheduled_in_reproduced_announcement_execution_unconfirmed",
+          "source": "https://www.coincarp.com/exchange/announcement/okex-5195605187853-okx-will-adjust-the-contract-size-for-usdt-margined-perpetual-futures-contracts/"
+        },
+        {
+          "date": "2024-11-07",
+          "change": "Demo 0.1 AVAX -> 1 AVAX",
+          "status": "official_OKX_demo_change_with_alignment_to_live",
+          "source": "https://www.okx.com/en-gb/help/demo-trading-maintenance-for-several-contracts"
+        }
+      ],
+      "unresolved": "Exact live effective time of the 2022 scheduled reduction and the later live return to 1 AVAX are not established. The 2024 official notice establishes demo was aligned to live at 1 AVAX from 2024-11-07."
+    }
+  },
+  "current_live_values_source": "reports/g0_08_current_instrument_specs_public_v1.json",
+  "critical_distinctions": [
+    "Face value is the underlying amount represented by one contract; lotSz and minSz are order-quantity increment and minimum order size in contracts.",
+    "An announced adjustment schedule is not proof of execution.",
+    "The 2021 OKX announcement explicitly postponed the planned reductions.",
+    "The April 2022 schedule is currently supported by a secondary-hosted reproduction; official execution confirmation remains missing.",
+    "The November 2024 OKX notice is specifically a Demo Trading maintenance notice and states the changed demo contract sizes align with Live Trading.",
+    "The December 2024 ETH/USDT minimum order quantity change from 0.1 to 0.01 contracts is not a face-value change."
+  ],
+  "confidence": "current_values_confirmed_by_captured_OKX_API; 2020_BTC_ETH_changes_confirmed_by_official_OKX_notice; 2021_postponement_confirmed_officially; 2022_schedules_and_exact_live_execution_dates_incomplete; 2024_demo_alignment_confirmed_officially",
+  "sources": [
+    {
+      "type": "official_OKX_2020_face_value_adjustment",
+      "url": "https://www.okx.com/en-us/help/adjustment-of-face-value-for-usdt-margined-perpetual-swap-futures-trading"
+    },
+    {
+      "type": "official_OKX_2021_postponement",
+      "url": "https://www.okx.com/en-gb/help/postponement-of-face-value-adjustment"
+    },
+    {
+      "type": "reproduced_OKX_2022_adjustment_schedule_secondary_host",
+      "url": "https://www.coincarp.com/exchange/announcement/okex-5195605187853-okx-will-adjust-the-contract-size-for-usdt-margined-perpetual-futures-contracts/"
+    },
+    {
+      "type": "official_OKX_2024_demo_alignment",
+      "url": "https://www.okx.com/en-gb/help/demo-trading-maintenance-for-several-contracts"
+    },
+    {
+      "type": "official_OKX_ETH_order_size_change_2024_not_face_value",
+      "url": "https://www.okx.com/en-us/help/okx-to-postpone-adjusting-minimum-order-quantities-for-ethusdt-perpetual-and-expiry-futures"
+    }
+  ]
+}
