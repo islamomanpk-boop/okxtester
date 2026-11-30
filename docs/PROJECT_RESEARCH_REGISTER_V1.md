@@ -1172,3 +1172,22 @@ Private evidence: `okxtester_private/research/G0_08_TARDIS_INSTRUMENTS_CHANNEL_A
 **Next step:** seek a genuinely free, no-key raw sample or written vendor clarification for the `instruments` channel. If free access is not confirmed, stop at the access gate; do not purchase. If a sample is available, inspect one monthly date for all five target IDs and validate the actual payload fields and timestamp semantics before designing bulk extraction. Pre-2021-12-23 and pre-2023-08-20 volume-ratio caveats remain unchanged.
 
 **Disposition:** G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No historical parameter is newly accepted from documentation alone. No paid service was purchased, no credentials were shared, and no backtester assumptions changed.
+
+
+### 12.69 G0-08 Tardis no-key instruments probe prepared — 2026-11-30
+
+To resolve the documentation's no-key access ambiguity without purchasing a service or sharing credentials, a bounded manual GitHub Actions probe has been added to the private evidence repository.
+
+- Script: `src/g0_08_tardis_no_key_instruments_probe.py`
+- Workflow: `.github/workflows/g0-08-tardis-no-key-instruments-probe.yml`
+- Manual trigger only (`workflow_dispatch`); it does not run automatically on pushes.
+- Uses 2024-01-01 (a first-of-month sample date), requests three one-minute offsets (00:00, 12:00, 23:59 UTC) for the raw `instruments` channel, and checks the public exchange metadata endpoint.
+- Examines only BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, DOGE-USDT-SWAP and AVAX-USDT-SWAP.
+- Uses no API key, account credentials or paid access. Output is a JSON artifact retained for 30 days.
+
+Both files were fetched back from GitHub and verified. The workflow has **not** been run; therefore no access outcome is claimed. If the three minutes return no matching records, that is inconclusive because no instrument parameter update may have occurred at those exact moments. An HTTP 401/403 would indicate that the raw channel is blocked without authorization under this test.
+
+Private workflow: https://github.com/islamomanpk-boop/okxtester_private/blob/main/.github/workflows/g0-08-tardis-no-key-instruments-probe.yml
+Private evidence report: `research/G0_08_TARDIS_INSTRUMENTS_CHANNEL_ACCESS_ASSESSMENT_2026-11-30.md`.
+
+**Disposition:** G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. This is a prepared test only, not a completed data audit. No paid access, credentials, account data or trading actions were used.
