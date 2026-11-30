@@ -888,3 +888,14 @@ The official OKX parameter notification page was opened directly, but the public
 Official page: https://www.okx.com/en-gb/trade-market/parameter-changes. Official launch announcement: https://www.okx.com/en-gb/help/okx-launches-parameter-adjustment-notification-page. Private evidence-route addendum: `okxtester_private/research/G0_08_POSITION_HISTORY_EXPORT_CONTRACT_METADATA_EVIDENCE_ROUTE_2026-11-30.md`.
 
 **Disposition:** the page is not currently a publicly verifiable completed-history source. The user-controlled Position History export remains the best identified non-API account-specific route, subject to whether records exist for the five instruments. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD.
+
+
+### 12.57 G0-08 third-party dated contract-value dataset lead — 2026-11-30
+
+A third-party Market History provider documents a dated `/v1/contract-values` route with `valid_from`, exact-decimal `ct_val`, `ct_val_ccy`, evidence `basis`, and `recorded_at`; its docs expose a `feed=okx` parameter. The provider states the route is free of bar charges with any provider API key, regardless of balance, though a separate provider key is required and requests count toward limits. Its documented evidence bases include venue minute contract/coin-volume data, listing data, and observed instrument-metadata captures; unknown values are null rather than guessed.
+
+This is a promising independent route that does not depend on the user's sparse OKX trading history or an OKX Main-account API/deposit. However, **no API query has been run**. The provider's public coverage page describes the `crypto/perps` bar feeds as Binance and Bybit, while the contract-value docs mention `feed=okx`; the contract-values product is also marked “Not live” in the docs navigation. Therefore OKX-feed availability for BTC, ETH, SOL, DOGE and AVAX USDT swaps is unverified. Provider-reconstructed values are not official OKX change notices; the `basis` and `recorded_at` fields must be retained and every effective date independently cross-checked. The provider warns some pre-2023-08-20 intra-listing changes may not be visible.
+
+Private assessment: `okxtester_private/research/G0_08_INDEPENDENT_CONTRACT_VALUE_DATASET_ROUTE_ASSESSMENT_2026-11-30.md`. Public docs: https://getmarkethistory.com/docs/contract-values, https://getmarkethistory.com/docs/api/reference/, https://getmarkethistory.com/coverage.
+
+**Disposition:** candidate third-party route only; no contract values accepted from it yet. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
