@@ -39,14 +39,14 @@ jobs:
 
       - name: Download and verify canonical G0-05 candidate artifact
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/g005 /tmp/phase3-entry-output
           curl --fail --location \
-            -H "Authorization: Bearer \${GH_TOKEN}" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/\${GITHUB_REPOSITORY}/actions/artifacts/15265023491/zip" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15265023491/zip" \
             --output /tmp/g005/canonical-ledger.zip
           echo "0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935  /tmp/g005/canonical-ledger.zip" | sha256sum --check
           unzip -q /tmp/g005/canonical-ledger.zip -d /tmp/g005/unpacked
@@ -64,7 +64,7 @@ jobs:
       - name: Upload descriptive reports
         uses: actions/upload-artifact@v4
         with:
-          name: phase3-entry-opportunity-audit-\${{ github.run_id }}
+          name: phase3-entry-opportunity-audit-${{ github.run_id }}
           path: /tmp/phase3-entry-output/
           if-no-files-found: error
           retention-days: 30
