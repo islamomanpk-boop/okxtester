@@ -103,6 +103,16 @@
       "historical_value": "Important for selecting the correct day around the AVAX and SOL effective windows and interpreting returned timestamps. Do not assume archive timestamps or date boundaries without verifying the downloaded response.",
       "source_url": "https://github.com/burakoner/OKX.Api/blob/master/docs/reference/public.md",
       "source_detail": "GetMarketDataHistoryAsync usage notes."
+    },
+    {
+      "id": "F10",
+      "subject": "Historical market-data endpoint route and order-book module mapping",
+      "finding": "The public endpoint route is GET /api/v5/public/market-data-history. A third-party OKX API client source maps module 4 to 400-level order book, module 5 to 5000-level order book, and module 6 to 50-level order book; modules 1/2/3 are trade history/1-minute candles/funding rate and module 11 is borrowing rate. The request serializer uses module, instType, dateAggrType, begin, end, and optional instIdList/instFamilyList.",
+      "evidence_level": "official_route_from_official_changelog_plus_secondary_client_mapping",
+      "historical_value": "Provides a concrete read-only probe specification. The module mapping is sourced from a third-party client implementation and must be treated as secondary until the endpoint response confirms behavior.",
+      "source_url": "https://www.okx.com/docs-v5/log_en/",
+      "corroborating_source_url": "https://github.com/burakoner/OKX.Api/blob/1dd5dd09d04627eb27a6b0b15bac980287295b1b/OKX.Api/Public/Enums/OkxPublicMarketDataHistoryModule.cs",
+      "request_source_url": "https://github.com/burakoner/OKX.Api/blob/1dd5dd09d04627eb27a6b0b15bac980287295b1b/OKX.Api/Public/Clients/OkxPublicRestClient.cs"
     }
   ],
   "assessment_by_instrument": {
@@ -118,15 +128,14 @@
     "No historical tickSz values are inferred or fabricated from OHLC candles or trade prints.",
     "No complete retrospective metadata archive covering all five instruments has been verified.",
     "The official historical-data catalogue confirms broad coverage dates but does not by itself prove that each target USDT swap has data for each selected date.",
-    "The archive's actual per-instrument availability, module response schema, and access behavior have not yet been probed; no archive data has been downloaded or analyzed in this audit."
+    "The archive's actual per-instrument availability, module response schema, and access behavior have not yet been probed; no archive data has been downloaded or analyzed in this audit.",
+    "The module-number mapping and request serialization were confirmed in a third-party client source, not independently validated against a successful response for the target SWAP contracts during this research pass."
   ],
   "next_steps": [
-    "Perform a minimal read-only archive availability probe for exact SWAP families covering BTC-USDT, ETH-USDT, SOL-USDT, DOGE-USDT and AVAX-USDT; use a short date window around the confirmed AVAX and SOL tick-size change windows first.",
-    "Respect OKX's current maximum query window of 10 days for daily data or 10 months for monthly data; verify date/time interpretation from the actual response.",
-    "Record whether the endpoint returns data, empty data, or an error for each instrument family and date; do not infer archive availability from the catalogue alone.",
-    "If L2 snapshots are returned, inspect actual price-level strings and timestamp coverage as empirical corroboration only, never as authoritative proof of the permitted tickSz.",
-    "Continue searching official notices and dated metadata snapshots for exact tickSz values and effective timestamps.",
-    "If retrospective coverage remains incomplete, preserve the gap and implement a future read-only metadata change collector only after approval."
+    "Run one minimal unsigned GET request for AVAX-USDT-SWAP around 2023-08-24 and one for SOL-USDT-SWAP around 2023-11-10 using module 4 (400-level order book), daily aggregation, and a one-day inclusive UTC range.",
+    "Record the exact API code/message, returned data count, instrument IDs, timestamps, and file metadata; do not download archive files until a successful response is confirmed.",
+    "If module 4 is unavailable for the target dates or instruments, test module 1 trade history as a lower-resolution corroboration route without treating trade prints as authoritative tick-size metadata.",
+    "After the first two date probes, test BTC/ETH/DOGE archive availability on representative dates and record empty responses separately from request errors."
   ],
   "sources": [
     {
@@ -162,5 +171,5 @@
       "url": "https://www.okx.com/docs-v5/log_en/"
     }
   ],
-  "status": "OFFICIAL_ARCHIVE_ROUTE_AND_QUERY_LIMITS_DOCUMENTED_PER_INSTRUMENT_AVAILABILITY_NOT_YET_TESTED"
+  "status": "PROBE_SPEC_IDENTIFIED_FIRST_LIVE_RESPONSE_PENDING"
 }
