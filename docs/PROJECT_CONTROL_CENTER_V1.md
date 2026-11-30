@@ -431,3 +431,18 @@ The canonical report `reports/g0_14_historical_instrument_metadata_archive_resea
 **Gate mapping:** this is supporting historical tick-grid evidence for G0-08. It does not provide a complete effective-dated metadata timeline for tick/lot/minimum/contract fields, historical fee applicability, or all five instruments, so G0-08 remains OPEN. The archive integrity and snapshot cadence are useful supporting observations for G0-07, but they do not resolve empty-side replay semantics, archive continuity guarantees, or execution-grade replay; G0-07 remains OPEN. G0-03 and G0-09 are unchanged. Gate 0 remains CONDITIONAL HOLD; Gate 1 remains COMPLETE; Gates 2–7 remain blocked/unauthorized pending prerequisites.
 
 Latest G0-14 report commit: `cc09fdb08f0ec605d19b801bdab80bc127afde26`. Report: https://github.com/islamomanpk-boop/okxtester/blob/price-action-v1/reports/g0_14_historical_instrument_metadata_archive_research_v1.json
+
+
+## User-directed research efficiency decision — 2026-11-30
+
+The project owner explicitly directed that research time should no longer be spent repeatedly investigating already-checked fees or funding, and should instead prioritize progress on the remaining Phase 3 execution/entry/stop/target work. Apply these scope rules:
+
+- Do not repeat the verified five-asset demo fee snapshot or the completed 5,940-event funding integration/candle-coverage checks absent a concrete defect or changed input.
+- Keep existing fee and funding evidence and its known limitations documented; do not represent proxy marks as exact settlement marks.
+- For historical tick/lot/minimum-size or fee details, investigate only where a bounded materiality test shows a plausible effect on executable quantity, price, risk or fills. Accept and disclose immaterial/unverifiable historical differences rather than indefinitely blocking research.
+- Preserve Gate 0's formal status until a separate documented acceptance decision; this efficiency decision does not silently pass Gate 0 or authorize PnL/live trading.
+- Gate 2 preflight found that all 2,856 eligible G0-05 candidates have signal availability aligned to 1M/3M/5M/15M bar boundaries, and their first eligible timestamp equals signal availability. The immediate next-open market-entry comparison is therefore redundant under standard resampling. See `docs/research_checkpoints/2026-11-30_gate2_immediate_entry_alignment_preflight_v1.md`.
+- Retain 1M as the primary execution/path reference. Use 3M/5M/15M only where completed-bar confirmation, order activation, retest/limit logic, or path-resolution rules can produce a meaningful difference.
+- Prioritize a small, predeclared entry-rule comparison using the same eligible candidate cohort and all four Phase 3 families separately. Do not repeat source/candidate generation or reopen accepted Gate 1 lifecycle work without a concrete defect.
+
+This is a scope/prioritization update, not a claim of strategy profitability or a formal Gate 0/Gate 2 pass.
