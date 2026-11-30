@@ -49,6 +49,24 @@
       "evidence_level": "project_read_only_probe",
       "historical_value": "Empty current upcChg arrays are not evidence that no historical tick-size changes occurred.",
       "related_report": "reports/g0_13_historical_tick_size_audit_preliminary_v1.json"
+    },
+    {
+      "id": "F4",
+      "subject": "OKX historical order display after tick-size adjustments",
+      "finding": "An official OKX notice states that after a tick-size adjustment, API users' open and historical orders are displayed using the pre-adjustment tick size, while non-API display may round prices. It also describes how older-precision API orders are rounded for submission after a coarser tick change.",
+      "evidence_level": "official_exchange_documentation",
+      "historical_value": "Historical API order records may preserve useful pre-adjustment price precision. This is a potential corroborating source if genuine historical order records are available, but it does not independently state each instrument's former tickSz.",
+      "source_url": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-of-spot-margin-and-perpetual-futures-20250912",
+      "source_detail": "Sections 'How orders and position are handled regarding the tick size adjustment' and 'Open orders and the display of historical orders'."
+    },
+    {
+      "id": "F5",
+      "subject": "Historical L2 order-book archive tooling",
+      "finding": "A public GitHub repository documents downloading OKX historical L2 order-book snapshots and tick-by-tick trade archives, with timestamped price levels and trades. Its README describes the archive downloader and file schemas.",
+      "evidence_level": "third_party_tool_documentation",
+      "historical_value": "L2 snapshots can reveal actual displayed historical price levels and are stronger than OHLC candles for empirical grid checks, but observed levels still do not prove the full set of permitted order prices or the exact minimum tick.",
+      "source_url": "https://github.com/aaayangaaa/okx_go_kit",
+      "source_detail": "README sections Overview, Flags, Order Book (L2), and Trades."
     }
   ],
   "assessment_by_instrument": {
@@ -65,8 +83,9 @@
     "No complete retrospective metadata archive covering all five instruments has been verified."
   ],
   "next_steps": [
-    "Check dated GitHub repository history and archived exchange metadata snapshots for exact instrument records and timestamps.",
-    "Search official OKX announcement history for each target instrument and distinguish contract family and quote currency exactly.",
+    "Check the OKX historical archive listing endpoint and file availability separately for each target instrument and historical date before downloading anything large.",
+    "Use L2 snapshots to empirically test observed price increments around already-known announcement dates, clearly labeling this as corroboration rather than authoritative tickSz metadata.",
+    "Continue searching GitHub repository commit histories and dated metadata snapshots for exact instrument records and timestamps.",
     "If retrospective coverage remains incomplete, preserve the gap and implement a future read-only metadata change collector only after approval."
   ],
   "sources": [
@@ -85,6 +104,14 @@
     {
       "title": "OKX official agent skills: instrument discovery",
       "url": "https://github.com/okx/agent-skills/blob/github-main/skills/okx-cex-market/references/instrument-commands.md"
+    },
+    {
+      "title": "OKX official tick-size adjustment and historical order display rules, 2025-09-12",
+      "url": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-of-spot-margin-and-perpetual-futures"
+    },
+    {
+      "title": "aaayangaaa/okx_go_kit historical L2 and trade archive tooling",
+      "url": "https://github.com/aaayangaaa/okx_go_kit"
     }
   ],
   "status": "PARTIAL_RESEARCH_COMPLETE_HISTORICAL_TICK_SIZE_TIMELINES_STILL_UNRESOLVED"
