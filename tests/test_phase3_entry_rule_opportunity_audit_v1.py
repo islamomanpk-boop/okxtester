@@ -60,7 +60,7 @@ class EntryOpportunityAuditTests(unittest.TestCase):
 
     def test_invalidation_without_touch(self):
         bars = self.make_bars([
-            (900000, 100.5, 101, 100.2, 99.8),
+            (900000, 100.5, 101, 99.8, 99.9),
         ])
         result = limit_opportunity(bars, self.candidate(), 98.0, 0, 960000)
         self.assertEqual(result["status"], "INVALIDATED_NO_TOUCH")
