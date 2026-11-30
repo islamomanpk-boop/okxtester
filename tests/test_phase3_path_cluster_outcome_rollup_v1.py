@@ -7,3 +7,4 @@ class ClusterTests(unittest.TestCase):
  def test_no_touch_class(self): self.assertEqual(m.classify("EXPIRED_NO_TOUCH"),"NO_TOUCH")
  def test_exact_open_stop_is_stop_class(self): self.assertEqual(m.classify("STOP_OPEN_TOUCH_EXECUTION_UNRESOLVED"),"STOP_FIRST")
 if __name__=="__main__": unittest.main()
+# Workflow activation commit; no test logic changed.
