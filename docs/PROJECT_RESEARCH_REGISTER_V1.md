@@ -899,3 +899,16 @@ This is a promising independent route that does not depend on the user's sparse 
 Private assessment: `okxtester_private/research/G0_08_INDEPENDENT_CONTRACT_VALUE_DATASET_ROUTE_ASSESSMENT_2026-11-30.md`. Public docs: https://getmarkethistory.com/docs/contract-values, https://getmarkethistory.com/docs/api/reference/, https://getmarkethistory.com/coverage.
 
 **Disposition:** candidate third-party route only; no contract values accepted from it yet. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
+
+
+### 12.58 G0-08 first-party dual-volume candle route for historical contract-value reconstruction — 2026-11-30
+
+OKX's official public API docs define historical 1m candle rows as `[ts,o,h,l,c,vol,volCcy,volCcyQuote,confirm]`. For derivatives, `vol` is number of contracts and `volCcy` is traded volume in base currency. The public history-candles endpoint retrieves recent-years historical candles, supports 1m bars and pagination (up to 300 rows/request), and OKX documents Public Data endpoints as not requiring authentication. Therefore, for an active linear USDT perpetual candle, `volCcy / vol` is an independently reconstructible implied contract face value (`ctVal`), subject to validation of exact units, decimal precision, candle completeness and volume rounding. Repeated stable ratios can establish plateaus; ratio changes can bound a change to a candle interval, but not prove an exact within-minute effective timestamp.
+
+This route applies in principle to BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, DOGE-USDT-SWAP and AVAX-USDT-SWAP, without using the user's sparse personal trade history, account API, or deposit. It also directly addresses an important data-lineage distinction: the existing canonical CSV `vol` was mapped to OKX `volCcy` (base-currency volume), not contract count. The reconstruction must retrieve and preserve both original fields; the existing canonical `vol` column must not be misread as contract volume.
+
+No actual dual-volume candle payload has yet been queried. Per-symbol coverage, exact ratio plateaus, transition boundaries, decimal consistency, and reconciliation to official notices remain to be tested. The method is limited to linear contracts and does not resolve tick/lot/minimum/maximum-size history, position tiers, account-specific historical fees, or G0-07 L2 semantics.
+
+Official sources: https://my.okx.com/docs-v5/en/ (Market Data: GET / Candlesticks and GET / Candlesticks history; Public Data). OKX historical-data portal: https://www.okx.com/historical-data. Private assessment: `okxtester_private/research/G0_08_OKX_HISTORICAL_CANDLE_DUAL_VOLUME_CONTRACT_VALUE_RECONSTRUCTION_ROUTE_2026-11-30.md`.
+
+**Disposition:** strong first-party public no-account-credentials candidate for historical `ctVal`, but not yet empirically validated. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
