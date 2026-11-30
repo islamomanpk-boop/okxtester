@@ -67,6 +67,24 @@
       "historical_value": "L2 snapshots can reveal actual displayed historical price levels and are stronger than OHLC candles for empirical grid checks, but observed levels still do not prove the full set of permitted order prices or the exact minimum tick.",
       "source_url": "https://github.com/aaayangaaa/okx_go_kit",
       "source_detail": "README sections Overview, Flags, Order Book (L2), and Trades."
+    },
+    {
+      "id": "F6",
+      "subject": "Official OKX historical data coverage",
+      "finding": "OKX's official historical-data page states that tick-level trade history is available from September 2021 onwards and high-resolution L2 order-book data from March 2023 onwards.",
+      "evidence_level": "official_exchange_data_catalog",
+      "historical_value": "Confirms a first-party archive route for empirical checks across the target instruments, subject to instrument/date availability. It does not expose historical tickSz metadata directly.",
+      "source_url": "https://www.okx.com/historical-data",
+      "source_detail": "Trade history and Order book sections."
+    },
+    {
+      "id": "F7",
+      "subject": "Official historical market-data query endpoint",
+      "finding": "OKX API changelog records a public batch historical market-data endpoint introduced on 2025-09-02, supporting trade history, candlesticks, funding rates and 50/400/5000-level order-book data, with daily and monthly aggregation. A later changelog entry dated 2026-08-06 reduced the maximum query range to 10 days for daily requests and 10 months for monthly requests.",
+      "evidence_level": "official_api_documentation",
+      "historical_value": "A programmatic first-party route exists to request archived data. The endpoint is a data retrieval service, not a historical instrument-specification database. Date-window and module restrictions must be respected.",
+      "source_url": "https://www.okx.com/docs-v5/log_en/",
+      "source_detail": "2025-09-02 Historical market data query endpoint; 2026-08-06 maximum query range reduced."
     }
   ],
   "assessment_by_instrument": {
@@ -83,9 +101,10 @@
     "No complete retrospective metadata archive covering all five instruments has been verified."
   ],
   "next_steps": [
-    "Check the OKX historical archive listing endpoint and file availability separately for each target instrument and historical date before downloading anything large.",
-    "Use L2 snapshots to empirically test observed price increments around already-known announcement dates, clearly labeling this as corroboration rather than authoritative tickSz metadata.",
-    "Continue searching GitHub repository commit histories and dated metadata snapshots for exact instrument records and timestamps.",
+    "Use the official historical-data catalogue and public historical market-data query endpoint to test availability for the five exact USDT swap instrument IDs, starting with a small set of dates around already-confirmed tick-size changes.",
+    "Record archive link availability, returned instrument identifiers, timestamps, and order-book levels; do not download broad date ranges until the small availability probe succeeds.",
+    "Use L2 data as empirical corroboration only, not as proof of the complete permitted tick grid.",
+    "Continue searching official notices and dated metadata snapshots for exact tickSz values and effective timestamps.",
     "If retrospective coverage remains incomplete, preserve the gap and implement a future read-only metadata change collector only after approval."
   ],
   "sources": [
@@ -112,7 +131,15 @@
     {
       "title": "aaayangaaa/okx_go_kit historical L2 and trade archive tooling",
       "url": "https://github.com/aaayangaaa/okx_go_kit"
+    },
+    {
+      "title": "OKX official historical market data catalogue",
+      "url": "https://www.okx.com/historical-data"
+    },
+    {
+      "title": "OKX official API changelog: historical market data query endpoint and query limits",
+      "url": "https://www.okx.com/docs-v5/log_en/"
     }
   ],
-  "status": "PARTIAL_RESEARCH_COMPLETE_HISTORICAL_TICK_SIZE_TIMELINES_STILL_UNRESOLVED"
+  "status": "OFFICIAL_HISTORICAL_MARKET_DATA_ROUTE_CONFIRMED_METADATA_TIMELINES_UNRESOLVED"
 }
