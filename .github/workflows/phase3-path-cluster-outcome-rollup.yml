@@ -1,0 +1,48 @@
+name: Phase 3 Path Cluster Outcome Rollup
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - "research/phase3_path_cluster_outcome_rollup_v1.py"
+      - "tests/test_phase3_path_cluster_outcome_rollup_v1.py"
+      - ".github/workflows/phase3-path-cluster-outcome-rollup.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase3-path-cluster-outcome-rollup
+  cancel-in-progress: false
+jobs:
+  cluster-rollup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: price-action-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run cluster classification tests
+        run: python -m unittest discover -s tests -p "test_phase3_path_cluster_outcome_rollup_v1.py" -v
+      - name: Download and verify frozen 1m path artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/path /tmp/cluster-output
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15412151006/zip" -o /tmp/path/path.zip
+          echo "8dc592fab14c1510fa178ee102d9441c4a1109d7f95b539f04c751735ee0939a  /tmp/path/path.zip" | sha256sum --check
+          unzip -q /tmp/path/path.zip -d /tmp/path/unpacked
+          INPUT="$(find /tmp/path/unpacked -type f -name "phase3_stop_target_path_by_candidate_v1.csv" -print -quit)"
+          test -n "$INPUT"
+          echo "INPUT_PATH=$INPUT" >> "$GITHUB_ENV"
+      - name: Build dependence-aware cluster rollup
+        run: python research/phase3_path_cluster_outcome_rollup_v1.py --input "$INPUT_PATH" --out-dir /tmp/cluster-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-path-cluster-outcomes-${{ github.run_id }}
+          path: /tmp/cluster-output/
+          if-no-files-found: error
+          retention-days: 30
