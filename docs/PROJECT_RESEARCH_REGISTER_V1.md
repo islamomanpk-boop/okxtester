@@ -859,3 +859,23 @@ Cross-check: OKX's official 2021-05-08 postponement article confirms the earlier
 Private evidence: `okxtester_private/research/G0_08_2022_CONTRACT_SIZE_NOTICE_CROSS_ASSET_LEAD_2026-11-30.md`. Secondary reproduction: https://www.coincarp.com/exchange/announcement/okex-5195605187853-okx-will-adjust-the-contract-size-for-usdt-margined-perpetual-futures-contracts/. Official 2021 postponement: https://www.okx.com/de/help/postponement-of-face-value-adjustment
 
 **Disposition:** No historical values are accepted for backtesting from this lead. Confirmed effective dates and any subsequent reversals remain unknown. G0-08 remains OPEN.
+
+
+### 12.55 G0-08 five-asset Live-aligned contract-value cross-check and account-history route — 2026-11-30
+
+A 2024-10-25 OKX Demo Trading maintenance notice lists post-maintenance contract sizes for BTC-USDT, ETH-USDT, AVAX-USDT, DOGE-USDT and SOL-USDT perpetuals and explicitly says the demo changes are intended to align the related pairs with Live trading. The post-maintenance values are:
+- BTC: 0.01 BTC per contract
+- ETH: 0.1 ETH per contract
+- SOL: 1 SOL per contract
+- DOGE: 1,000 DOGE per contract
+- AVAX: 1 AVAX per contract
+
+This is contemporaneous official Live-alignment corroboration by the November 2024 maintenance event, but the notice is framed as Demo maintenance. It does **not** establish exact production effective timestamps, prove continuous stability across the canonical 2025-10-20 to 2026-11-19 sample, or replace a complete historical production parameter archive. It also does not resolve any later changes. Treat these values as a dated cross-check baseline, not a fully effective-dated sample-period parameter series.
+
+Official notice: https://www.okx.com/en-us/help/demo-trading-maintenance-for-several-contracts. Detailed evidence: `okxtester_private/research/G0_08_FIVE_ASSET_LIVE_CONTRACT_VALUE_2024_ALIGNMENT_CROSS_CHECK_2026-11-30.md`.
+
+A separate official OKX help article documents a user-controlled Position History export downloadable from 2021-01-28 onward, including Contract Face Value and Contract Multiplier; Position Snapshots from 2022-12-01 onward also include these fields and a snapshot timestamp. This may provide account-specific corroboration for instruments/dates where the account has position records, without using the Main-account API. It is not a complete exchange-wide history and absence of rows is not evidence of no parameter changes. No export has been requested or examined.
+
+Official export documentation: https://www.okx.com/en-us/help/how-to-check-download-order-history-position-history-and-trading-history. Detailed route assessment: `okxtester_private/research/G0_08_POSITION_HISTORY_EXPORT_CONTRACT_METADATA_EVIDENCE_ROUTE_2026-11-30.md`.
+
+**Disposition:** this improves the five-asset face-value evidence baseline and identifies a non-API account-history route. Historical effective-dated ctVal/ctMult throughout the canonical sample remains incomplete; historical tick/lot/minimum/maximum-size history and account-specific fee evidence remain separate unresolved items. G0-08 remains OPEN; G0-07 historical contract-rounding remains blocked; Gate 0 remains CONDITIONAL HOLD. Do not backdate the 2024 values or change backtester assumptions from this cross-check alone.
