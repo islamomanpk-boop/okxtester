@@ -140,3 +140,10 @@ No item is promoted to PASS by these supplemental observations. Gate 0 remains C
 A read-only audit reconciled the existing canonical-Git/VPS field comparison with the current active Phase 3 data and signal code. The canonical five-asset `vol` field maps exactly to OKX/VPS `volCcy` (base-currency volume), not contract count. The current pipeline sums this field during timeframe aggregation and computes a 15M `volume_sma20`; however, the inspected Model B regime classifier and price-action signal/structure detectors do not use volume in their decisions. Do not use this field for contract sizing or lot rounding, and do not compare raw base-currency volume across assets without normalization.
 
 The full code-path findings, exact inspected source blob IDs, evidence limits and next action are recorded in [the G0 source-volume semantics code-path audit](2026-11-30_g0_source_volume_semantics_code_path_audit_v1.md). This is a documentation audit only: no data was rewritten and no gate status changed. Gate 0 remains CONDITIONAL HOLD.
+
+
+### G0-08 historical tick-size notice addendum — 2026-11-30
+
+A targeted official-notice search found two additional positive dated matches: AVAX-USDT-SWAP tickSz 0.01 → 0.001 in OKX's 2023-08-17 notice (scheduled 2023-08-24), and SOL-USDT-SWAP tickSz 0.001 → 0.01 in OKX's 2023-11-04 notice (scheduled 2023-11-10 06:33–06:34:59 UTC). Both post-change values agree with the 2026-11-30 prospective snapshot. These predate the canonical 2025-10-20 research period and do not establish that no later changes occurred. No new BTC, ETH or DOGE tick-size record was found in this pass; absence from this limited search is not proof of no change. Keep the SOL 0.1 → 0.01 minimum-size effective date separate and unresolved; tick size is not lot/minimum size.
+
+Private supporting evidence and exact official links: `okxtester_private/research/G0_08_HISTORICAL_TICK_SIZE_OFFICIAL_NOTICE_ADDENDUM_2026-11-30.md`. G0-08 remains OPEN; overall Gate 0 remains CONDITIONAL HOLD.
