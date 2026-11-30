@@ -1210,3 +1210,14 @@ Canonical report: `reports/g0_14_historical_instrument_metadata_archive_research
 ## 12.71 Gate 2 immediate-entry alignment preflight — 2026-11-30
 
 The final G0-05 canonical candidate artifact (workflow 46150045661; artifact ID 15265023491; ZIP SHA-256 `0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935`) was downloaded and independently inspected. The 4,947-row ledger contains 2,856 eligible-for-further-validation records: BTC 595, ETH 534, SOL 631, DOGE 494, AVAX 602. All 2,856 are confirmed and have `first_eligible_execution_bar_open_ts_ms = signal_available_at_ts_ms`. All 2,856 signal-availability timestamps align exactly to 1M, 3M, 5M and 15M bar boundaries. Under standard epoch-aligned OHLC resampling from the same 1M source, the first eligible aggregated-bar open is therefore the same first 1M constituent open. A separate broad comparison of immediate next-open market entries across these four resolutions is redundant for this cohort. Retain 1M as the primary path reference and focus further entry research on completed-lower-timeframe confirmation, pullback/limit, boundary retest, expiry/fill and adverse-selection rules. This is a preflight result only; it does not pass Gate 0, close Gate 2, or authorize PnL simulation. Full details: `docs/research_checkpoints/2026-11-30_gate2_immediate_entry_alignment_preflight_v1.md`.
+
+
+### 12.72 Phase 3 entry-rule comparison protocol predeclared — 2026-11-30
+
+A bounded entry-opportunity protocol is now recorded in `docs/research_checkpoints/2026-11-30_phase3_entry_rule_protocol_v1.md`.
+
+It reuses the exact existing G0-05 eligible cohort (2,856 candidates; four families; five assets) and preserves all other dispositions and overlap/dependence metadata. Four methods are frozen: immediate 1m reference (no redundant timeframe rerun), signal-candle midpoint pullback, frozen range-boundary retest, and completed 3m/5m directional-close confirmation. Limit methods have a fixed 60-minute maximum wait, family-aware boundary invalidation, and separate touch/open-through/ambiguous classifications. OHLC touches are explicitly not exchange fills.
+
+The planned output is descriptive opportunity, delay, waiting-path adverse/favourable movement, touch/confirmation, expiry/invalidation/censoring and cluster-aware summaries only. No PnL, stops/targets, profitability or strategy selection is authorized by this protocol. Gate 0 remains CONDITIONAL HOLD; this is not a Gate 2/3 closeout. Fee/funding audits are not repeated.
+
+Checkpoint commit: `274da4fb21b273795957806d22881da4598d85a6`; verified file blob SHA: `e7d636d46c711c857b0b685594d71af147624cd1`.
