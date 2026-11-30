@@ -310,7 +310,9 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
                 "asset": asset, "family": row["family"], "side": side,
                 "boundary_side": row["boundary_side"], "method": method, "status": status,
                 "signal_available_at_ts_ms": available, "entry_ts_ms": None,
-                "entry_price_reference": None, "reference_level": None, "delay_minutes": None,
+                "entry_time_kind": "NONE", "entry_price_reference": None,
+                "reference_level": None, "delay_minutes": None, "delay_precision": "NONE",
+                "touch_ts_ms": None, "adverse_measurement_basis": "NONE",
                 "wait_favourable_bps": None, "wait_adverse_bps": None,
                 "touch_open": None, "touch_high": None, "touch_low": None,
                 "gap_crossed": None, "ambiguity": "NONE",
@@ -322,8 +324,13 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         # E0: immediate next eligible 1m open.
         e0 = base("E0_IMMEDIATE_1M", "REFERENCE_OPEN")
         e0["entry_ts_ms"] = available
+        e0["entry_time_kind"] = "BAR_OPEN"
         e0["entry_price_reference"] = bars.open[start_i]
         e0["delay_minutes"] = 0.0
+        e0["delay_precision"] = "EXACT_BAR_OPEN"
+        e0["adverse_measurement_basis"] = "FROM_REFERENCE_ENTRY_OPEN"
+        e0["wait_favourable_bps"] = 0.0
+        e0["wait_adverse_bps"] = 0.0
         rows_out.append(e0)
 
         # E1: signal-candle midpoint.
@@ -334,9 +341,13 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         for k in ("touch_open", "touch_high", "touch_low", "gap_crossed", "ambiguity"):
             e1[k] = e1raw[k]
         if e1raw["touch_ts_ms"] is not None:
+            e1["touch_ts_ms"] = e1raw["touch_ts_ms"]
             e1["entry_ts_ms"] = e1raw["touch_ts_ms"]
+            e1["entry_time_kind"] = "TOUCH_BAR_OPEN_PROXY_ONLY"
             e1["entry_price_reference"] = midpoint
             e1["delay_minutes"] = (e1raw["touch_ts_ms"] - available) / MINUTE
+            e1["delay_precision"] = "MINUTE_BUCKET_LOWER_BOUND"
+            e1["adverse_measurement_basis"] = "FOLLOWING_MINUTES_AFTER_TOUCH_BAR_NOT_FILL"
         rows_out.append(e1)
 
         # E2: immutable upper/lower range boundary.
@@ -348,9 +359,13 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         for k in ("touch_open", "touch_high", "touch_low", "gap_crossed", "ambiguity"):
             e2[k] = e2raw[k]
         if e2raw["touch_ts_ms"] is not None:
+            e2["touch_ts_ms"] = e2raw["touch_ts_ms"]
             e2["entry_ts_ms"] = e2raw["touch_ts_ms"]
+            e2["entry_time_kind"] = "TOUCH_BAR_OPEN_PROXY_ONLY"
             e2["entry_price_reference"] = boundary
             e2["delay_minutes"] = (e2raw["touch_ts_ms"] - available) / MINUTE
+            e2["delay_precision"] = "MINUTE_BUCKET_LOWER_BOUND"
+            e2["adverse_measurement_basis"] = "FOLLOWING_MINUTES_AFTER_TOUCH_BAR_NOT_FILL"
         rows_out.append(e2)
 
         # E3: completed 3m and 5m confirmation bars.
@@ -361,18 +376,25 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
             entry["entry_ts_ms"] = raw["entry_ts_ms"]
             entry["entry_price_reference"] = raw["entry_price"]
             if raw["entry_ts_ms"] is not None:
+                entry["entry_time_kind"] = "BAR_OPEN_AFTER_COMPLETED_CONFIRMATION"
                 entry["delay_minutes"] = (raw["entry_ts_ms"] - available) / MINUTE
+                entry["delay_precision"] = "EXACT_BAR_OPEN"
+                entry["adverse_measurement_basis"] = "FROM_REFERENCE_ENTRY_OPEN"
             rows_out.append(entry)
 
         # Waiting-path movement for touch/confirmation methods, measured from signal close.
         for result in rows_out[-5:]:
             stop_ts = (result["entry_ts_ms"] if result["entry_ts_ms"] is not None
                        else deadline)
-            fav, adv = waiting_excursion(bars, start_i, stop_ts + MINUTE, sig["close"], side)
-            result["wait_favourable_bps"] = fav
-            result["wait_adverse_bps"] = adv
+            if result["method"] != "E0_IMMEDIATE_1M":
+                fav, adv = waiting_excursion(bars, start_i, stop_ts, sig["close"], side)
+                result["wait_favourable_bps"] = fav
+                result["wait_adverse_bps"] = adv
             if result["entry_ts_ms"] is not None:
-                post = post_entry_adverse(bars, result["entry_ts_ms"],
+                post_start = (result["entry_ts_ms"] + MINUTE
+                              if result["method"] in ("E1_SIGNAL_MIDPOINT", "E2_RANGE_BOUNDARY")
+                              else result["entry_ts_ms"])
+                post = post_entry_adverse(bars, post_start,
                                           result["entry_price_reference"], side)
                 result["adverse_15m_bps"] = post["15"]
                 result["adverse_60m_bps"] = post["60"]
@@ -404,7 +426,7 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         summary.append({
             "method": key[0], "family": key[1], "asset": key[2],
             "candidate_count": len(items), "status_counts": dict(sorted(counts.items())),
-            "entry_reference_count": len(delays),
+            "reference_or_touch_count": len(delays),
             "mean_delay_minutes": sum(delays) / len(delays) if delays else None,
             "median_delay_minutes": statistics.median(delays) if delays else None,
             "clusters_with_entry_reference": len(cluster_means),
@@ -425,7 +447,8 @@ def run(ledger_path: Path, data_dir: Path, out_dir: Path):
         "assets": source_manifest,
         "summary": summary,
         "limitations": [
-            "OHLC limit touches are opportunities, not verified fills.",
+            "OHLC limit touches are opportunities, not verified fills; touch time is only a minute-bar lower-bound proxy.",
+            "For limit opportunities, adverse windows start after the touch candle and are not post-fill outcomes.",
             "No queue, depth, partial-fill, spread, market-impact or exchange order validation.",
             "No stops, targets, position sizing, fees/funding, trade PnL or profitability.",
             "Overlapping events are dependent; cluster summaries are descriptive, not inferential.",
