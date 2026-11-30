@@ -446,3 +446,12 @@ The project owner explicitly directed that research time should no longer be spe
 - Prioritize a small, predeclared entry-rule comparison using the same eligible candidate cohort and all four Phase 3 families separately. Do not repeat source/candidate generation or reopen accepted Gate 1 lifecycle work without a concrete defect.
 
 This is a scope/prioritization update, not a claim of strategy profitability or a formal Gate 0/Gate 2 pass.
+
+
+### 2026-11-30 Phase 3 entry-rule protocol frozen (descriptive stage only)
+
+The same 2,856 eligible G0-05 candidates will be compared under four predeclared methods: immediate 1m reference, signal-candle midpoint pullback, frozen range-boundary retest, and completed 3m/5m directional-close confirmation. Immediate-open timeframe comparison is not repeated because the prior alignment preflight established that it is structurally redundant for this cohort.
+
+Pullback/retest maximum wait is fixed at 60 minutes, capped by source expiry and family-aware boundary invalidation. OHLC level touches are recorded as touch opportunities, never asserted as actual fills. Outputs are descriptive entry delay/opportunity, waiting-path movement, touch/confirmation, expiry/invalidation/censoring, and cluster-aware breakdowns. No PnL, stop/target selection, profitability claims or strategy backtest is part of this stage.
+
+Protocol: `docs/research_checkpoints/2026-11-30_phase3_entry_rule_protocol_v1.md`. Research register section 12.72. Formal status unchanged: Gate 0 CONDITIONAL HOLD; no Gate 2/3 closeout.
