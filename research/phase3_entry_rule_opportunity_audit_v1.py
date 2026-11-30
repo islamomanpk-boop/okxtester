@@ -143,7 +143,7 @@ def limit_opportunity(bars, row, level, start_i, deadline):
         if i > first_i and bars.ts[i] != bars.ts[i - 1] + MINUTE:
             return {"status": "CENSORED_DATA_GAP", "touch_ts_ms": None,
                     "touch_open": None, "touch_high": None, "touch_low": None,
-                    "gap_crossed": None, "ambiguous": "GAP_BEFORE_TOUCH"}
+                    "gap_crossed": None, "ambiguity": "GAP_BEFORE_TOUCH"}
         b = bars.bar(i)
         invalid = family_invalidated(row, b["close"])
         touched = (b["low"] <= level) if side == "LONG" else (b["high"] >= level)
@@ -152,22 +152,22 @@ def limit_opportunity(bars, row, level, start_i, deadline):
             return {"status": "TOUCH_OPPORTUNITY", "touch_ts_ms": b["ts"],
                     "touch_open": b["open"], "touch_high": b["high"],
                     "touch_low": b["low"], "gap_crossed": bool(gap_crossed),
-                    "ambiguous": "TOUCH_AND_INVALIDATION_SAME_BAR" if invalid else
+                    "ambiguity": "TOUCH_AND_INVALIDATION_SAME_BAR" if invalid else
                                  ("OPEN_THROUGH_LIMIT" if gap_crossed else "NONE")}
         if invalid:
             return {"status": "INVALIDATED_NO_TOUCH", "touch_ts_ms": None,
                     "touch_open": None, "touch_high": None, "touch_low": None,
-                    "gap_crossed": None, "ambiguous": "NONE"}
+                    "gap_crossed": None, "ambiguity": "NONE"}
         i += 1
     last_scanned = i - 1
     if last_scanned < first_i or bars.ts[last_scanned] < deadline - MINUTE:
         status = "CENSORED_DATA_END" if i >= len(bars.ts) else "CENSORED_DATA_GAP"
         return {"status": status, "touch_ts_ms": None,
                 "touch_open": None, "touch_high": None, "touch_low": None,
-                "gap_crossed": None, "ambiguous": "NONE"}
+                "gap_crossed": None, "ambiguity": "NONE"}
     return {"status": "EXPIRED_NO_TOUCH", "touch_ts_ms": None,
             "touch_open": None, "touch_high": None, "touch_low": None,
-            "gap_crossed": None, "ambiguous": "NONE"}
+            "gap_crossed": None, "ambiguity": "NONE"}
 
 
 def confirmation_entry(bars, row, signal_close, start_i, minutes):
