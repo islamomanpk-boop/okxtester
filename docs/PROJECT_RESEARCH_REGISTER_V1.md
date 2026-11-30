@@ -774,3 +774,16 @@ A read-only VPS request successfully queried all five project SWAP instruments u
 Full checkpoint: `docs/research_checkpoints/2026-11-28_g0_08_public_instrument_api_snapshot_v2.md`.
 
 **Limits/disposition:** this is a current-state snapshot, not a completed-change history. An empty `upcChg` list is not proof of no prior changes. The raw response was not saved as a separate file or hashed. Historical effective-dated metadata remains UNVERIFIED; do not apply current values retroactively. G0-08 remains OPEN, G0-07 contract-rounding integration remains blocked on historical metadata/fee reconciliation, and Gate 0 remains CONDITIONAL HOLD.
+
+
+### 12.48 G0-08 additional official historical tick-size matches — 2026-11-30
+
+A bounded follow-up found two further official OKX tick-size records for project instruments:
+- AVAX-USDT-SWAP: tickSz 0.01 → 0.001, listed in the 2023-08-17 notice for the scheduled 2023-08-24 adjustment.
+- SOL-USDT-SWAP: tickSz 0.001 → 0.01, listed in the 2023-11-04 notice for 2023-11-10 06:33:00–06:34:59 UTC.
+
+The 2026-11-30 current snapshot values (AVAX 0.001; SOL 0.01) agree with those post-change values. These changes predate the canonical 2025-10-20 dataset start and do not establish that no later changes occurred. This pass did not identify a new BTC, ETH or DOGE tick-size record; that is not proof that none exists. The SOL lot/minimum-size transition from 0.1 to 0.01 remains separately undated; tick size must not be conflated with lot/minimum size.
+
+Private detailed evidence: `okxtester_private/research/G0_08_HISTORICAL_TICK_SIZE_OFFICIAL_NOTICE_ADDENDUM_2026-11-30.md`. Official notices: https://www.okx.com/en-us/help/okx-to-adjust-tick-size-and-trading-amount-precision-2023-08-17 and https://www.okx.com/en-ae/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps-2023-11-04.
+
+**Disposition:** useful pre-sample historical tick-size evidence for AVAX and SOL only; G0-08 remains OPEN and Gate 0 remains CONDITIONAL HOLD.
