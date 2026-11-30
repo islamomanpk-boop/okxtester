@@ -138,6 +138,65 @@
     {
       "type": "official_OKX_ETH_USDT_perpetual_listing_tick_2019_12_19",
       "url": "https://www.okx.com/en-us/help/ethusdt-pereptual-swap-available-soon"
+    },
+    {
+      "type": "official_OKX_DOGE_USDT_listing_specification_2020_07_09",
+      "url": "https://www.okx.com/en-us/help/margin-trading-and-savings-for-doge-and-dogeusdt-perpetual-swap-now-available"
+    },
+    {
+      "type": "official_OKX_tick_adjustment_notice_2023_10_05_checked",
+      "url": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps-2023-10-05"
+    },
+    {
+      "type": "official_OKX_tick_adjustment_notice_2024_08_23_checked",
+      "url": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps-240823"
+    },
+    {
+      "type": "official_OKX_tick_adjustment_notice_2025_11_14_checked",
+      "url": "https://www.okx.com/help/okx-to-adjust-tick-size-of-spots-margins-and-futures-20251114"
+    },
+    {
+      "type": "OKX_API_instruments_websocket_update_documentation",
+      "url": "https://app.okx.com/docs-v5/trick_en/"
     }
-  ]
+  ],
+  "doge_tick_size_investigation": {
+    "original_official_specification": {
+      "instrument": "DOGE-USDT-SWAP",
+      "published": "2020-07-09",
+      "effective_utc": "2020-07-10T03:00:00Z",
+      "tick_size": "0.000001",
+      "face_value": "1000 DOGE",
+      "source": "https://www.okx.com/en-us/help/margin-trading-and-savings-for-doge-and-dogeusdt-perpetual-swap-now-available"
+    },
+    "current_live_specification_from_g0_08": {
+      "tick_size": "0.00001",
+      "face_value": "1000 DOGE",
+      "captured_utc": "2026-11-30T17:09:14Z"
+    },
+    "change_status": "at_least_one_intervening_tick_size_change_is_indicated_by_the_official_launch_value_and_current_live_value; exact announcement and effective timestamp not found",
+    "notices_checked": [
+      {
+        "published": "2023-10-05",
+        "source": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps-2023-10-05",
+        "result": "DOGE-USDT perpetual not listed"
+      },
+      {
+        "published": "2024-08-23",
+        "source": "https://www.okx.com/en-us/help/okx-to-adjust-tick-size-of-spots-margins-and-perpetual-swaps-240823",
+        "result": "DOGE-USDT perpetual not listed"
+      },
+      {
+        "published": "2025-11-14",
+        "source": "https://www.okx.com/help/okx-to-adjust-tick-size-of-spots-margins-and-futures-20251114",
+        "result": "DOGE-USDT perpetual not listed"
+      }
+    ],
+    "caution": "Absence from these sampled notices does not prove no adjustment announcement exists elsewhere. Do not invent a change date."
+  },
+  "historical_metadata_retrieval": {
+    "finding": "OKX public instruments endpoint supplies current instrument configuration; the instruments WebSocket channel publishes subsequent updates. These sources do not by themselves provide a complete pre-connection historical tick-size archive.",
+    "source": "https://app.okx.com/docs-v5/trick_en/",
+    "implication": "A future read-only WebSocket capture can preserve changes going forward; recovering past effective dates requires archived exchange notices or third-party historical instrument metadata."
+  }
 }
