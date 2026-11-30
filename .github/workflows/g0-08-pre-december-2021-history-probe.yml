@@ -1,0 +1,38 @@
+name: G0-08 Pre-December 2021 History Probe
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - src/g0_08_pre_december_2021_history_probe.py
+      - .github/workflows/g0-08-pre-december-2021-history-probe.yml
+permissions:
+  contents: read
+concurrency:
+  group: g0-08-pre-december-2021-history-probe
+  cancel-in-progress: false
+jobs:
+  early-history-probe:
+    name: Probe early historical dual-volume candle availability
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out price-action-v1
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile read-only early-history probe
+        run: python -m py_compile src/g0_08_pre_december_2021_history_probe.py
+      - name: Probe four early historical windows per asset
+        run: python src/g0_08_pre_december_2021_history_probe.py
+      - name: Upload early-history probe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g0-08-pre-december-2021-history-probe-v1
+          path: reports/g0_08_pre_december_2021_history_probe_v1.json
+          if-no-files-found: warn
+          retention-days: 30
