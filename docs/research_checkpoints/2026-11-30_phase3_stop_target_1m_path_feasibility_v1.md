@@ -72,3 +72,47 @@ The table below uses only valid geometry rows and keeps target families separate
 ## 6. Next bounded step
 
 Before any performance simulation, review the family × asset × side × cluster path distributions and define one conservative execution-state accounting contract: stop-first, target-first-but-fill-unverified, ambiguous, gap, expiry/no-touch and censored. Keep the same frozen candidate cohort and avoid tuning geometry. Only after that can a separate execution-aware trade simulation be considered.
+
+
+
+## 7. Family-level first-event view (OUTER_OF_BOTH stop)
+
+Target definitions remain family-specific: one-range-width measured move for breakout continuation; opposite frozen boundary or range midpoint for rejection families.
+
+| Family | Entry reference | Target | Valid rows | First stop event | First target touch | No touch / expiry |
+|---|---|---|---:|---:|---:|---:|
+| Breakout continuation | E0 | Measured move | 1,037 | 63.4% | 4.7% | 31.9% |
+| Breakout continuation | E3 3m | Measured move | 871 | 56.7% | 5.5% | 37.8% |
+| Breakout continuation | E3 5m | Measured move | 823 | 55.0% | 5.7% | 39.2% |
+| Failed-breakout reversal | E0 | Opposite boundary | 735 | 63.5% | 1.6% | 34.8% |
+| Failed-breakout reversal | E3 3m | Opposite boundary | 626 | 55.6% | 2.1% | 42.3% |
+| Failed-breakout reversal | E3 5m | Opposite boundary | 612 | 54.6% | 2.0% | 43.5% |
+| Resistance rejection | E0 | Opposite boundary | 563 | 50.4% | 1.4% | 48.1% |
+| Resistance rejection | E3 3m | Opposite boundary | 491 | 43.6% | 1.6% | 54.8% |
+| Resistance rejection | E3 5m | Opposite boundary | 482 | 43.8% | 2.1% | 54.1% |
+| Support rejection | E0 | Opposite boundary | 520 | 56.2% | 1.0% | 42.9% |
+| Support rejection | E3 3m | Opposite boundary | 439 | 47.4% | 1.8% | 50.8% |
+| Support rejection | E3 5m | Opposite boundary | 424 | 45.8% | 1.9% | 52.4% |
+
+For midpoint targets, first-target-touch rates were higher but still only a feasibility observation: failed-breakout reversal 13.1–16.1%; resistance rejection 19.4–24.6%; support rejection 13.8–18.0% across E0/E3 references. The midpoint was not favourable for breakout-continuation rows under this contract, so those were marked invalid rather than reinterpreted.
+
+## 8. Stop-model sensitivity
+
+Using each family's primary structural target (measured move for breakout continuation; opposite boundary for rejection families), the first-stop-event rates show why the stop definition must remain explicit:
+
+| Family | Entry | Family invalidation boundary | Signal extreme | Outer of both |
+|---|---|---:|---:|---:|
+| Breakout continuation | E0 | 82.7% | 63.4% | 63.4% |
+| Breakout continuation | E3 3m | 76.0% | 56.7% | 56.7% |
+| Breakout continuation | E3 5m | 73.4% | 55.0% | 55.0% |
+| Failed-breakout reversal | E0 | 85.3% | 63.5% | 63.5% |
+| Failed-breakout reversal | E3 3m | 78.6% | 55.6% | 55.6% |
+| Failed-breakout reversal | E3 5m | 77.0% | 54.6% | 54.6% |
+| Resistance rejection | E0 | 51.5% | 70.0% | 50.4% |
+| Resistance rejection | E3 3m | 44.6% | 62.9% | 43.6% |
+| Resistance rejection | E3 5m | 44.6% | 61.0% | 43.8% |
+| Support rejection | E0 | 56.9% | 69.6% | 56.2% |
+| Support rejection | E3 3m | 48.3% | 60.4% | 47.4% |
+| Support rejection | E3 5m | 46.7% | 59.0% | 45.8% |
+
+These differences are not evidence that one stop is superior: wider stops can reduce first-stop touches while increasing initial risk distance. The stop-risk geometry and target path must be considered together, with cluster dependence and fill uncertainty preserved.
