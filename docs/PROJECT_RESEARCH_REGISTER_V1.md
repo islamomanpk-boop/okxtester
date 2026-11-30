@@ -914,19 +914,25 @@ Official sources: https://my.okx.com/docs-v5/en/ (Market Data: GET / Candlestick
 **Disposition:** strong first-party public no-account-credentials candidate for historical `ctVal`, but not yet empirically validated. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
 
 
-### 12.59 G0-08 OKX dual-volume historical candle pilot implemented — 2026-11-30
+### 12.59 G0-08 OKX dual-volume historical candle pilot — implementation and empirical result — 2026-11-30
 
-The official OKX API guide explicitly defines derivative candle `vol` as number of contracts, `volCcy` as number of base-currency units, `volCcyQuote` as quote-currency volume, and `confirm=1` as a completed candle. The response schema is `[ts,o,h,l,c,vol,volCcy,volCcyQuote,confirm]`. The public history-candles endpoint supports 1m bars, recent-years history, up to 300 rows/request, and a documented 20 requests/2s IP-based rate limit. Thus, for active completed linear USDT SWAP candles, `volCcy / vol` is the implied base-coin contract face value when calculated from the original fields using exact decimal arithmetic.
+OKX's official API guide defines historical derivative candle `vol` as number of contracts, `volCcy` as base-currency volume, and `confirm=1` as a completed candle. The response schema is `[ts,o,h,l,c,vol,volCcy,volCcyQuote,confirm]`. For completed nonzero-volume linear USDT SWAP candles, `volCcy / vol` calculated with exact decimal arithmetic is an implied base-coin value per contract. The endpoint supports historical candles from recent years, 1m bars, and pagination; OKX defines `after` as returning records earlier than the requested timestamp.
 
-A small read-only GitHub Actions pilot has been added for all five target USDT perpetuals, sampling 20 one-minute candles around each of three UTC anchors (2025-10-20 08:50, 2026-05-20 12:00, 2026-11-19 14:00). The script uses both pagination cursors to bound each 20-minute interval, retains raw `vol` and `volCcy`, filters to completed candles and nonzero contract volume, and emits a JSON artifact. It does not alter canonical data or strategy/backtester inputs. The existing canonical CSV `vol` remains `volCcy` (base-currency volume), not contract count.
+A read-only GitHub Actions pilot samples 20 completed 1m candles in each of three 20-minute UTC windows (2025-10-20 08:50, 2026-05-20 12:00, 2026-11-19 14:00) for BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, DOGE-USDT-SWAP and AVAX-USDT-SWAP. The corrected script uses a single `after` cursor at the exclusive end of the target window and filters returned rows to the exact interval. A first incorrect cursor run failed (0/15 usable pairs); the cursor was corrected. A subsequent successful run revealed a redundant duplicate `after` key, which was removed before final validation.
 
-Implementation:
-- `src/g0_08_dual_volume_candle_pilot.py`
-- `.github/workflows/g0-08-dual-volume-candle-pilot.yml`
-- Script commit after pagination correction: `cb54bb5178f97ce7f03166f7a4db5dd866f8363b`
-- Workflow commit: `137d1fbbe639a1bed61bcfa4670e15179637cdbf`
-- Fetchback verified script blob: `1ca03f24edcb76fcb6f746d62249cd7b67360bc3`; workflow blob: `71f50d19595f2c398136f14b5535b962208f84ce`.
+**Final validation:** GitHub Actions run 46460700786 on commit `b03c8fb698d22e69606140e8628498f4bcf79c1b` completed successfully. All 15 asset/window pairs returned 20 completed nonzero-volume candles each (300/300 total). Each of the 20 candles in each window yielded one exact ratio:
+- BTC: 0.01 BTC/contract
+- ETH: 0.1 ETH/contract
+- SOL: 1 SOL/contract
+- DOGE: 1,000 DOGE/contract
+- AVAX: 1 AVAX/contract
 
-Official API source: https://www.okx.com/docs-v5/en/ (Market Data → GET / Candlesticks and GET / Candlesticks history).
+These values agree with the known current contract face values and empirically validate the dual-volume field interpretation in the sampled 2025–2026 windows. The artifact was downloaded and its JSON inspected; artifact ID 15399515065, SHA-256 `f18af2ddb594243a929b9a4ece51828a7492dc2cc6805ddec57c59078abc3d0a`. Corrected source fetchback verified at blob SHA `cf3dad5e5bf1217e2326d4ec65dca8da66bcf253`.
 
-**Execution status:** implementation and fetchback verified, but no GitHub Actions result or candle payload has yet been inspected. This is not an empirical pass. The pilot artifact must be reviewed before accepting any ratio. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD; no backtester assumptions change.
+**Limitations:** three sparse windows do not prove continuous historical plateaus or identify the exact effective dates of past contract-value changes. A ratio shift can at most bound a transition to a candle interval without additional evidence. This pilot does not resolve tick size, lot/minimum/maximum size, position tiers, account-specific historical fees, or G0-07 L2 semantics. The canonical CSV `vol` remains mapped to base-currency volume (`volCcy`), not contract count. No canonical data, strategy, or backtester assumptions were changed.
+
+Private evidence report: `okxtester_private/research/G0_08_DUAL_VOLUME_CANDLE_PILOT_RESULTS_2026-11-30.md`.
+
+**Next step:** extend bounded public candle sampling to earlier historical dates, especially around the disputed 2022 contract-size leads, earliest available listings and the 2024 Live-alignment notices. Use denser sampling only around candidate transitions; preserve raw fields and exact UTC timestamps; record unavailable dates as gaps.
+
+**Disposition:** the dual-volume method is empirically validated for sparse 2025–2026 samples across all five target assets, but full historical change dates and plateaus remain unverified. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD. No backtester assumptions change.
