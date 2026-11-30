@@ -491,3 +491,13 @@ GitHub Actions [run 46487993105](https://github.com/islamomanpk-boop/okxtester/a
 Stop references are signal extreme, family-aware invalidation boundary, and farther-of-both. Targets are midpoint, opposite range boundary for rejection families, and one-range-width measured move for breakout continuation. Under the farther-of-both stop, pooled geometric R P50 values are E0 3.01/6.89/7.85, E3 3m 2.39/5.66/6.10, and E3 5m 2.26/5.42/5.79 for midpoint/opposite-boundary/measured-move respectively. These are geometric distances only; target reachability, stop survival and actual fills are untested. E3 no-confirmation counts: 428 (3m), 514 (5m).
 
 Next: bounded 1m path feasibility with same-candle ambiguity, gaps, missing data, expiry and cluster dependence. No PnL or profitability claims; Gate 0 remains CONDITIONAL HOLD.
+
+
+
+### 2026-11-30 — Conservative 1m stop/target path feasibility completed
+
+GitHub Actions run 46489797496 succeeded; 12/12 synthetic tests passed. Frozen geometry and G0-05 candidate artifacts were checksum-verified. Reused all 2,856 eligible candidates; 46,698 geometry rows / 600 groups. Artifact 15412151006; SHA-256 8dc592fab14c1510fa178ee102d9441c4a1109d7f95b539f04c751735ee0939a.
+
+First-event 1m OHLC accounting over up to 240 minutes: 22,128 stop touches + 59 exact stop-open touches; 3,049 target touches; 12,077 no-touch window ends; 141 expired/no-touch; 9,244 invalid geometry rows. No same-bar ambiguities, strict gap-through events or missing-minute/data-end censors were observed in this cohort. Outer-of-both stop group results: first-stop event 46.8–63.4%; first-target touch 1.4–19.3%; no-touch/expiry 29.0–49.3%, conditional on valid geometry.
+
+This is path feasibility only: stop touches are not verified fills, target touches are not verified limit fills, and repeated candidate variants are dependent. No PnL/profitability or strategy selection. Gate 0 remains CONDITIONAL HOLD. Full checkpoint: docs/research_checkpoints/2026-11-30_phase3_stop_target_1m_path_feasibility_v1.md.
