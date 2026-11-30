@@ -1,0 +1,38 @@
+name: G0-08 AVAX 2020 Listing-Window Probe
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - src/g0_08_avax_2020_listing_window_probe.py
+      - .github/workflows/g0-08-avax-2020-listing-window-probe.yml
+permissions:
+  contents: read
+concurrency:
+  group: g0-08-avax-2020-listing-window-probe
+  cancel-in-progress: false
+jobs:
+  avax-early-history:
+    name: Probe AVAX-USDT-SWAP candles around Sep 2020
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out price-action-v1
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile read-only AVAX probe
+        run: python -m py_compile src/g0_08_avax_2020_listing_window_probe.py
+      - name: Probe historical AVAX public candle windows
+        run: python src/g0_08_avax_2020_listing_window_probe.py
+      - name: Upload AVAX probe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g0-08-avax-2020-listing-window-probe-v1
+          path: reports/g0_08_avax_2020_listing_window_probe_v1.json
+          if-no-files-found: warn
+          retention-days: 30
