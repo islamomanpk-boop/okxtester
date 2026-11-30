@@ -1285,3 +1285,9 @@ Conservative 1m OHLC first-event scan: maximum 240 minutes or candidate expiry. 
 For valid OUTER_OF_BOTH geometry rows, first-stop-event rates ranged 46.8–63.4% across E0/E3 references and target definitions. First-target-touch rates ranged 1.4–19.3%; no-touch/expiry ranged 29.0–49.3%. Full table and limitations are in docs/research_checkpoints/2026-11-30_phase3_stop_target_1m_path_feasibility_v1.md.
 
 These are dependent geometry variants, not independent trades. Stop touch is not a verified stop fill; target touch is not a verified limit fill. No PnL, realised R, win rate, expectancy, drawdown, profitability or strategy selection. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 not formally closed.
+
+
+
+### 12.78 Family-level path interpretation (derived from frozen 1m path artifact)
+
+The family-level and stop-model sensitivity tables were added to the 2026-11-30 path checkpoint. Under OUTER_OF_BOTH, primary target first-touch rates were low for measured-move breakout targets (4.7–5.7%) and opposite-boundary targets for failed-breakout/rejection families (1.0–2.1%) during the 4h window. Midpoint first-touch rates were higher for rejection families (13.8–24.6%) and failed-breakout reversals (13.1–16.1%). These are not fills or profitability. Family invalidation stops had materially higher first-stop event rates for breakout and failed-breakout families than the farther-of-both / signal-extreme stop. Wider stop distances trade lower touch frequency for higher risk distance; no stop model is selected. Keep the path and geometry outputs together for any later execution accounting.
