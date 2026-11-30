@@ -837,3 +837,14 @@ A targeted official-notice check found an additional AVAXUSDT Perpetual risk-tie
 Official source: https://www.okx.com/en-us/help/okx-to-adjust-position-tiers-of-several-futures-20250207. Detailed evidence is in the private AVAX position-tier addendum. This is contract-count risk-tier metadata, not contract face-value evidence; historical AVAX ctVal/ctMult remains unresolved. The notice does not establish account-specific margin tier or jurisdiction applicability.
 
 **Disposition:** the public AVAX tier history now includes a dated Feb 2025 increase and Feb 2026 reduction in maximum contract limits. G0-08 remains OPEN; Gate 0 remains CONDITIONAL HOLD.
+
+
+### 12.53 G0-08 SOL-USDT 2023 position-tier baseline — 2023-08-07
+
+OKX's 2023-08-02 official notice schedules a SOLUSDT Perpetual position-tier adjustment for 2023-08-07 06:00–07:00 UTC. Tier 1/2/3 maximum contract limits expand from 500 / 2,000 / 6,000 to 2,500 / 10,000 / 20,000 contracts. MMR, minimum IMR and maximum leverage remain 0.50%/1.33%/75x, 0.75%/2.00%/50x and 1.00%/2.50%/40x. Tier 4's incremental amount step changes from 6,000 to 20,000 contracts.
+
+This is contract-count risk-tier metadata, not face-value evidence. It predates the canonical sample (2025-10-20), and the notice does not establish account/jurisdiction applicability. The same notice includes SOLUSD separately; this record is only for SOLUSDT.
+
+Private detail: `okxtester_private/research/G0_08_SOL_POSITION_TIER_CHANGE_2023-08-07_EVIDENCE_2026-11-30.md`. Official source: https://www.okx.com/en-us/help/okx-to-adjust-position-tiers-of-perpetual-swaps-2023-08-02
+
+**Disposition:** one additional dated SOL risk-tier baseline is documented. G0-08 remains OPEN; historical parameter coverage for all five instruments and account-specific fee evidence remain incomplete.
