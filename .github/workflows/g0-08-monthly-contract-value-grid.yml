@@ -1,0 +1,38 @@
+name: G0-08 Monthly Historical Contract-Value Grid
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - src/g0_08_monthly_contract_value_grid.py
+      - .github/workflows/g0-08-monthly-contract-value-grid.yml
+permissions:
+  contents: read
+concurrency:
+  group: g0-08-monthly-contract-value-grid
+  cancel-in-progress: false
+jobs:
+  public-monthly-grid:
+    name: Sample monthly historical candles for five USDT perpetuals
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out price-action-v1
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile read-only monthly sampler
+        run: python -m py_compile src/g0_08_monthly_contract_value_grid.py
+      - name: Fetch monthly public candle windows
+        run: python src/g0_08_monthly_contract_value_grid.py
+      - name: Upload monthly grid report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g0-08-monthly-contract-value-grid-v1
+          path: reports/g0_08_monthly_contract_value_grid_v1.json
+          if-no-files-found: warn
+          retention-days: 30
