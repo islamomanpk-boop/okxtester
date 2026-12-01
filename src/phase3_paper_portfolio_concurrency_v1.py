@@ -34,7 +34,7 @@ def validate_portfolio_concurrency(policy, positions):
         if not isinstance(policy[field], str) or not policy[field].strip():
             raise PortfolioConcurrencyError(f"{field} must be non-empty")
     conflict = policy["portfolio_conflict_policy"]
-    if conflict not in {"ONE_POSITION_PER_ASSET", "NET_BY_ASSET",
+    if not isinstance(conflict, str) or conflict not in {"ONE_POSITION_PER_ASSET", "NET_BY_ASSET",
                          "INDEPENDENT_HEDGED_POSITIONS"}:
         raise PortfolioConcurrencyError("unknown portfolio conflict policy")
     integer_caps = ("max_concurrent_positions", "max_positions_per_asset",
@@ -79,7 +79,7 @@ def validate_portfolio_concurrency(policy, positions):
             errors.append(f"{prefix} asset must be non-empty")
         if not isinstance(cluster, str) or not cluster.strip():
             errors.append(f"{prefix} overlap cluster mapping is required")
-        if direction not in {"LONG", "SHORT"}:
+        if not isinstance(direction, str) or direction not in {"LONG", "SHORT"}:
             errors.append(f"{prefix} direction must be LONG or SHORT")
         if not isinstance(asset, str) or not asset.strip() or not isinstance(cluster, str) or not cluster.strip():
             continue
