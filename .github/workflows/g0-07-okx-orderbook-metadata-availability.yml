@@ -1,0 +1,37 @@
+name: G0-07 OKX Historical Orderbook Metadata Availability
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - "research/g0_07_okx_orderbook_metadata_availability_v1.py"
+      - "tests/test_g0_07_okx_orderbook_metadata_availability_v1.py"
+      - ".github/workflows/g0-07-okx-orderbook-metadata-availability.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: g0-07-okx-orderbook-metadata-availability
+  cancel-in-progress: false
+jobs:
+  metadata-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: price-action-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run metadata parser tests
+        run: python -m unittest discover -s tests -p "test_g0_07_okx_orderbook_metadata_availability_v1.py" -v
+      - name: Query official OKX historical orderbook metadata only
+        run: |
+          mkdir -p /tmp/g007
+          python research/g0_07_okx_orderbook_metadata_availability_v1.py --out /tmp/g007/g0_07_okx_orderbook_metadata_availability_v1.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g0-07-orderbook-metadata-availability-${{ github.run_id }}
+          path: /tmp/g007/
+          if-no-files-found: error
+          retention-days: 30
