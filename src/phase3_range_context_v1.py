@@ -303,7 +303,25 @@ class Phase3RangeContextBuilder:
         count = _integer(bar.get("component_15m_count"), "component_15m_count")
         if count != 16:
             raise ValueError("4H context requires exactly 16 complete 15m component bars")
-        return {"ts": ts, **values, "component_15m_count": count}
+        minute_count = _integer(bar.get("source_minute_event_count"), "source_minute_event_count")
+        bar_count = _integer(bar.get("source_15m_bar_count"), "source_15m_bar_count")
+        manifests = bar.get("source_15m_bar_manifest_ids")
+        source_manifest = bar.get("source_minute_event_manifest_sha256")
+        if minute_count != 240 or bar_count != 16:
+            raise ValueError("4H source provenance must represent 240 minutes and 16 15m bars")
+        if (not isinstance(manifests, list) or len(manifests) != 16
+                or any(not isinstance(item, str) or len(item) != 64 for item in manifests)):
+            raise ValueError("4H source provenance requires 16 SHA-256 15m manifests")
+        if (not isinstance(source_manifest, str) or len(source_manifest) != 64
+                or any(ch not in "0123456789abcdef" for ch in source_manifest)):
+            raise ValueError("4H source minute manifest SHA-256 is missing")
+        return {
+            "ts": ts, **values, "component_15m_count": count,
+            "source_minute_event_count": minute_count,
+            "source_15m_bar_count": bar_count,
+            "source_15m_bar_manifest_ids": list(manifests),
+            "source_minute_event_manifest_sha256": source_manifest,
+        }
 
     def _mark_pending_incomplete(self) -> None:
         if self.pending_context is None:
@@ -361,6 +379,8 @@ class Phase3RangeContextBuilder:
             "source_file_paths": list(self.source_file_paths),
             "context_feature_version": context_kind,
             "context_kind": context_kind,
+            "context_source_manifest_sha256": feature["context_source_manifest_sha256"],
+            "context_source_bar_timestamps_ms": list(feature["context_source_bar_timestamps_ms"]),
             "context_available_at_ts_ms": ts,
             "execution_mode": "NONE",
         }
@@ -403,12 +423,27 @@ class Phase3RangeContextBuilder:
             if (ratio := _pair_overlap(a["high"], a["low"], b["high"], b["low"])) is not None
         ]
         overlap = None if not overlaps else sum(overlaps) / len(overlaps)
+        context_source_rows = [
+            {
+                "four_hour_close_ts_ms": item["ts"],
+                "source_minute_event_manifest_sha256": item["source_minute_event_manifest_sha256"],
+            }
+            for item in list(self.bars)
+        ]
+        context_source_manifest = {
+            "schema_version": "PHASE3_4H_CONTEXT_SOURCE_MANIFEST_V1",
+            "asset": self.asset,
+            "bars": context_source_rows,
+        }
+        context_source_manifest_sha256 = sha256_hex(canonical_json_bytes(context_source_manifest))
         current_feature = {
             "upper": upper,
             "lower": lower,
             "channel_width_pct": width_pct,
             "efficiency": efficiency,
             "overlap": overlap,
+            "context_source_manifest_sha256": context_source_manifest_sha256,
+            "context_source_bar_timestamps_ms": [item["ts"] for item in list(self.bars)],
         }
 
         threshold = self.threshold_state.threshold_for(ts)
@@ -495,7 +530,10 @@ class Phase3RangeContextBuilder:
         if previous is not None:
             if not isinstance(previous, dict):
                 raise ValueError("previous_feature_snapshot must be an object")
-            required = ("upper", "lower", "channel_width_pct", "efficiency", "overlap")
+            required = (
+                "upper", "lower", "channel_width_pct", "efficiency", "overlap",
+                "context_source_manifest_sha256", "context_source_bar_timestamps_ms",
+            )
             if any(key not in previous for key in required):
                 raise ValueError("previous_feature_snapshot is incomplete")
             obj.previous_feature_snapshot = {
@@ -504,7 +542,15 @@ class Phase3RangeContextBuilder:
                 "channel_width_pct": _finite(previous["channel_width_pct"], "previous width"),
                 "efficiency": _finite(previous["efficiency"], "previous efficiency"),
                 "overlap": None if previous["overlap"] is None else _finite(previous["overlap"], "previous overlap"),
+                "context_source_manifest_sha256": previous["context_source_manifest_sha256"],
+                "context_source_bar_timestamps_ms": [
+                    _integer(item, "previous context source bar timestamp")
+                    for item in previous["context_source_bar_timestamps_ms"]
+                ],
             }
+            if (len(obj.previous_feature_snapshot["context_source_manifest_sha256"]) != 64
+                    or len(obj.previous_feature_snapshot["context_source_bar_timestamps_ms"]) != 13):
+                raise ValueError("previous feature context source manifest is incomplete")
         pending = payload.get("pending_context")
         if pending is not None:
             if not isinstance(pending, dict):
