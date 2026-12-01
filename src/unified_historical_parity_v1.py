@@ -290,7 +290,9 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
         "phase3_two_stage_4h": {
             "bar_count": cascade_digest.count,
             "stream_sha256": cascade_digest.sha.hexdigest(),
-            "mismatch_count_vs_direct_4h": cascade_mismatch,\n            "max_abs_volume_difference": cascade_max_abs_volume_diff,\n            "max_relative_volume_difference": cascade_max_rel_volume_diff,
+            "mismatch_count_vs_direct_4h": cascade_mismatch,
+            "max_abs_volume_difference": cascade_max_abs_volume_diff,
+            "max_relative_volume_difference": cascade_max_rel_volume_diff,
         },
         "pass": all(value == 0 for value in mismatch.values()) and cascade_mismatch == 0,
     }
