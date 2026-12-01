@@ -32,7 +32,7 @@ The existing Phase 3 execution research already contains useful frozen scenario 
 
 ## 4. Candidate mapping audit and guard
 
-The read-only comparison is recorded in `2026-12-01_stage_d_causal_candidate_mapping_gap_audit_v1.md`. It confirms no direct mapping from Stage C's 14 generic flags to the four G0-05 candidate families. A small synthetic-tested guard now validates the six frozen family/direction combinations, rejects direct Stage C flag mapping, rejects historical-bootstrap origin, and enforces completed-15m availability plus exact first eligible minute. It does not generate candidate rows or orders. CI run will be linked in the project plan after completion.
+The read-only comparison is recorded in `2026-12-01_stage_d_causal_candidate_mapping_gap_audit_v1.md`. It confirms no direct mapping from Stage C's 14 generic flags to the four G0-05 candidate families. A small synthetic-tested guard now validates the six frozen family/direction combinations, rejects direct Stage C flag mapping, rejects historical-bootstrap origin, and enforces completed-15m availability plus exact first eligible minute. It does not generate candidate rows or orders. The guard CI passed in [run 46623913682](https://github.com/islamomanpk-boop/okxtester/actions/runs/46623913682): compile checks and 54 focused tests passed. A separate prospective Phase 3 adapter design is recorded in `2026-12-01_phase3_prospective_candidate_adapter_design_v1.md`; implementation remains blocked on source-provenance decisions and synthetic fixtures.
 
 ## 5. Decisions that must be frozen before any order intent
 
@@ -61,11 +61,11 @@ The read-only comparison is recorded in `2026-12-01_stage_d_causal_candidate_map
 
 ## 7. Next bounded implementation sequence
 
-1. Complete the read-only mapping guard CI and inspect any failures; do not generate orders.
-2. Identify the minimum causal Phase 3 candidate adapter inputs and source hashes, reusing the already-frozen signal/availability rules where applicable.
-3. Produce a compact decision table for candidate deduplication, entry arms, fill basis, stop/target variants, risk limits and interruption handling.
-4. Add synthetic tests for the chosen protocol before any market replay.
-5. Only after protocol review, add a paper-intent adapter that writes `order_intent` and `order_state` events. Keep `paper_fill` disabled until fill semantics are separately validated.
+1. Resolve the prospective input-provenance questions in the adapter design, especially causal reconstruction of rejection boundary-test identities and exact threshold-artifact availability.
+2. Build synthetic source/lifecycle fixtures for all four families and the frozen timing/expiry rules; no market replay yet.
+3. Independently review deterministic identities, restart/idempotency and gap/reconnect fail-closed behavior.
+4. Separately freeze candidate deduplication, entry arms, fill basis, stop/target variants, risk limits and interruption handling.
+5. Only after protocol review, consider a paper-intent adapter that writes `order_intent` and `order_state` events. Keep `paper_fill` disabled until fill semantics are separately validated.
 
 **Stopping rule:** if a required execution fact is not supported by the available evidence, label it unresolved and keep it out of the baseline. Do not invent a fill, trigger source, strategy choice or risk budget to make the pipeline appear complete.
 
