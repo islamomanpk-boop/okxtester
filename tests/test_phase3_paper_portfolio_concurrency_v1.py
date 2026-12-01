@@ -41,7 +41,7 @@ class PortfolioConcurrencyTests(unittest.TestCase):
                       validate_portfolio_concurrency(policy(),ps)["errors"])
 
     def test_per_asset_cap(self):
-        r=validate_portfolio_concurrency(policy(),[pos("a"),pos("b",direction="SHORT")])
+        r=validate_portfolio_concurrency(policy(),[pos("a"),pos("b",cluster="SECONDARY",direction="SHORT")])
         self.assertIn("maximum positions per asset exceeded: BTC-USDT-SWAP",r["errors"])
 
     def test_one_position_per_asset_policy(self):
@@ -55,7 +55,7 @@ class PortfolioConcurrencyTests(unittest.TestCase):
         self.assertTrue(any("opposing directions" in e for e in r["errors"]))
 
     def test_hedged_positions_still_count_gross_and_risk(self):
-        r=validate_portfolio_concurrency(policy(),[pos("a"),pos("b",direction="SHORT")])
+        r=validate_portfolio_concurrency(policy(),[pos("a"),pos("b",cluster="SECONDARY",direction="SHORT")])
         self.assertTrue(r["valid"]); self.assertEqual(r["metrics"]["aggregate_gross_exposure_fraction"],"0.80")
 
     def test_overlap_cluster_count_and_exposure(self):
