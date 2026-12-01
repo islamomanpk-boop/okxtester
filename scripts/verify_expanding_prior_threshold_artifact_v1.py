@@ -40,17 +40,27 @@ def read_csv_bytes(data: bytes) -> list[dict[str, str]]:
 
 def verify(canonical_root: Path, artifact_dir: Path) -> dict:
     zip_candidates = list(artifact_dir.glob("*.zip"))
-    if len(zip_candidates) != 1:
-        raise ValueError(f"expected exactly one downloaded G0-04 artifact ZIP, got {len(zip_candidates)}")
-    zip_path = zip_candidates[0]
-    zip_bytes = zip_path.read_bytes()
-    if sha256_bytes(zip_bytes) != EXPECTED_ARTIFACT_ZIP_SHA256:
-        raise ValueError("G0-04 artifact ZIP SHA-256 mismatch")
-
-    with zipfile.ZipFile(zip_path) as archive:
-        threshold_bytes = archive.read("causal_thresholds_by_context.csv")
-        coverage = json.loads(archive.read("context_coverage_and_cross_pipeline_audit.json"))
-        metadata = json.loads(archive.read("run_metadata.json"))
+    if len(zip_candidates) > 1:
+        raise ValueError(f"expected at most one downloaded G0-04 artifact ZIP, got {len(zip_candidates)}")
+    if zip_candidates:
+        zip_path = zip_candidates[0]
+        zip_bytes = zip_path.read_bytes()
+        if sha256_bytes(zip_bytes) != EXPECTED_ARTIFACT_ZIP_SHA256:
+            raise ValueError("G0-04 artifact ZIP SHA-256 mismatch")
+        with zipfile.ZipFile(zip_path) as archive:
+            threshold_bytes = archive.read("causal_thresholds_by_context.csv")
+            coverage = json.loads(archive.read("context_coverage_and_cross_pipeline_audit.json"))
+            metadata = json.loads(archive.read("run_metadata.json"))
+    else:
+        # actions/download-artifact extracts the archive into the target directory
+        # and validates the GitHub artifact digest during download.
+        threshold_files = list(artifact_dir.rglob("causal_thresholds_by_context.csv"))
+        if len(threshold_files) != 1:
+            raise ValueError(f"expected one extracted threshold CSV, got {len(threshold_files)}")
+        output_dir = threshold_files[0].parent
+        threshold_bytes = threshold_files[0].read_bytes()
+        coverage = json.loads((output_dir / "context_coverage_and_cross_pipeline_audit.json").read_bytes())
+        metadata = json.loads((output_dir / "run_metadata.json").read_bytes())
 
     threshold_sha = sha256_bytes(threshold_bytes)
     if threshold_sha != EXPECTED_THRESHOLD_SHA256:
