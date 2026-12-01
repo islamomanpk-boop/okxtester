@@ -4,7 +4,7 @@
 **Project:** OKX Multi-Regime Price Action V1  
 **Canonical repository:** `islamomanpk-boop/okxtester`  
 **Canonical working branch:** `price-action-v1`  
-**Last control review:** 2026-11-30
+**Last control review:** 2026-12-01
 
 This document is the project-level navigation and control record. It does not replace detailed research protocols, phase roadmaps, source data, reports, or engineering specifications. Those remain in their specialist locations and must be linked here when discovered or created.
 
@@ -47,34 +47,25 @@ Keep this project separate from older adaptive-bot, EMA-pullback, and unrelated 
 
 ## 3. Current project status
 
-### Current active phase: Phase 3 — Sideways / Range
+### Current active phase: Phase 1 — Uptrend / Bullish
 
-**Core descriptive research:** substantially complete and archived.
+**Source foundation:** five-asset 1M preflight passed and is archived; 1M-to-15M/4H aggregation audit passed all ten comparisons.
 
-**Execution and trading-system research:** still active and incomplete.
+**Protocol status:** causal 4H price-structure protocol V1 is frozen at `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`. No Phase 1 regime labels or forward outcomes have yet been generated under this protocol.
 
-The completed descriptive archive includes:
-- Historical sideways detector and regime snapshots.
-- Boundary reconstruction and boundary-interaction/penetration taxonomy.
-- Rejection episode/retest anatomy for the archived selected cohort.
-- Early-path sequence and follow-through study.
-- Calendar moving-block bootstrap contrasts.
-- Per-asset and leave-one-asset-out robustness work.
-- Breakout prior-test classification.
-- Breakout forward-path outcomes.
-- Five-asset source-quality and timestamp-alignment preflight.
-- V6 matched-control investigation and its formal rejection because balance and joint common support were inadequate. Preserve this negative result; do not reopen the rejected cohort to force an outcome comparison.
+### Phase 3 — Sideways / Range
 
-The descriptive studies are observational research. They do not prove causality, executable fills, profitability, or live readiness.
+**Restricted descriptive/OHLC research scope:** CLOSED on 2026-12-01 under the formal research-only closeout decision.
 
-### Phase 3 trade families
+**Full execution-validated trading-system programme:** DEFERRED, not completed. Gate 0 remains CONDITIONAL HOLD — NOT PASSED; Gate 1 is COMPLETE; Gates 2–5 remain incomplete/partial; Gates 6–7 have not run. No strategy was selected. Resistance rejection remains a follow-up research candidate only, and its first bounded strategy test did not promote any variant.
 
-All three families are in scope and must be researched separately before any combined portfolio:
-1. **Support/resistance rejection:** long from confirmed support rejection; short from confirmed resistance rejection.
-2. **Breakout continuation:** long after confirmed resistance break; short after confirmed support break, including separate continuation and retest hypotheses.
-3. **Failed-breakout reversal:** short after failed upside break; long after failed downside break, with causal re-entry/reclaim confirmation.
+The Phase 3 closeout preserves the five-asset evidence and all prior artifacts. It does not establish verified fills, execution-grade replay, realized PnL, profitability or live readiness. The full Phase 3 execution programme may be reopened only through a separately scoped decision. Do not repeat broad fee/funding/L2/provenance audits or entry/stop/target variant searches absent a material defect or genuinely new evidence.
 
-Do not turn descriptive event labels directly into orders without a separate causal signal-availability and execution specification.
+### Agreed research sequence
+
+Proceed with Phase 1 → Phase 2 → Phase 4 → Phase 5 for the remaining descriptive regime research. Phase 3's full trading-system validation remains a separately deferred workstream; the restricted Phase 3 research-only scope is not being silently reopened or treated as a technical gate pass.
+
+Keep all five assets (BTC, ETH, SOL, DOGE, AVAX), preserve negative findings, and keep price-action structure separate from indicator filters. A descriptive phase closeout is not a strategy or profitability claim.
 
 ## 4. Phase 3 controlling documents
 
@@ -670,3 +661,12 @@ The full Phase 3 trading-system scope is deferred, not erased. Phase 1 is next i
 - Costs: 0.05% taker fee per side and 2 bps slippage per side. Funding intentionally excluded; reported returns are before funding. Independent per-asset ledgers, not a shared-capital portfolio. Entries are OHLC reference fills, not verified exchange fills. Drawdown is closed-trade equity only. This is not OOS validation.
 
 **Disposition:** do not promote or further optimize this resistance-rejection specification. Record it as a negative/weak first strategy test. This narrow test supersedes the earlier research-only exclusion of PnL testing only for this protocol; it does not pass Gate 0, Gates 2–7, establish profitability, authorize live trading, or start Phase 1. Gate 0 remains CONDITIONAL HOLD. The next Phase 3 candidate family must have its own fixed entry/exit protocol before outcome inspection.
+
+
+## 17. Phase 1 handoff — 2026-12-01
+
+The formal Phase 3 restricted research-only closeout authorizes the roadmap handoff to Phase 1 while explicitly deferring the full Phase 3 execution-validated trading-system programme. The Phase 1 source preflight is already passed; no candle audit repetition is needed.
+
+The frozen Phase 1 protocol is `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`. It uses causal confirmed 4H higher-high/higher-low structure as the primary bullish label, with independently measured 1D context. It predeclares episode timing, forward horizons, +1/+2/+5/+7/+10% and adverse first-passage descriptions, tests and stopping rules. It authorizes descriptive research only; no entries, strategy optimization, PnL, or profitability claims.
+
+**Next implementation task:** build and test the causal Phase 1 swing-pivot/regime-label ledger against the frozen five-asset inputs, then run the predeclared descriptive summaries only after synthetic and no-look-ahead tests pass.
