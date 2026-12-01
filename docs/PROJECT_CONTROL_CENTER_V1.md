@@ -745,3 +745,8 @@ Synthesis: `docs/research_checkpoints/2026-12-01_five_phase_cross_phase_descript
 Core conclusion: the five descriptive regimes produce asset-specific and overlapping forward paths; no universal daily filter or strategy is established. The five-phase descriptive sequence is complete. Phase 3's full execution-validated programme remains deferred; Gate 0 remains CONDITIONAL HOLD / NOT PASSED and Gates 2–7 retain their incomplete statuses.
 
 **No active phase remains.** Further strategy/execution work requires a separately scoped decision. Do not infer that descriptive completion authorizes trading, profitability claims or live deployment.
+
+
+## 28. Five-phase descriptive synthesis — 2026-12-01
+
+Cross-phase synthesis completed: `docs/research_checkpoints/2026-12-01_five_phase_descriptive_synthesis_v1.md`. It compares the frozen Phase 1–5 definitions, populations, independent checks, dependence limitations and trading-system boundaries. Event counts are not pooled because each phase uses a different unit. No strategy is selected. The next decision is whether to separately scope any reopening of the deferred Phase 3 execution-validated programme; no automatic reopening is authorized.
