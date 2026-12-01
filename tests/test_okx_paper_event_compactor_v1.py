@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from okx_paper_event_compactor_v1 import MarketEventCompactor
+from okx_paper_event_compactor_v1 import CompactionLimitReached, MarketEventCompactor
 from okx_paper_market_capture_v1 import DailyLedgerRouter, _record_market_message
 from paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger
 import tempfile
@@ -195,6 +195,46 @@ class MarketEventCompactorTests(unittest.TestCase):
             trade_record["payload"]["evidence_representation"],
             "deterministic_one_second_trade_aggregate",
         )
+
+    def test_latest_ticker_wins_even_when_messages_arrive_out_of_order(self):
+        c = MarketEventCompactor()
+        for ts, bid in [("1796112000900", "90"), ("1796112000100", "10")]:
+            msg, raw = message("tickers", [{
+                "instId": "BTC-USDT-SWAP", "ts": ts, "bidPx": bid,
+            }])
+            c.ingest(msg, raw, "2026-12-01T08:00:01Z")
+        rows = c.flush()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["payload"]["data"]["bidPx"], "90")
+
+    def test_pending_bucket_limit_fails_closed(self):
+        c = MarketEventCompactor(max_pending_buckets=1)
+        ticker, raw = message("tickers", [{
+            "instId": "BTC-USDT-SWAP", "ts": "1796112000100",
+            "bidPx": "10",
+        }])
+        c.ingest(ticker, raw, "2026-12-01T08:00:01Z")
+        trade, raw2 = message("trades", [{
+            "instId": "BTC-USDT-SWAP", "tradeId": "cap",
+            "ts": "1796112000100", "px": "10", "sz": "1",
+            "side": "buy",
+        }])
+        with self.assertRaises(CompactionLimitReached):
+            c.ingest(trade, raw2, "2026-12-01T08:00:02Z")
+
+    def test_trade_id_tracking_limit_fails_closed(self):
+        c = MarketEventCompactor(max_tracked_trade_ids=1)
+        for trade_id in ("one", "two"):
+            msg, raw = message("trades", [{
+                "instId": "ETH-USDT-SWAP", "tradeId": trade_id,
+                "ts": "1796112000100", "px": "10", "sz": "1",
+                "side": "buy",
+            }])
+            if trade_id == "one":
+                c.ingest(msg, raw, "2026-12-01T08:00:01Z")
+            else:
+                with self.assertRaises(CompactionLimitReached):
+                    c.ingest(msg, raw, "2026-12-01T08:00:02Z")
 
 
 if __name__ == "__main__":
