@@ -185,7 +185,7 @@ This is **partial G1 progress only**. It does not yet establish historical sourc
 | Gap | Status |
 |---|---|
 | G1 — shared canonical stream and aggregation | Initial isolated implementation and synthetic Phase 3 15M/4H parity tests PASS; historical replay, 1D warm-start, cross-asset and integration parity remain OPEN |
-| G2 — historical warm-start/source continuity | OPEN / BLOCKED until actual canonical CSV bytes and post-archive bridge source are located and verified |
+| G2 — historical warm-start/source continuity | PARTIAL: frozen CSVs and 2026-11-25→2026-12-01 public bridge verified; 571 consecutive 4H bars after known SOL gap are available in principle; normalized historical adapter, 4H/1D replay parity and detector-state warm-start snapshots remain OPEN |
 | G3 — incremental Phase 1/2/4/5 state machines | OPEN |
 | G4 — unified event envelope and reporting | OPEN |
 | G5 — checkpoint/restart and resource controls for the combined service | PARTIAL; aggregation checkpoint tests pass, whole-service recovery/resource limits remain OPEN |
@@ -199,3 +199,8 @@ This is **partial G1 progress only**. It does not yet establish historical sourc
 Private read-only VPS audit [46702119660](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46702119660) verified all five frozen canonical SHA-256 hashes and found zero OHLC or canonical `vol`→VPS `volCcy` mismatches across the historical overlap. The VPS confirmed CSVs end between 2026-11-25 09:41 UTC (BTC, the earliest asset tail) and 11:40 UTC (AVAX). The known SOL 2026-08-28 08:30 UTC row remains absent from the confirmed-only CSV and is confirmed `confirm=0` in SQLite; SOL has one internal confirmed-sequence gap.
 
 Therefore G2 remains OPEN: the existing CSV set does not bridge to 2026-12-01, and the SQLite latest-confirmed coverage check is still pending. No final warm-start state should be built from the stale CSV snapshot alone.
+### Public history bridge verified
+
+Private read-only/public-history workflow [46703384565](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46703384565) produced a private artifact with 45,233 confirmed 1M bridge candles across BTC/ETH/SOL/DOGE/AVAX, continuous from each VPS CSV endpoint through a common 2026-12-01 17:26 UTC. API/VPS overlap had zero OHLC and `volCcy` mismatches; one unconfirmed current candle per asset was excluded. No VPS file was changed.
+
+The known SOL gap at 2026-08-28 08:30 UTC invalidates the 08:00 4H bar. Starting at the next 4H boundary (12:00 UTC), 571 complete 4H bars are available through the last complete bar on 2026-12-01, exceeding the 565-bar Phase 4/5 warm-up minimum by six bars. This is raw-history sufficiency only; historical aggregation parity and detector state warm-start are not yet accepted.
