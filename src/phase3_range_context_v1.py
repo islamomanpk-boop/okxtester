@@ -556,9 +556,28 @@ class Phase3RangeContextBuilder:
                     for item in previous["context_source_bar_timestamps_ms"]
                 ],
             }
+            source_times = obj.previous_feature_snapshot["context_source_bar_timestamps_ms"]
             if (len(obj.previous_feature_snapshot["context_source_manifest_sha256"]) != 64
-                    or len(obj.previous_feature_snapshot["context_source_bar_timestamps_ms"]) != 13):
+                    or any(ch not in "0123456789abcdef" for ch in obj.previous_feature_snapshot["context_source_manifest_sha256"])
+                    or len(source_times) != 13):
                 raise ValueError("previous feature context source manifest is incomplete")
+            expected_times = [item["ts"] for item in obj.bars]
+            if source_times != expected_times or obj.last_bar_ts_ms != source_times[-1]:
+                raise ValueError("previous feature source timestamps do not match the 13-bar checkpoint buffer")
+            source_rows = [
+                {
+                    "four_hour_close_ts_ms": item["ts"],
+                    "source_minute_event_manifest_sha256": item["source_minute_event_manifest_sha256"],
+                }
+                for item in list(obj.bars)
+            ]
+            expected_context_manifest = sha256_hex(canonical_json_bytes({
+                "schema_version": "PHASE3_4H_CONTEXT_SOURCE_MANIFEST_V1",
+                "asset": obj.asset,
+                "bars": source_rows,
+            }))
+            if expected_context_manifest != obj.previous_feature_snapshot["context_source_manifest_sha256"]:
+                raise ValueError("previous feature context source manifest hash mismatch")
         pending = payload.get("pending_context")
         if pending is not None:
             if not isinstance(pending, dict):
@@ -577,4 +596,8 @@ class Phase3RangeContextBuilder:
         obj.context_count = _integer(payload.get("context_count"), "context_count")
         if obj.gap_count < 0 or obj.context_count < 0:
             raise ValueError("invalid range-context checkpoint counters")
+        if len(obj.bars) == 13 and obj.previous_feature_snapshot is None:
+            raise ValueError("matured 13-bar checkpoint is missing its feature snapshot")
+        if len(obj.bars) < 13 and obj.previous_feature_snapshot is not None:
+            raise ValueError("immature checkpoint cannot contain a matured feature snapshot")
         return obj
