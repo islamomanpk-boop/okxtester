@@ -15,7 +15,7 @@ MINUTE_MS = 60_000
 FIFTEEN_MIN_MS = 15 * MINUTE_MS
 FOUR_HOUR_MS = 4 * 60 * 60_000
 FAILURE_HORIZON_MS = 12 * 60 * MINUTE_MS
-SCHEMA_VERSION = "PHASE3_BREAKOUT_FAILURE_OBSERVER_V1"
+SCHEMA_VERSION = "PHASE3_BREAKOUT_FAILURE_OBSERVER_V2"
 
 
 def _integer(value: Any, field: str) -> int:
@@ -91,12 +91,19 @@ class BreakoutContinuationObserver:
         self.events: list[dict] = []
 
     @staticmethod
-    def _context(context: dict, bar_open_ms: int) -> dict:
+    def _context(context: dict, signal_available_at_ts_ms: int) -> dict:
         if not isinstance(context, dict):
             raise ValueError("context must be an object")
         snapshot = _integer(context.get("snapshot_ms"), "context.snapshot_ms")
-        if snapshot <= 0 or snapshot % FOUR_HOUR_MS or snapshot > bar_open_ms:
-            raise ValueError("context snapshot is future-dated or invalid")
+        next_snapshot = _integer(
+            context.get("snapshot_next_available_ts_ms"),
+            "context.snapshot_next_available_ts_ms",
+        )
+        signal_available = _integer(signal_available_at_ts_ms, "signal_available_at_ts_ms")
+        if (snapshot <= 0 or snapshot % FOUR_HOUR_MS
+                or next_snapshot != snapshot + FOUR_HOUR_MS
+                or not snapshot <= signal_available < next_snapshot):
+            raise ValueError("context snapshot is invalid or outside its half-open validity interval")
         upper = _finite(context.get("upper"), "context.upper")
         lower = _finite(context.get("lower"), "context.lower")
         width = _finite(context.get("channel_width_pct"), "context.channel_width_pct")
@@ -144,7 +151,8 @@ class BreakoutContinuationObserver:
         if not 0 <= efficiency <= 1 or not 0 <= overlap <= 1:
             raise ValueError("efficiency and overlap must be within [0, 1]")
         return {
-            "snapshot_ms": snapshot, "upper": upper, "lower": lower,
+            "snapshot_ms": snapshot, "snapshot_next_available_ts_ms": next_snapshot,
+            "upper": upper, "lower": lower,
             "channel_width_pct": width, "efficiency": efficiency,
             "overlap": overlap, "threshold_p25": p25, "threshold_p40": p40,
             "threshold_policy_id": policy, "threshold_population_id": population,
@@ -170,7 +178,7 @@ class BreakoutContinuationObserver:
 
     def observe(self, bar: dict, context: dict) -> list[dict]:
         current = self._bar(bar)
-        ctx = self._context(context, current["ts"])
+        ctx = self._context(context, current["available_at_ts_ms"])
         ts = current["ts"]
         if self.last_bar_open_ms is not None and ts <= self.last_bar_open_ms:
             raise ValueError("duplicate or out-of-order 15m bar")
@@ -198,15 +206,16 @@ class BreakoutContinuationObserver:
                         cohort = "STRICT_P25" if ctx["channel_width_pct"] <= ctx["threshold_p25"] else "BROAD_ONLY"
                         identity = {
                             "asset": self.asset, "direction": direction,
-                            "signal_time_ms": ts, "context_snapshot_ms": ctx["snapshot_ms"],
+                            "signal_time_ms": current["available_at_ts_ms"],
+                            "context_snapshot_ms": ctx["snapshot_ms"],
                         }
                         event = {
                             "event_id": _canonical_id(identity),
                             **identity,
                             "event_type": "RAW_BREAKOUT_CROSSING",
                             "signal_candle_open_ts_ms": ts,
-                            "signal_candle_close_ts_ms": ts + FIFTEEN_MIN_MS,
-                            "signal_available_at_ts_ms": ts + FIFTEEN_MIN_MS,
+                            "signal_candle_close_ts_ms": current["available_at_ts_ms"],
+                            "signal_available_at_ts_ms": current["available_at_ts_ms"],
                             "signal_candle_open": current["open"],
                             "signal_candle_high": current["high"],
                             "signal_candle_low": current["low"],
@@ -294,7 +303,10 @@ class FailedBreakoutObserver:
         direction = source.get("direction")
         if direction not in ("UPPER", "LOWER"):
             raise ValueError("source breakout direction must be UPPER or LOWER")
+        signal_time = _integer(source.get("signal_time_ms"), "source.signal_time_ms")
         available = _integer(source.get("signal_available_at_ts_ms"), "source.signal_available_at_ts_ms")
+        if signal_time <= 0 or signal_time % FIFTEEN_MIN_MS or available != signal_time:
+            raise ValueError("source breakout signal time and availability must be the same completed 15m close")
         upper = _finite(source.get("frozen_upper_boundary"), "source.frozen_upper_boundary")
         lower = _finite(source.get("frozen_lower_boundary"), "source.frozen_lower_boundary")
         if available <= 0 or lower <= 0 or upper <= lower:
@@ -303,8 +315,9 @@ class FailedBreakoutObserver:
             raise ValueError("source breakout was added after its first eligible observation bar")
         self.sources[source_id] = {
             "event_id": source_id, "asset": self.asset, "direction": direction,
+            "signal_time_ms": signal_time,
             "signal_available_at_ts_ms": available,
-            "horizon_end_ts_ms": available + FAILURE_HORIZON_MS,
+            "horizon_end_ts_ms": signal_time + FAILURE_HORIZON_MS,
             "upper": upper, "lower": lower,
             "repeated_signal_group_id": source.get("repeated_signal_group_id"),
             "status": "PENDING",
@@ -396,6 +409,7 @@ class FailedBreakoutObserver:
             "source_breakout_event_id": source["event_id"],
             "asset": source["asset"],
             "source_direction": source["direction"],
+            "signal_time_ms": source["signal_time_ms"],
             "signal_available_at_ts_ms": source["signal_available_at_ts_ms"],
             "horizon_end_ts_ms": source["horizon_end_ts_ms"],
             "repeated_signal_group_id": source["repeated_signal_group_id"],
