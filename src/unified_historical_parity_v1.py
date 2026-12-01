@@ -16,6 +16,8 @@ from pathlib import Path
 
 from src.paper_evidence_ledger_v1 import canonical_bytes
 from src.unified_candle_aggregator_v1 import UnifiedCandleAggregator, TIMEFRAMES
+from src.phase3_candle_aggregator_v1 import Phase3CandleAggregator
+from src.phase3_breakout_failure_observer_v1 import complete_15m_bar, FOUR_HOUR_MS
 from src.unified_historical_replay_v1 import (
     ASSETS, _safe_extract_bridge, _validate_bridge_manifest, _sha256_bytes,
 )
@@ -78,6 +80,34 @@ def _digest_normalized(bar: dict) -> dict:
     return compact
 
 
+def _phase3_projection(bar: dict) -> dict:
+    return {
+        key: bar[key] for key in (
+            "bar_open_ts_ms", "available_ts_ms", "open", "high", "low",
+            "close", "vol", "component_minute_count",
+        )
+    }
+
+
+def _phase3_equal(left: dict, right: dict) -> bool:
+    for key in left:
+        if key == "vol":
+            if not math.isclose(
+                float(left[key]), float(right[key]),
+                rel_tol=1e-12, abs_tol=1e-15,
+            ):
+                return False
+        elif left[key] != right[key]:
+            return False
+    return True
+
+
+def _phase3_digest_row(bar: dict) -> dict:
+    projected = _phase3_projection(bar)
+    projected["vol"] = float(format(float(projected["vol"]), ".12g"))
+    return projected
+
+
 class _Bucket:
     """Independent fixed-width accumulator; never repairs missing constituents."""
 
@@ -89,6 +119,7 @@ class _Bucket:
         self.open_ts = None
         self.rows: list[dict] = []
         self.discarded = 0
+        self.last_completed_rows: list[dict] | None = None
 
     def push(self, ts: int, row: dict) -> dict | None:
         bucket_open = (ts // self.width_ms) * self.width_ms
@@ -113,6 +144,7 @@ class _Bucket:
             raise ValueError(f"{self.timeframe} oracle constituent overflow")
         if [self.open_ts + i * self.step_ms for i in range(self.expected)][-1] != ts:
             raise ValueError(f"{self.timeframe} oracle timestamp sequence mismatch")
+        self.last_completed_rows = list(self.rows)
         if self.step_ms == MINUTE_MS:
             result = _summary(self.open_ts, self.rows, self.timeframe)
         else:
@@ -171,6 +203,13 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
     cascade_mismatch = 0
     cascade_max_abs_volume_diff = {name: 0.0 for name in _VOLUME_FIELDS}
     cascade_max_rel_volume_diff = {name: 0.0 for name in _VOLUME_FIELDS}
+    phase3_engine = Phase3CandleAggregator(asset)
+    phase3_15m_mismatches = 0
+    phase3_4h_mismatches = 0
+    phase3_4h_digest = hashlib.sha256()
+    direct_4h_phase3_digest = hashlib.sha256()
+    phase3_4h_max_abs_vol_diff = 0.0
+    phase3_4h_max_rel_vol_diff = 0.0
     source_rows = {"vps": 0, "rest": 0}
     source_first = {"vps": None, "rest": None}
     source_last = {"vps": None, "rest": None}
@@ -199,27 +238,82 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
         # Independently reproduce Phase 3's two-stage 1M->15M->4H path.
         completed_15m = oracle_bars["15m"]
         if completed_15m is not None:
-            phase3_4h = phase3_cascade_4h.push(
-                completed_15m["bar_open_ts_ms"], completed_15m
+            component_rows = oracle["15m"].last_completed_rows
+            phase3_minute_rows = [
+                {key: row[key] for key in ("ts", "open", "high", "low", "close", "vol")}
+                for row in component_rows
+            ]
+            phase3_15m = complete_15m_bar(
+                phase3_minute_rows, completed_15m["bar_open_ts_ms"]
             )
+            phase3_15m_summary = {
+                "bar_open_ts_ms": phase3_15m["ts"],
+                "available_ts_ms": phase3_15m["available_at_ts_ms"],
+                "open": phase3_15m["open"], "high": phase3_15m["high"],
+                "low": phase3_15m["low"], "close": phase3_15m["close"],
+                "vol": phase3_15m["vol"],
+                "component_minute_count": phase3_15m["component_minute_count"],
+            }
+            direct_15m_phase3 = {
+                "bar_open_ts_ms": completed_15m["bar_open_ts_ms"],
+                "available_ts_ms": completed_15m["available_ts_ms"],
+                "open": completed_15m["open"], "high": completed_15m["high"],
+                "low": completed_15m["low"], "close": completed_15m["close"],
+                "vol": completed_15m["vol"],
+                "component_minute_count": completed_15m["component_minute_count"],
+            }
+            if not _phase3_equal(phase3_15m_summary, direct_15m_phase3):
+                phase3_15m_mismatches += 1
+
+            phase3_15m["source_minute_event_manifest_sha256"] = hashlib.sha256(
+                canonical_bytes({
+                    "schema": "PHASE3_PARITY_AUDIT_ONLY_15M_V1",
+                    "asset": asset,
+                    "bar_open_ts_ms": phase3_15m["ts"],
+                    "minute_rows": phase3_minute_rows,
+                })
+            ).hexdigest()
+            phase3_4h = phase3_engine._append_15m_to_4h(phase3_15m)
             if phase3_4h is not None:
-                cascade_digest.add(phase3_4h)
+                phase3_4h_summary = {
+                    "bar_open_ts_ms": phase3_4h["ts"] - FOUR_HOUR_MS,
+                    "available_ts_ms": phase3_4h["ts"],
+                    "open": phase3_4h["open"], "high": phase3_4h["high"],
+                    "low": phase3_4h["low"], "close": phase3_4h["close"],
+                    "vol": phase3_4h["vol"],
+                    "component_minute_count": phase3_4h["source_minute_event_count"],
+                }
                 direct_4h = oracle_bars["4h"]
-                if direct_4h is None or not _cascade_equal(
-                    _bar_summary(phase3_4h), direct_4h
+                if direct_4h is None or not _phase3_equal(
+                    phase3_4h_summary,
+                    {
+                        "bar_open_ts_ms": direct_4h["bar_open_ts_ms"],
+                        "available_ts_ms": direct_4h["available_ts_ms"],
+                        "open": direct_4h["open"], "high": direct_4h["high"],
+                        "low": direct_4h["low"], "close": direct_4h["close"],
+                        "vol": direct_4h["vol"],
+                        "component_minute_count": direct_4h["component_minute_count"],
+                    },
                 ):
-                    cascade_mismatch += 1
-                elif direct_4h is not None:
-                    cascade_summary = _bar_summary(phase3_4h)
-                    for field in _VOLUME_FIELDS:
-                        delta = abs(float(cascade_summary[field]) - float(direct_4h[field]))
-                        scale = max(abs(float(cascade_summary[field])), abs(float(direct_4h[field])), 1e-300)
-                        cascade_max_abs_volume_diff[field] = max(
-                            cascade_max_abs_volume_diff[field], delta
-                        )
-                        cascade_max_rel_volume_diff[field] = max(
-                            cascade_max_rel_volume_diff[field], delta / scale
-                        )
+                    phase3_4h_mismatches += 1
+                else:
+                    phase3_4h_digest.update(
+                        canonical_bytes(_phase3_digest_row(phase3_4h_summary)) + b"\\n"
+                    )
+                    direct_4h_phase3_digest.update(
+                        canonical_bytes(_phase3_digest_row({
+                            "bar_open_ts_ms": direct_4h["bar_open_ts_ms"],
+                            "available_ts_ms": direct_4h["available_ts_ms"],
+                            "open": direct_4h["open"], "high": direct_4h["high"],
+                            "low": direct_4h["low"], "close": direct_4h["close"],
+                            "vol": direct_4h["vol"],
+                            "component_minute_count": direct_4h["component_minute_count"],
+                        })) + b"\\n"
+                    )
+                    delta = abs(float(phase3_4h_summary["vol"]) - float(direct_4h["vol"]))
+                    scale = max(abs(float(phase3_4h_summary["vol"])), abs(float(direct_4h["vol"])), 1e-300)
+                    phase3_4h_max_abs_vol_diff = max(phase3_4h_max_abs_vol_diff, delta)
+                    phase3_4h_max_rel_vol_diff = max(phase3_4h_max_rel_vol_diff, delta / scale)
         return
 
     for source_name, path, pin, source_type in (
@@ -269,6 +363,8 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
         or cascade_digest.sha.hexdigest() != direct_4h_digest.sha.hexdigest()
     ):
         cascade_mismatch += 1
+    if phase3_4h_digest.hexdigest() != direct_4h_phase3_digest.hexdigest():
+        phase3_4h_mismatches += 1
     return {
         "asset": asset,
         "source_rows_verified": source_rows,
@@ -287,14 +383,27 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
             }
             for name in TIMEFRAMES
         },
-        "phase3_two_stage_4h": {
+        "independent_two_stage_4h": {
             "bar_count": cascade_digest.count,
             "stream_sha256": cascade_digest.sha.hexdigest(),
             "mismatch_count_vs_direct_4h": cascade_mismatch,
             "max_abs_volume_difference": cascade_max_abs_volume_diff,
             "max_relative_volume_difference": cascade_max_rel_volume_diff,
         },
-        "pass": all(value == 0 for value in mismatch.values()) and cascade_mismatch == 0,
+        "phase3_engine_reference": {
+            "completed_15m_mismatch_count": phase3_15m_mismatches,
+            "completed_4h_mismatch_count": phase3_4h_mismatches,
+            "completed_4h_stream_sha256": phase3_4h_digest.hexdigest(),
+            "direct_4h_common_fields_sha256": direct_4h_phase3_digest.hexdigest(),
+            "max_abs_4h_vol_difference": phase3_4h_max_abs_vol_diff,
+            "max_relative_4h_vol_difference": phase3_4h_max_rel_vol_diff,
+        },
+        "pass": (
+            all(value == 0 for value in mismatch.values())
+            and cascade_mismatch == 0
+            and phase3_15m_mismatches == 0
+            and phase3_4h_mismatches == 0
+        ),
     }
 
 
