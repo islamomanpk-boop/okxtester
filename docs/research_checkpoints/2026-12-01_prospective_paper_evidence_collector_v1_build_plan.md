@@ -1,6 +1,6 @@
 # Prospective Paper Evidence Collector — V1 Build Plan
 
-**Status:** STAGES A–B BOUNDED ENGINEERING VALIDATION PASSED; STAGE C ADAPTER IMPLEMENTED, OFFLINE TESTS PASSED, FULL SNAPSHOT BOOTSTRAP PENDING  
+**Status:** STAGES A–B BOUNDED ENGINEERING VALIDATION PASSED; STAGE C ADAPTER IMPLEMENTED, OFFLINE TESTS PASSED, FULL SNAPSHOT BOOTSTRAP AND INDEPENDENT AUDIT PASSED; DETERMINISTIC REPLAY RUNNING  
 **Date:** 2026-12-01  
 **Research repository:** `islamomanpk-boop/okxtester`  
 **Implementation branch:** `paper-evidence-v1`  
@@ -45,7 +45,7 @@ Full measurements and limitations are recorded in `2026-12-01_paper_evidence_pil
 
 ## 4. Stage C — causal signal event adapter
 
-**Adapter implementation added; 20/20 focused offline tests passed. Full pinned-snapshot bootstrap remains pending.**
+**Adapter implementation added; focused offline tests passed. Full pinned-snapshot bootstrap and independent artifact audit passed; deterministic full replay is running.**
 
 Controlling protocol: `2026-12-01_causal_signal_adapter_v1_protocol.md`.
 
@@ -55,7 +55,7 @@ Inspected reusable modules on the canonical `price-action-v1` branch:
 - `src/signal_dataset_builder.py`: historical builder reads the legacy indicators directory and attaches a separate Model B indicator-assisted regime; do not call it wholesale for prospective bootstrap.
 - `src/trade_candidate_engine.py`: Model A trend-only candidate generator; it excludes SIDEWAYS/NO_TREND. Do not use it in this generic signal adapter.
 
-Implementation: `src/causal_signal_adapter_v1.py`; tests: `tests/test_causal_signal_adapter_v1.py`; CI run [46619643510](https://github.com/islamomanpk-boop/okxtester/actions/runs/46619643510) passed 20/20 tests. A one-shot GitHub-hosted snapshot-bootstrap workflow has been added; its full-data result is not yet confirmed. The adapter bootstraps only from the existing five-asset 1m snapshot after exact path, row-count, coverage and SHA-256 checks. It must derive complete UTC-aligned 15m/4h/1d bars without forward-fill, reuse the existing detectors unchanged, record signal-candle time separately from signal-available time, and backward-align higher-timeframe structure. It emits raw `signal` events only—not candidates, orders, fills, stops, targets or PnL. No Model B regime, EMA filter or trend-direction permission is attached.
+Implementation: `src/causal_signal_adapter_v1.py`; tests: `tests/test_causal_signal_adapter_v1.py`; CI run [46619643510](https://github.com/islamomanpk-boop/okxtester/actions/runs/46619643510) passed 20/20 tests. The one-shot GitHub-hosted bootstrap completed successfully: 576,664 signal events across five assets, 37,941 complete 15m bars, 2,370 4h bars and 394 daily bars per asset. The full 847,437,004-byte ledger was independently streamed and checked: schema, contiguous sequence, unique event IDs, all SHA-256 links, signal-only event types, historical origin, execution mode, availability timestamps, no future higher-timeframe context, per-asset counts and source manifest hash all passed. The artifact is 64,226,624 bytes compressed. A second full run is now comparing ordered event IDs and payloads for deterministic replay. The adapter bootstraps only from the existing five-asset 1m snapshot after exact path, row-count, coverage and SHA-256 checks. It must derive complete UTC-aligned 15m/4h/1d bars without forward-fill, reuse the existing detectors unchanged, record signal-candle time separately from signal-available time, and backward-align higher-timeframe structure. It emits raw `signal` events only—not candidates, orders, fills, stops, targets or PnL. No Model B regime, EMA filter or trend-direction permission is attached.
 
 The protocol lists fail-closed tests and acceptance criteria. A passing adapter does not pass Phase 3 Gate 0–7 and does not establish trading performance.
 
@@ -75,7 +75,7 @@ Before considering a persistent service, require lower storage use, explicit ret
 
 - Stage A: implemented; ledger tests passed.
 - Stage B: bounded V1 and V2 capture validated; continuous capture blocked by measured storage rate.
-- Stage C: adapter implemented; 20/20 focused offline tests passed; full pinned-source bootstrap and independent output review remain next.
+- Stage C: adapter implemented; focused offline tests passed; full pinned-source bootstrap and independent artifact audit passed; deterministic full replay is running.
 - Stage D: not started; no simulated orders or fills.
 - Stage E: not started; no persistent collector service.
 
