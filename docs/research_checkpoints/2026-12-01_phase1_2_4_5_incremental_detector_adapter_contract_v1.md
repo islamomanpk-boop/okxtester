@@ -179,3 +179,14 @@ The projection rejects mismatched asset, bar-open or availability timestamps. A 
 CI run [46722380314](https://github.com/islamomanpk-boop/okxtester/actions/runs/46722380314) completed SUCCESS: compile passed and all 19 isolated tests passed. The tests independently compare Phase 1, 2, 4 and 5 labels with their frozen batch implementations on deterministic synthetic input; ER/RV/threshold/rank parity is covered by the separate metric test.
 
 **Still open:** this is synthetic parity, not the full five-asset historical detector replay. The four phase projections are not yet run over the pinned historical data; daily-context availability ordering, complete per-bar observation ledgers, checkpointed combined state, independent historical reproduction, and per-asset warm-start manifests remain required. No strategy, execution, paper order, fill, PnL or runtime is created.
+
+
+## 11. Unified Phase 1/2/4/5 point-in-time context envelope — synthetic acceptance
+
+Added `src/incremental_phase_context_v1.py`. It composes the 4H structure state, 4H ER/RV state and separate 1D structure state into a deterministic per-4H observation. Every 4H observation carries its source-manifest hash, deterministic observation ID, four phase labels and the latest daily structure whose availability timestamp is no later than the 4H observation's availability.
+
+When 1D and 4H closes share the same availability timestamp, the daily bar is processed first. If the daily bar closes later, the 4H observation is emitted using the previous daily context and the daily bar is processed afterward. Duplicate latest observations are idempotent; stale/out-of-order replays fail closed. The combined checkpoint contains the three component checkpoints and the latest input/output cursors under an integrity hash.
+
+CI run [46722930877](https://github.com/islamomanpk-boop/okxtester/actions/runs/46722930877) completed SUCCESS: compile passed and all 24 isolated tests passed, including daily/4H simultaneous-close ordering, no future daily-context leakage, combined checkpoint/restore equivalence, immediate duplicate idempotency and stale replay rejection.
+
+**Disposition:** the shared Phase 1/2/4/5 detector primitives and synthetic point-in-time orchestration now pass isolated CI. This does not yet include Phase 3, five-asset historical warm-start replay, source-manifest binding to actual aggregated historical bars, independent historical detector reconstruction, or acceptance of any detector state snapshot. Do not start a collector or the seven-day paper observation clock from this result.
