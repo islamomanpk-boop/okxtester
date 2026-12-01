@@ -71,7 +71,7 @@ def test_upper_crossing_uses_equal_prior_close_and_strict_current_close():
 
 def test_lower_crossing_uses_equal_prior_close_and_strict_current_close():
     observer = BreakoutContinuationObserver("ETH")
-    ctx = context(0)
+    ctx = context(FIFTEEN_MIN_MS)
     observer.observe(bar(FIFTEEN_MIN_MS, close=90), ctx)
     events = observer.observe(
         bar(2 * FIFTEEN_MIN_MS, open_=90, low=88, close=89.99), ctx
@@ -82,7 +82,7 @@ def test_lower_crossing_uses_equal_prior_close_and_strict_current_close():
 
 def test_no_crossing_across_context_change_or_first_bar_after_change():
     observer = BreakoutContinuationObserver("BTC")
-    observer.observe(bar(0, close=110), context(0))
+    observer.observe(bar(FIFTEEN_MIN_MS, close=110), context(FIFTEEN_MIN_MS))
     assert observer.observe(
         bar(2 * FIFTEEN_MIN_MS, close=111), context(2 * FIFTEEN_MIN_MS)
     ) == []
@@ -93,8 +93,8 @@ def test_no_crossing_across_context_change_or_first_bar_after_change():
 
 def test_gap_resets_prior_close_and_duplicate_or_reordered_bar_fails():
     observer = BreakoutContinuationObserver("BTC")
-    ctx = context(0)
-    observer.observe(bar(0, close=110), ctx)
+    ctx = context(FIFTEEN_MIN_MS)
+    observer.observe(bar(FIFTEEN_MIN_MS, close=110), ctx)
     assert observer.observe(bar(3 * FIFTEEN_MIN_MS, close=111), ctx) == []
     assert observer.gap_count == 1
     with pytest.raises(ValueError, match="duplicate or out-of-order"):
@@ -103,10 +103,10 @@ def test_gap_resets_prior_close_and_duplicate_or_reordered_bar_fails():
 
 def test_checkpoint_restart_preserves_prior_close_without_duplicate_crossing():
     observer = BreakoutContinuationObserver("BTC")
-    ctx = context(0)
-    observer.observe(bar(0, close=110), ctx)
+    ctx = context(FIFTEEN_MIN_MS)
+    observer.observe(bar(FIFTEEN_MIN_MS, close=110), ctx)
     restored = BreakoutContinuationObserver.restore(observer.checkpoint())
-    events = restored.observe(bar(FIFTEEN_MIN_MS, close=111), ctx)
+    events = restored.observe(bar(2 * FIFTEEN_MIN_MS, close=111), ctx)
     assert len(events) == 1
     assert restored.events[0]["event_id"] == events[0]["event_id"]
 
