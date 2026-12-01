@@ -44,6 +44,10 @@ def rejection_context(*, width=1.2, p25=1.5, p40=2.5):
         "threshold_calibration_start_ts_ms": BASE - 200 * FOUR_HOURS,
         "threshold_calibration_end_ts_ms": BASE - FOUR_HOURS,
         "source_sha256_manifest_id": MANIFEST,
+        "context_source_manifest_sha256": "b" * 64,
+        "context_source_bar_timestamps_ms": [
+            BASE - (12 - i) * FOUR_HOURS for i in range(13)
+        ],
         "source_file_paths": SOURCE_PATHS,
         "context_kind": "SIDEWAYS_DETECTOR_ORIGINAL_V1",
     }
@@ -98,6 +102,10 @@ def breakout_raw_event(*, label="STRICT_P25", width=1.2, direction="UPPER"):
         "threshold_calibration_start_ts_ms": BASE - 200 * FOUR_HOURS,
         "threshold_calibration_end_ts_ms": BASE - FOUR_HOURS,
         "source_sha256_manifest_id": MANIFEST,
+        "context_source_manifest_sha256": "c" * 64,
+        "context_source_bar_timestamps_ms": [
+            BASE - (13 - i) * FOUR_HOURS for i in range(13)
+        ],
         "source_file_paths": SOURCE_PATHS,
         "causal_cohort_label": label,
     }
