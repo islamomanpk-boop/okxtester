@@ -51,7 +51,7 @@ Keep this project separate from older adaptive-bot, EMA-pullback, and unrelated 
 
 **Source foundation:** five-asset 1M preflight passed and is archived; 1M-to-15M/4H aggregation audit passed all ten comparisons.
 
-**Protocol status:** causal 4H price-structure protocol V1 is frozen at `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`. First V1 regime labels and descriptive forward-path outputs have been generated and archived. Independent review is pending; Phase 1 is not closed.
+**Protocol status:** causal 4H price-structure protocol V1 is frozen at `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`. First V1 regime labels and descriptive forward-path outputs have been generated and archived. Independent roll-up checks match the archived event/path files; a second implementation review of the detector remains pending. Phase 1 is not closed.
 
 ### Phase 3 — Sideways / Range
 
