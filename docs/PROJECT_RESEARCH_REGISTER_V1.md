@@ -1348,3 +1348,10 @@ Touch-upper-bound / strict-penetration proxy entries: E1 1,070 / 1,003; E2 701 /
 Important structural finding: for E2 touch-upper-bound entries, FAMILY_INVALIDATION_BOUNDARY generated 1,402 STOP_NOT_BEYOND_ENTRY rows and zero valid geometries because the entry reference is the frozen boundary itself. SIGNAL_EXTREME and OUTER_OF_BOTH each retained 862 valid rows, 228 stop-not-beyond and 312 target-not-favourable rows. Do not force a zero/negative stop distance into a trade.
 
 No same-bar stop/target ambiguity, target-gap-open, missing-minute gap or data-end censor was observed in valid post-touch paths. This is conditional OHLC path feasibility, not verified fills or profitability. Full checkpoint: `docs/research_checkpoints/2026-12-01_phase3_e1_e2_conditional_exit_path_scenarios_v1.md`. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 not formally closed.
+### 12.86 Combined E0/E3 reference and E1/E2 conditional path comparison — 2026-12-01
+
+A cross-audit of frozen path artifacts 15412151006 and 15448839765 compared first-event distributions across the five entry methods and E1/E2 fill scenarios. Valid geometry rows and conditional stop/target/no-barrier counts are tabulated in `docs/research_checkpoints/2026-12-01_phase3_entry_method_fill_scenario_comparison_v1.md`.
+
+Key caution: E0/E3 paths begin at the reference-entry 1m bar; E1/E2 paths begin strictly after the touch candle. The conditional cohorts and path windows differ, and every candidate has multiple stop/target geometry variants. The resulting percentages are not method rankings, win rates or independent-trade estimates. E2 family-invalidation stop is structurally not beyond the range-boundary entry and remains invalid rather than repaired. No PnL/profitability or strategy selection. Gate 0 remains CONDITIONAL HOLD.
+
+**Disposition:** stop adding more entry-price variants for now. Next bounded task: cluster-aware family × asset × side aggregation of existing path states, to determine whether descriptive patterns are concentrated in particular coins or repeated-event clusters. Only material anomalies should trigger another execution audit.
