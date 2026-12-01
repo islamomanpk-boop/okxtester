@@ -211,6 +211,8 @@ def resolve_first_minute_candidate(
     updated["event_observed_at_ts_ms"] = observed
     updated["first_eligible_minute_status"] = status
     updated["first_eligible_minute_observed_at_ts_ms"] = observed
+    if status == "SOURCE_END" and observed < expected + MINUTE_MS:
+        raise CandidateEventError("source end cannot be declared before the first eligible minute could have closed")
     if status == "PRESENT":
         if observed < expected + MINUTE_MS:
             raise CandidateEventError("first eligible 1m candle cannot be confirmed before its close")
