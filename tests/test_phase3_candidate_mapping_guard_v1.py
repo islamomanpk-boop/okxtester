@@ -1,6 +1,6 @@
 import pytest
 
-from phase3_candidate_mapping_guard_v1 import (
+from src.phase3_candidate_mapping_guard_v1 import (
     G0_05_FAMILY_DIRECTIONS,
     STAGE_C_GENERIC_SIGNAL_TYPES,
     reject_direct_stage_c_mapping,
