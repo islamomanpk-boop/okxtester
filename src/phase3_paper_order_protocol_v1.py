@@ -126,11 +126,5 @@ def paper_order_emission_gate(
         protocol_accepted, risk_policy_accepted, explicit_paper_venue_approved
     )):
         raise PaperOrderProtocolError("all approval flags must be booleans")
-    return bool(
-        ORDER_EMISSION_ENABLED
-        and POSITION_SIZING_POLICY is not None
-        and MAX_CONCURRENT_POSITIONS is not None
-        and protocol_accepted
-        and risk_policy_accepted
-        and explicit_paper_venue_approved
-    )
+    # Deliberately unconditional until a separately reviewed activation design.
+    return False
