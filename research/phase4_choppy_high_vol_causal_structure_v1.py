@@ -252,7 +252,8 @@ def process_asset(asset, minute):
           "4h_insufficient_volatility_history_runs":count_state_runs(lab.regime.tolist(),"INSUFFICIENT_HISTORY"),
           "4h_choppy_high_vol_bars":int((lab.regime_label=="CHOPPY_HIGH_VOL").sum()),
           "choppy_high_vol_episodes":len(episodes),
-          "daily_insufficient_structure_bars":int((s1.state=="INSUFFICIENT_STRUCTURE").sum()),\n          "daily_insufficient_structure_runs":count_state_runs(s1.state.tolist(),"INSUFFICIENT_STRUCTURE"),
+          "daily_insufficient_structure_bars":int((s1.state=="INSUFFICIENT_STRUCTURE").sum()),
+          "daily_insufficient_structure_runs":count_state_runs(s1.state.tolist(),"INSUFFICIENT_STRUCTURE"),
           "data_end_available_ts_ms":int(lab.iloc[-1].available_ts_ms)}
     return episodes,paths,meta
 
