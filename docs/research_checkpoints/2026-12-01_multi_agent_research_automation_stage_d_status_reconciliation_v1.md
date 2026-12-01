@@ -76,3 +76,15 @@ The Phase 1 protocol, results and independent detector reconstruction records ar
 ## 6. Next bounded action
 
 Apply only the documentation reconciliation above in the canonical `price-action-v1` branch: first restore the missing Phase 1 closeout record from its verified `main` copy, then update the two summary documents while preserving their historical evidence. Keep the execution-validated trading-system extension deferred and all Gate 0–7 statuses unchanged.
+
+
+## 7. Post-review recovery update
+
+After the read-only review, the missing Phase 1 closeout was restored to the canonical `price-action-v1` branch from the verified `main`-branch copy, without cherry-picking unrelated commits.
+
+- Restored path: `docs/research_checkpoints/2026-12-01_phase1_uptrend_research_only_closeout_v1.md`
+- Source branch: `main`
+- Source blob SHA: `257c90a75baab4aa9adae693f0530faf52d88c8c`
+- Canonical-branch restoration commit: `f2b12c8e9d0558971735f701eede807ba054f581`
+
+This recovery restores the missing supporting decision record only. It does not change the phase's already documented disposition, any Phase 3 execution gate, or the recommended reconciliation of the two stale summary documents. The Control Center and Research Register remain unchanged pending explicit review of the proposed wording.
