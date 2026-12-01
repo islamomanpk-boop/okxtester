@@ -150,3 +150,20 @@ hash verification, overlap/boundary reconciliation in the replay harness,
 historical 15M/4H/1D parity, five-phase detector warm-start snapshots, and
 replay/restart parity. The normalized interface is not a historical adapter
 and does not by itself authorize replay or runtime.
+
+
+## 9. Implementation progress — hash-pinned CSV adapter
+
+Added `src/unified_historical_source_adapter_v1.py`:
+- Verifies each complete input CSV against its expected SHA-256 before yielding rows.
+- Requires the exact nine-column OKX header: `ts,open,high,low,close,vol,volCcy,volCcyQuote,confirm`.
+- Rejects non-confirmed rows, malformed rows, timestamp misalignment, unexpected gaps, and source/hash contract violations.
+- Produces deterministic historical event IDs and exact raw-line hashes while preserving all three volume units.
+- Allows only the single frozen SOL VPS CSV gap (2026-08-28 08:30 UTC) as an explicit source exception. It does not insert or synthesize the missing candle. The same gap remains rejected for the REST bridge source.
+- Separately records the VPS file SHA or supplied immutable REST-manifest SHA as source identity.
+
+Added isolated adapter tests in `tests/test_unified_historical_source_adapter_v1.py` and expanded the unified aggregator workflow path filters. CI run [46707330342](https://github.com/islamomanpk-boop/okxtester/actions/runs/46707330342) completed SUCCESS on commit `5e8d7c5cad9b9210dfd27efe5973a85c38cde074`: compile passed, 8 unified aggregation tests passed, and 3 historical adapter tests passed.
+
+The unified aggregator provenance schema was bumped to V2 because source type and source identity are now part of the checkpointed minute state and bar manifests.
+
+**Still open:** verify and parse the REST manifest itself; configure the five pinned VPS file hashes and five bridge CSV hashes; verify the bridge manifest's all-five/common-end and overlap audit flags; run the five-asset joined historical replay; compare exact 15M/4H/1D bars and source manifests; then build and parity-test the incremental detector warm-start states. No historical full replay has yet been run and no runtime is authorized.
