@@ -72,6 +72,19 @@ The older `sideways_detector_original_v1.py` full-sample quantiles are retrospec
 
 **Disposition:** `EXACT_POLICY_AND_PINNED_ARTIFACT_VERIFIED`. The exact historical threshold source is now identified and its artifact/hash is pinned in this report. A prospective consumer still needs to prove deterministic prequential equivalence; do not assume that the historical artifact alone is a prospective runtime engine.
 
+
+## 3B. Exact calibration-width lineage — one-4h-bar-lagged series
+
+The G0-04 call site passes `legacy_finite` into `thresholds()`, not `detector_finite`. `legacy_finite` is produced by `historical_breakout_context(b4)`, which shifts the 12-bar channel and its efficiency/overlap context by one 4h bar. The threshold table's `channel_width` calibration values therefore come from this one-4h-bar-lagged context series. The `full` calibration population is then restricted to snapshots with exactly 16 joined 15m rows in the following 4h window.
+
+G0-05 applies the resulting threshold keyed to snapshot `t` to the detector feature row available at `t` (the current detector feature series). Thus the calibration width series and the width being classified are intentionally distinct. A prospective state implementation must:
+- compute the lagged calibration width for snapshot `t`;
+- evaluate the threshold for current snapshot `t) from strictly earlier matured calibration contexts;
+- only add the lagged context at `t) to future calibration after its following 4h window has 16 complete 15m bars;
+- apply the returned P25/P40 values to the current detector feature width at `t).
+
+The new helper's input is explicitly named `calibration_width_pct` and its state contract now documents this lagged/matured ordering. Synthetic tests verify strict-prior behavior and restart, but the complete per-asset artifact comparison remains outstanding.
+
 ## 4. Other causal dependencies
 
 | Dependency | Current finding | Disposition |
