@@ -537,3 +537,9 @@ Checkpoint: `docs/research_checkpoints/2026-12-01_phase3_execution_state_consoli
 After the 62,067-row frozen execution-state ledger was built and verified, protocol V1 was committed at `docs/research_checkpoints/2026-12-01_phase3_execution_aware_simulation_protocol_v1.md` (research register section 12.82). It separates E0/E3 market-reference proxies from E1/E2 passive-limit scenarios, explicitly labels unfilled/touch-upper-bound/penetration proxies, isolates open-through and same-bar ambiguity, specifies stop-gap and target-unfilled handling, and preserves 240m expiry and data-gap censoring.
 
 Protocol is not yet executed. Next task is synthetic contract implementation/validation; only after passing should bounded scenario accounting be run on the frozen cohort. This remains research methodology, not verified exchange execution or profitability. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
+
+### 2026-12-01 Execution-contract primitives passed synthetic validation
+
+The predeclared execution protocol's pure state-classification primitives passed **16/16 tests** in [GitHub Actions run 46568541366](https://github.com/islamomanpk-boop/okxtester/actions/runs/46568541366). Tests cover activation timing, earliest expiry, limit touch/penetration/open-through, same-bar entry invalidation, stop gap/open touch, target touch/open-through, same-bar stop/target ambiguity and data-gap censoring. See docs/research_checkpoints/2026-12-01_phase3_execution_contract_synthetic_validation_v1.md and research register section 12.83.
+
+This is synthetic implementation validation only. The frozen-cohort execution scenario runner has not yet been run. Next: bounded scenario accounting over the same 2,856 candidates with unfilled/touch-upper-bound/penetration assumptions kept separate. No PnL or profitability. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
