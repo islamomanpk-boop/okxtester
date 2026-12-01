@@ -32,8 +32,8 @@ def source_state(row, scenario):
     if ambiguity != "NONE":
         raise ValueError("unmapped touch ambiguity: " + ambiguity)
     return classify_limit_entry(
-        row["side"], float(row["reference_level"]),
-        float(row["touch_open"]), float(row["touch_high"]), float(row["touch_low"]),
+        row["side"], row["reference_level"],
+        row["touch_open"], row["touch_high"], row["touch_low"],
         scenario, invalidated_same_bar=False)
 
 
