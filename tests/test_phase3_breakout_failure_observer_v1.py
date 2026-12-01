@@ -102,7 +102,7 @@ def test_no_crossing_across_context_change_or_first_bar_after_change():
     observer = BreakoutContinuationObserver("BTC")
     old_snapshot = SNAPSHOT_MS - FOUR_HOUR_MS
     observer.observe(
-        bar(SNAPSHOT_MS - FIFTEEN_MIN_MS, close=110), context(old_snapshot)
+        bar(SNAPSHOT_MS - 2 * FIFTEEN_MIN_MS, close=110), context(old_snapshot)
     )
     assert observer.observe(
         bar(SNAPSHOT_MS, close=111), context(SNAPSHOT_MS)
