@@ -168,6 +168,43 @@ class PaperEvidenceLedger:
             }[event_type]
             if payload.get(expected_id_field) != event_id:
                 raise ValueError(f"{event_type} event_id does not match its deterministic payload identity")
+            observation_ids = payload.get("observation_15m_source_minute_event_ids")
+            observation_hashes = payload.get("observation_15m_source_minute_event_hashes")
+            observation_manifest = payload.get("observation_15m_source_minute_event_manifest_sha256")
+            if (payload.get("observation_15m_source_minute_event_count") != 15
+                    or not isinstance(observation_ids, list) or len(observation_ids) != 15
+                    or not isinstance(observation_hashes, list) or len(observation_hashes) != 15
+                    or any(not isinstance(x, str) or len(x) != 64
+                           or any(ch not in "0123456789abcdef" for ch in x)
+                           for x in observation_ids + observation_hashes)
+                    or not isinstance(observation_manifest, str) or len(observation_manifest) != 64
+                    or any(ch not in "0123456789abcdef" for ch in observation_manifest)):
+                raise ValueError("Candidate evidence requires exact 15-minute source candle provenance")
+            context_manifest = payload.get("context_source_manifest_sha256")
+            context_times = payload.get("context_source_bar_timestamps_ms")
+            if (not isinstance(context_manifest, str) or len(context_manifest) != 64
+                    or any(ch not in "0123456789abcdef" for ch in context_manifest)
+                    or not isinstance(context_times, list) or len(context_times) != 13):
+                raise ValueError("Candidate evidence requires its 13-bar 4H context source manifest")
+            if payload.get("signal_available_at_ts_ms") is not None:
+                signal_ids = payload.get("signal_15m_source_minute_event_ids")
+                signal_hashes = payload.get("signal_15m_source_minute_event_hashes")
+                signal_manifest = payload.get("signal_15m_source_minute_event_manifest_sha256")
+                if (payload.get("signal_15m_source_minute_event_count") != 15
+                        or not isinstance(signal_ids, list) or len(signal_ids) != 15
+                        or not isinstance(signal_hashes, list) or len(signal_hashes) != 15
+                        or not isinstance(signal_manifest, str) or len(signal_manifest) != 64):
+                    raise ValueError("Candidate signal requires exact 15-minute source candle provenance")
+            if event_type == "candidate_available":
+                if (payload.get("first_eligible_minute_status") != "PRESENT"
+                        or not payload.get("first_eligible_minute_source_event_id")
+                        or not payload.get("first_eligible_minute_source_event_hash")):
+                    raise ValueError("candidate_available requires the exact first eligible minute ledger row")
+            if (event_type == "candidate_disposition"
+                    and payload.get("first_eligible_minute_status") == "MISSING"):
+                if (not payload.get("first_later_minute_after_gap_source_event_id")
+                        or not payload.get("first_later_minute_after_gap_source_event_hash")):
+                    raise ValueError("missing first minute disposition requires the first later observed row")
             if event_type == "candidate_source_observed" and payload.get("candidate_state") not in {
                 "PENDING_FIRST_MINUTE", "ELIGIBLE", "REJECTED", "EXPIRED", "CENSORED"
             }:
