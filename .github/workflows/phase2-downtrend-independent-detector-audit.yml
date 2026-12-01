@@ -1,0 +1,62 @@
+name: Phase 2 Independent Downtrend Detector Audit V1
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - .github/workflows/phase2-downtrend-independent-detector-audit.yml
+      - research/phase2_downtrend_independent_detector_audit_v1.py
+      - reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_episode_ledger_v1.csv
+
+permissions:
+  contents: write
+
+concurrency:
+  group: phase2-independent-downtrend-audit-v1
+  cancel-in-progress: false
+
+jobs:
+  independent-reconstruction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: price-action-v1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Rebuild bearish labels independently and compare ledger
+        run: |
+          python -m py_compile research/phase2_downtrend_independent_detector_audit_v1.py
+          python research/phase2_downtrend_independent_detector_audit_v1.py \
+            --data-dir data/market_1m \
+            --preflight reports/phase1_uptrend_research_v1/data_preflight_v1/run_metadata_v1.json \
+            --ledger reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_episode_ledger_v1.csv \
+            --output reports/phase2_downtrend_research_v1/independent_detector_audit_v1/reconstruction_report_v1.json
+
+      - name: Archive independent audit report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/phase2_downtrend_research_v1/independent_detector_audit_v1/reconstruction_report_v1.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Archive Phase 2 independent detector reconstruction"
+            for attempt in 1 2 3; do
+              git pull --rebase origin price-action-v1
+              if git push origin HEAD:price-action-v1; then exit 0; fi
+              sleep 2
+            done
+            exit 1
+          fi
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-independent-downtrend-detector-audit-v1
+          path: reports/phase2_downtrend_research_v1/independent_detector_audit_v1/reconstruction_report_v1.json
+          if-no-files-found: error
+          retention-days: 90
