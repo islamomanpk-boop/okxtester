@@ -1,0 +1,48 @@
+{
+  "audit": "Independent raw-1M Phase 5 detector and 168h path audit V1",
+  "assets": [
+    {
+      "asset": "BTC",
+      "independent_4h_bars": 2370,
+      "episodes_reconstructed": 22,
+      "episode_start_and_metric_matches": 22,
+      "source_sha256": "3afab3d60387c87fc4b96f54911538fea6bbb7682b2e18001537bc4359da6633"
+    },
+    {
+      "asset": "ETH",
+      "independent_4h_bars": 2370,
+      "episodes_reconstructed": 31,
+      "episode_start_and_metric_matches": 31,
+      "source_sha256": "8a2924bcb23bd5963cd1c46b8871475ff7ff4a3c8d8bed6325dbd406ec0552d2"
+    },
+    {
+      "asset": "SOL",
+      "independent_4h_bars": 2370,
+      "episodes_reconstructed": 26,
+      "episode_start_and_metric_matches": 26,
+      "source_sha256": "8ed0a2efade22a11aa50f4511cdab3d32f438759f7acd7819ccbe41ab92ac0b3"
+    },
+    {
+      "asset": "DOGE",
+      "independent_4h_bars": 2370,
+      "episodes_reconstructed": 18,
+      "episode_start_and_metric_matches": 18,
+      "source_sha256": "eabf087b1a782d316fa1560b10fc4ee7adfc0adb426ef3d1158dc18c248c40f4"
+    },
+    {
+      "asset": "AVAX",
+      "independent_4h_bars": 2370,
+      "episodes_reconstructed": 18,
+      "episode_start_and_metric_matches": 18,
+      "source_sha256": "44ac7db951247a374aecba845336517b82b2655489920d62ec70f9b02fccdfd5"
+    }
+  ],
+  "independent_episode_count": 115,
+  "independent_168h_path_count": 115,
+  "episode_start_and_metric_mismatches": 0,
+  "168h_path_field_mismatches": 0,
+  "independent_summary_fields_reproduced": 324,
+  "production_archive": "reports/phase5_transition_expansion_research_v1/causal_structure_v1",
+  "method": "independent integer-bucket aggregation and separately implemented pivot, ER, RV, prior-540 quantile, displacement direction, next-1M path and rollup calculations",
+  "limitations": "This is a deterministic reconstruction check, not an execution, strategy, profitability, or independent market-data-source validation."
+}
