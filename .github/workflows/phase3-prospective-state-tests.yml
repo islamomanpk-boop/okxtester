@@ -32,7 +32,9 @@ on:
       - "src/phase3_range_context_v1.py"
       - "src/phase3_candle_aggregator_v1.py"
       - "src/phase3_dependence_metadata_v1.py"
+      - "src/phase3_candidate_event_adapter_v1.py"
       - "tests/test_phase3_dependence_metadata_v1.py"
+      - "tests/test_phase3_candidate_event_adapter_v1.py"
       - "scripts/build_phase3_threshold_seed_v1.py"
       - "tests/test_phase3_candle_aggregator_v1.py"
       - "tests/test_phase3_range_context_v1.py"
@@ -92,5 +94,7 @@ jobs:
         run: python -m unittest discover -s tests -p "test_phase3_candle_aggregator_v1.py" -v
       - name: Run frozen dependence metadata tests
         run: python -m unittest discover -s tests -p "test_phase3_dependence_metadata_v1.py" -v
+      - name: Run family-specific candidate event adapter tests
+        run: python -m unittest discover -s tests -p "test_phase3_candidate_event_adapter_v1.py" -v
       - name: Run four-family observation adapter tests
         run: python -m unittest discover -s tests -p "test_phase3_family_observation_adapter_v1.py" -v
