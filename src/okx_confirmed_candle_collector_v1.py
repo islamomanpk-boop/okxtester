@@ -218,15 +218,17 @@ def exclusive_capture_lock(output_dir: Path) -> Iterator[None]:
 
 def _append_lifecycle(
     ledger: PaperEvidenceLedger, event_type: str, status: str,
-    details: dict[str, Any],
+    details: dict[str, Any], max_bytes: int,
 ) -> None:
     now = utc_now()
+    payload = {"component": "okx_confirmed_candle_collector_v1",
+               "status": status, **details}
+    current = ledger.path.stat().st_size if ledger.path.exists() else 0
+    if current + len(canonical_bytes(payload)) + 4096 > max_bytes:
+        raise CaptureSafetyError("Ledger storage ceiling reached before lifecycle write")
     ledger.append(
-        event_type,
-        {"component": "okx_confirmed_candle_collector_v1",
-         "status": status, **details},
-        event_time_utc=now,
-        received_at_utc=now,
+        event_type, payload,
+        event_time_utc=now, received_at_utc=now,
     )
 
 
@@ -289,7 +291,7 @@ def capture(
             _append_lifecycle(ledger, "connection", "CONNECTING", {
                 "endpoint": BUSINESS_WS_URL, "instruments": list(INST_IDS),
                 "channel": CHANNEL, "reconnect_policy": "DISABLED",
-            })
+            }, max_bytes)
             if websocket_module is None:
                 import websocket as websocket_module
             ws = websocket_module.create_connection(BUSINESS_WS_URL, timeout=8)
@@ -342,7 +344,7 @@ def capture(
             _append_lifecycle(ledger, "connection", "SUBSCRIBED", {
                 "acknowledged": len(acknowledged),
                 "instruments": list(INST_IDS), "channel": CHANNEL,
-            })
+            }, max_bytes)
             deadline = time.monotonic() + duration_seconds
             while time.monotonic() < deadline:
                 try:
@@ -377,7 +379,7 @@ def capture(
             )
             _append_lifecycle(ledger, "connection", "CAPTURE_FINISHED", {
                 "status": status, "counts": counts,
-            })
+            }, max_bytes)
     except Exception as exc:
         errors.append(f"{type(exc).__name__}: {str(exc)[:500]}")
         status = "CAPTURE_INCOMPLETE"
