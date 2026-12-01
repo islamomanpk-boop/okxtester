@@ -103,9 +103,12 @@ def classify_order_readiness(
     )
     if observation < activation:
         return "NOT_YET_ACTIVE"
-    if family_invalidation_at_ms is not None and family_invalidation_at_ms <= observation:
-        return "INVALIDATED"
     if observation >= expiry:
+        # Only the event that sets the earliest expiry determines the terminal
+        # label. A later invalidation cannot overwrite an earlier source expiry
+        # or timeout. In a tie, invalidation remains the explicit terminal cause.
+        if family_invalidation_at_ms == expiry:
+            return "INVALIDATED"
         return "EXPIRED"
     if entry_method in {"E0", "E3_3M", "E3_5M"}:
         return "MARKET_REFERENCE_PROXY_ONLY"
