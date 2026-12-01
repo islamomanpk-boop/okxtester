@@ -522,3 +522,13 @@ GitHub Actions [run 46567367409](https://github.com/islamomanpk-boop/okxtester/a
 This is a counterfactual path-state study, not evidence of target non-fill or a post-fill loss. No fills, PnL or profitability were inferred. Full checkpoint: `docs/research_checkpoints/2026-12-01_phase3_target_touch_unfilled_later_stop_v1.md`. Research register section 12.80. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
 
 **Next bounded step:** consolidate existing entry, first-barrier and target-unfilled path outcomes into one frozen execution-state accounting contract. Do not repeat fees/funding checks absent a concrete defect.
+
+### 2026-12-01 Phase 3 execution-state consolidation completed
+
+GitHub Actions [run 46568143241](https://github.com/islamomanpk-boop/okxtester/actions/runs/46568143241) succeeded; 7/7 tests passed. Three frozen source artifacts were checksum-verified and consolidated without regenerating candidates: 14,280 entry-method rows, 46,698 barrier-path geometry rows, and 1,089 target-unfilled follow-up rows. The 2,856-candidate/five-asset cohort is unchanged. Consolidation artifact 15449003004 contains 62,067 rows split into three explicit observation layers.
+
+Key accounting: E1 midpoint opportunities 1,883 (559 expired, 414 invalidated); E2 boundary opportunities 1,619 (1,237 expired); E3 confirmation references 2,428 at 3m and 2,342 at 5m. Barrier rows remain geometry variants, not independent trades; target/stop touches are not fills. Follow-up conditional on target unfilled: 99 later stop touches, 989 no later stop touches by window end, 1 no-follow-up-window row.
+
+Checkpoint: `docs/research_checkpoints/2026-12-01_phase3_execution_state_consolidation_v1.md`; research register section 12.81. This closes the descriptive consolidation task only, not a formal project gate.
+
+**Next:** predeclare an assumption-labelled execution simulation protocol (order activation, fill proxy, stop-gap, target-fill uncertainty, expiry/cancellation, same-bar ambiguity and censoring), validate it synthetically, then decide whether applying it to the frozen cohort is justified. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 not formally closed. Do not reopen fees/funding absent a concrete material defect.
