@@ -44,7 +44,7 @@ A deeper cross-read of the accepted rejection reconstruction and detector source
 
 Before enabling rejection candidates, perform a bounded historical *population-selection reconciliation*: run the causal screen across all valid 4h snapshots, reconstruct physical boundary-test identities only in causally eligible snapshots, and compare with the accepted historical G0-05 source ledger. Report exact common identities, expected additions caused by removing the retrospective pre-screen, and any unexplained omissions. Do not alter the accepted historical ledger or call a changed population a defect without this reconciliation.
 
-**Updated disposition:** `IDENTITY_STATE_MACHINE_CAUSALLY_DERIVABLE; HISTORICAL_TO_PROSPECTIVE_POPULATION_EQUIVALENCE_UNRESOLVED`. Rejection candidate generation remains disabled pending this comparison. This caveat does not invalidate the accepted G0-05 historical contract or its source audit; it limits how that historical event population can be reused prospectively.
+**Updated disposition:** `POPULATION_RECONCILIATION_COMPLETED_WITH_EXPLAINED_DELTA; PROSPECTIVE_CANDIDATE_GENERATION_STILL_DISABLED`. The bounded comparison completed in workflow run `46627348350`; see Section 2C. All observed population differences are explained by causal warm-up, causal regime eligibility, expiry, or removal of the retrospective full-sample pre-screen. This does not authorize candidate generation or invalidate the accepted G0-05 historical contract; it defines the distinct prospective population that a future adapter must use.
 
 
 ## 2B. Historical 15m candle-input provenance — derived source not pinned in G0-05 manifest
@@ -53,7 +53,46 @@ The accepted `research/sideways_boundary_events_historical_v1.py` reads 15m OHLC
 
 The five 1m input files are pinned in the G0-05 manifest and G0-04 artifact, so a deterministic 15m open-labelled aggregation can be rebuilt from those inputs. However, without the original external 15m file hashes, that rebuild cannot be assumed byte- or event-equivalent to the historical boundary script's original 15m input.
 
-**Disposition:** `HISTORICAL_DERIVED_15M_INPUT_HASHES_NOT_PINNED`. Any bounded historical population-selection reconciliation should derive 15m bars from the pinned 1m source, record the aggregation contract and output hashes, and compare the resulting physical identities with the accepted G0-05 ledger. Common identities can be checked; differences must be separated into expected causal-screen additions, expected retrospective-screen exclusions, and unexplained source/aggregation mismatches. Do not claim exact historical replay equivalence until this reconciliation explains the differences.
+**Disposition:** `ORIGINAL_15M_HASHES_NOT_PINNED; PINNED_1M_DERIVATION_RECONCILED`. The bounded reconciliation now derives 15m bars from the pinned 1m sources, records per-asset derived hashes, and compares physical identities with the accepted G0-05 ledger. It found 1,120 common identities with zero payload mismatches, zero unexplained historical-only identities, and zero prospective-only identities within the retrospective broad screen. The original external 15m file hashes remain unavailable, so retain that provenance caveat; however, the derived 1m-to-15m reconstruction explains the observed event-population delta.
+
+
+## 2C. Bounded rejection population reconciliation — completed
+
+Workflow run [`46627348350`](https://github.com/islamomanpk-boop/okxtester/actions/runs/46627348350) completed successfully. The report artifact is `15476515549`, SHA-256 `ce91f3be0fed4e3d7416af4866b6289c862ea5de1db5ee808d23b7b75a995a74`, retained through `2026-12-15T10:31:24Z`.
+
+The audit rebuilt 15m bars from the five exact G0-05-pinned 1m inputs using 15 consecutive minute opens, left-closed 15m bins, open-labelled output, incomplete-bin exclusion and no forward-fill. Each asset produced 37,941 derived 15m rows; there were zero within-snapshot 15m gaps in the processed causal broad windows.
+
+Population comparison:
+
+| Measure | Count |
+|---|---:|
+| Historical G0-05 broad physical rejection events | 1,154 |
+| Prospective causal broad physical events | 1,281 |
+| Exact common physical identities | 1,120 |
+| Prospective-only identities | 161 |
+| Historical-only identities | 34 |
+| Common identity payload mismatches | 0 |
+| Unexplained historical-only identities | 0 |
+| Unexplained prospective-only identities | 0 |
+
+All 161 prospective-only identities fall outside the historical retrospective full-sample broad screen. The 34 historical-only identities resolve to 29 causal-threshold warm-up events, 2 contexts not causally broad, and 3 snapshot-endpoint expiries. The source audit's full historical causal dispositions were independently recomputed and matched exactly:
+
+- `CAUSAL_STRICT_ELIGIBLE`: 942
+- `CAUSAL_BROAD_ONLY_ELIGIBLE`: 141
+- `CAUSAL_REGIME_NOT_ELIGIBLE`: 2
+- `CAUSAL_THRESHOLD_WARMUP`: 29
+- `SNAPSHOT_EXPIRED_BEFORE_CONFIRMATION`: 40
+
+This exact disposition match confirms the accepted G0-05 causal screen is being applied with the same ordering and threshold values. Among common identities, historical strict membership and prospective causal strict membership differ by 6 historical-only strict labels and 168 prospective-only strict labels; this is expected because historical membership used full-sample strict/broad filtering while prospective membership uses causal P25/P40. A future prospective adapter must use causal cohort labels, not copy historical membership labels.
+
+Derived 15m SHA-256 values:
+- BTC: `4833e20784a2a7a5fe72c1df0b87aa1f5c1e3f3bc205daa49b1298fc1da9a386`
+- ETH: `85990a201551db6e8b56b63f5d8d4be94bde925de1ac90a2f70e715617c7648a`
+- SOL: `4d3ecb22809426032a3c95fc78f5861e4b218b294e8e7256758a9f6f7c282056`
+- DOGE: `1dfb978654e86b6732e51fdac1bee4194c55192c035258bf3e71740b2676e70c`
+- AVAX: `4ecfb8afde311d455cb9de3555544a84fafb99a892653017004b21d2b4d89715`
+
+**Disposition:** `REJECTION_BOUNDARY_IDENTITY_RECONSTRUCTION_SUPPORTED; HISTORICAL_TO_PROSPECTIVE_POPULATION_DELTA_EXPLAINED`. The prospective causal population is now well-defined at the descriptive reconstruction level. No candidate ledger was emitted; the result is not an order, execution, PnL, profitability, or Phase 3 gate pass.
 
 ## 3. Expanding-prior P25/P40 thresholds — exact G0-05 selection and artifact verified
 
