@@ -65,6 +65,7 @@ def _minute_row_from_record(record: dict, expected_asset: str) -> dict:
     source_event_id = record.get("event_id")
     source_event_hash = record.get("event_hash")
     if (not isinstance(source_event_id, str) or len(source_event_id) != 64
+            or any(ch not in "0123456789abcdef" for ch in source_event_id)
             or not isinstance(source_event_hash, str) or len(source_event_hash) != 64
             or any(ch not in "0123456789abcdef" for ch in source_event_hash)):
         raise CandleAggregationError("verified candle ledger event ID/hash is required")
