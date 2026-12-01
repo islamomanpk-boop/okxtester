@@ -1,6 +1,6 @@
 # Prospective Paper Evidence Collector — V1 Build Plan
 
-**Status:** STAGED IMPLEMENTATION / NOT YET CAPTURING LIVE MARKET DATA  
+**Status:** V1 BOUNDED PILOT PASSED; CONTINUOUS CAPTURE BLOCKED PENDING STORAGE-EFFICIENT V2  
 **Date:** 2026-12-01  
 **Research repository:** `islamomanpk-boop/okxtester`  
 **Implementation branch:** `paper-evidence-v1`  
@@ -68,6 +68,12 @@ Contract:
 
 ### Stage B — bounded public market capture
 
+V1 implementation and five-minute pilot completed successfully. The final capture summary reported 16 subscription acknowledgements, 1,563 1m candle events, 9,281 ticker snapshots, 9,927 trade snapshots, zero connection gaps in the final capture, and no errors. All 19 offline tests passed; the 20,841-row ledger passed full SHA-256 chain verification. See [pilot volume audit](2026-12-01_paper_evidence_pilot_volume_audit_v1.md).
+
+**Important:** the uncompressed ledger reached 23,465,178 bytes in five minutes (about 6.3 GiB/day at that observed rate). The 2 GiB ceiling would be reached in roughly 7.6 hours. Therefore the current all-events capture is not approved for scheduled or continuous operation. Storage-efficient V2 is required before a longer pilot.
+
+V2 requirements: retain confirmed candles; bound provisional candle writes; sample tickers at a documented interval; aggregate trades into deterministic one-second buckets with source-message hashes and explicit aggregation metadata; count dropped/aggregated messages; and test bucket boundaries, ordering, duplicate handling, gaps and reproducibility. Do not call aggregates raw tick-level evidence.
+
 Next implementation:
 - Subscribe to completed 1-minute candles for the five instruments.
 - Capture public ticker/trade observations only where needed for event-time and quote context.
@@ -121,6 +127,11 @@ The existing historical work does not select a profitable strategy or a unique p
 
 ## 6. Current disposition
 
-Stage A source and unit tests are committed on `paper-evidence-v1`. This is the ledger foundation only; it is **not yet a live collector** and no prospective market events have been captured.
+- Stage A ledger foundation: implemented and covered by tests.
+- Stage B V1 public WebSocket capture: bounded five-minute pilot passed; the hash-chained evidence artifact was uploaded and verified.
+- Stage B V2 storage efficiency: **open**. Continuous or scheduled capture is blocked until the storage policy is implemented and a 30-minute pilot establishes a conservative daily storage estimate.
+- Stage C causal signal adapter: not started.
+- Stage D frozen paper-order protocol: not started; no simulated orders or fills are authorized yet.
+- Stage E persistent service: not started; do not install a continuous service at this stage.
 
-The next deliverable is Stage B public WebSocket capture plus bounded pilot tests. Stage C signal integration and Stage D paper-order simulation remain separate, gated steps.
+The pilot is valid evidence of a working public-data capture path, not proof of a production-ready collector or trading system. Existing completed five-phase descriptive research remains closed.
