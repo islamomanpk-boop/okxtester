@@ -556,3 +556,8 @@ GitHub Actions [run 46569572159](https://github.com/islamomanpk-boop/okxtester/a
 E1 clean proxy entries: 1,070 touch upper / 1,003 strict penetration; E2: 701 / 549. Valid geometry rows: E1 5,295 / 4,970; E2 1,724 / 1,298. E2 family-invalidation stop had zero valid geometry because the stop reference was not beyond the boundary entry (1,402 invalid rows under touch-upper-bound). See docs/research_checkpoints/2026-12-01_phase3_e1_e2_conditional_exit_path_scenarios_v1.md and register section 12.85.
 
 These are conditional OHLC scenarios, not verified fills, trade returns or profitability. Next: combine E0/E3 and E1/E2 into one method/fill-scenario comparison while preserving different denominators. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 not formally closed.
+### 2026-12-01 Combined Phase 3 entry/path comparison recorded
+
+Existing E0/E3 and E1/E2 path artifacts are now compared in `docs/research_checkpoints/2026-12-01_phase3_entry_method_fill_scenario_comparison_v1.md` (research register section 12.86). Different path start rules and fill assumptions are explicitly retained; the percentages are not method rankings. E2 family-invalidation stop is structurally invalid at a boundary entry and is not forced into a positive stop distance.
+
+Entry/path variant expansion is paused. Next bounded task: cluster-aware family × asset × side aggregation of the already-produced path states, checking concentration by coin and repeated-event cluster. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 not formally closed.
