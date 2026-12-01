@@ -24,7 +24,6 @@ from okx_instrument_ws_monitor import (
     is_okx_heartbeat_pong,
 )
 from paper_evidence_ledger_v1 import PaperEvidenceLedger, utc_now
-from okx_paper_event_compactor_v1 import MarketEventCompactor
 
 PUBLIC_WS_URL = "wss://ws.okx.com/ws/v5/public"
 BUSINESS_WS_URL = "wss://ws.okx.com:8443/ws/v5/business"
@@ -353,7 +352,11 @@ def capture(
         raise ValueError("This bounded pilot version uses explicit gaps; set max_reconnects=0")
 
     router = DailyLedgerRouter(output_dir, max_bytes)
-    compactor = MarketEventCompactor() if compact_market_data else None
+    if compact_market_data:
+        from okx_paper_event_compactor_v1 import MarketEventCompactor
+        compactor = MarketEventCompactor()
+    else:
+        compactor = None
     started = utc_now()
     deadline = time.monotonic() + duration_seconds
     counts = {
