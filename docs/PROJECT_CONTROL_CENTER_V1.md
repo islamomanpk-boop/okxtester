@@ -766,3 +766,17 @@ The owner explicitly authorized a separately scoped reopening. This does not ove
 The E1 touch/penetration results remain proxy-entry scenarios, not passive fill probabilities. E0/E3 stop/target contacts remain OHLC path events, not verified exits. E2 conditional path output has a material invalid-geometry share. Queue position, partial fills, trigger source, intrabar order and market impact remain unresolved. No PnL, profitability or strategy ranking is produced.
 
 **Current disposition:** bounded frozen-artifact reconciliation and evidence classification completed; execution-grade validity not established. Gate 0 remains CONDITIONAL HOLD; Gate 1 COMPLETE; Gates 2–7 are not promoted by this work. Do not repeat fees/funding/L2 audits or rerun market-data scans without a material documented defect.
+
+
+## 30. PR #5 merged — bounded Phase 3 execution-scenario workstream closed — 2026-12-01
+
+The bounded Phase 3 execution-scenario workstream described in Section 29 has been merged into the canonical `price-action-v1` branch. PR [#5](https://github.com/islamomanpk-boop/okxtester/pull/5) is CLOSED and MERGED; merge commit: `735c49bfb545e36361f67ab2ce74218d91be4174`. Section 29 records the original in-progress snapshot; this section is the later merge-status correction.
+
+- Reconciliation workflow [46597779206](https://github.com/islamomanpk-boop/okxtester/actions/runs/46597779206): SUCCESS, 8/8 tests; 149,514 frozen-artifact rows reconciled.
+- Independent deterministic audit [46598128678](https://github.com/islamomanpk-boop/okxtester/actions/runs/46598128678): SUCCESS, 6/6 tests; exact source/output key coverage and identity/state preservation.
+- Stage C corrected E2 stop-event totals are 1,290 touch-upper-bound and 942 penetration-proxy; four expired-no-barrier rows per scenario remain expiry/no-barrier, not stop events.
+- No source candle rescan, candidate regeneration, fee/funding probe or bulk L2 download was performed for this workstream.
+
+**Workstream disposition:** the authorized bounded frozen-artifact reconciliation, independent implementation audit and scenario-coverage decision are complete. Stop expanding OHLC-only execution scenarios. The work does not establish verified exchange fills, execution-grade replay, actual stop-trigger provenance, realized PnL, profitability or live readiness.
+
+**Project boundary:** the five-phase descriptive regime-research sequence and cross-phase synthesis are complete. The full Phase 3 execution-validated trading-system roadmap is NOT complete: Gate 0 remains CONDITIONAL HOLD / NOT PASSED; Gate 1 COMPLETE; Gate 2 NOT FORMALLY COMPLETE; Gates 3–4 PARTIAL; Gate 5 NOT COMPLETE; Gates 6–7 NOT RUN. The unresolved technical limitations remain documented and must not be silently promoted to passed. No new research phase is active. Any future attempt to complete the full trading-system roadmap must begin with a separately scoped, evidence-feasible plan; do not repeat completed audits or infer missing historical execution facts.
