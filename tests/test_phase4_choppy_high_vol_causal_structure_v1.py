@@ -12,7 +12,7 @@ class Phase4Tests(unittest.TestCase):
         hi=np.array([5,6,10,6,5,6,7,6,5],float)
         lo=np.array([8,7,6,7,8,7,6,7,8],float)
         x=structure_labels(hi,lo,ts,BAR_MS)
-        self.assertIsNone(x.iloc[3].high_pivot_1_ts_ms)
+        self.assertTrue(pd.isna(x.iloc[3].high_pivot_1_ts_ms))
         self.assertEqual(x.iloc[4].high_pivot_1_ts_ms,int(ts[2]))
         hi[3]=10
         tied=structure_labels(hi,lo,ts,BAR_MS)
@@ -20,7 +20,7 @@ class Phase4Tests(unittest.TestCase):
 
     def test_four_state_structure(self):
         ts=np.arange(18,dtype=np.int64)*BAR_MS
-        hi=np.full(18,5.); lo=np.full(18,4.)
+        hi=np.full(18,5.); lo=np.full(18,9.)
         hi[[2,6,10,14]]=[10,11,12,13]; lo[[4,8,12,16]]=[2,3,4,5]
         x=structure_labels(hi,lo,ts,BAR_MS)
         self.assertEqual(x.iloc[-1].structure_state,"BULLISH_STRUCTURE")
