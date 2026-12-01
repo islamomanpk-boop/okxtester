@@ -33,14 +33,28 @@ def threshold_state(asset="BTC", count=180):
 
 
 def four_hour_bar(index, *, count=16):
+    ts = index * FOUR_HOURS_MS
+    source_15m_manifest_ids = [
+        sha256_hex(f"4h-{index}-15m-{part}") for part in range(16)
+    ]
+    source_minute_manifest = sha256_hex(canonical_json_bytes({
+        "schema": "PHASE3_4H_SOURCE_MANIFEST_V1",
+        "four_hour_open_ts_ms": ts - FOUR_HOURS_MS,
+        "source_15m_manifest_ids": source_15m_manifest_ids,
+        "source_minute_event_count": 240,
+    }))
     return {
-        "ts": index * FOUR_HOURS_MS,
+        "ts": ts,
         "open": 100.0,
         "high": 101.0 + (index - 181) * 0.01,
         "low": 99.0 - (index - 181) * 0.01,
         "close": 100.0,
         "vol": 1000.0,
         "component_15m_count": count,
+        "source_15m_bar_manifest_ids": source_15m_manifest_ids,
+        "source_15m_bar_count": 16,
+        "source_minute_event_count": 240,
+        "source_minute_event_manifest_sha256": source_minute_manifest,
     }
 
 
