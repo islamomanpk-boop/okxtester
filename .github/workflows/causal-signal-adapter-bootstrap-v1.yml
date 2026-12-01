@@ -6,12 +6,6 @@ on:
       - paper-evidence-v1
     paths:
       - "ops/trigger-causal-signal-bootstrap-v1.txt"
-  pull_request:
-    branches:
-      - price-action-v1
-    paths:
-      - "ops/trigger-causal-signal-bootstrap-v1.txt"
-      - ".github/workflows/causal-signal-adapter-bootstrap-v1.yml"
   workflow_dispatch:
 
 concurrency:
