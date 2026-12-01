@@ -1249,7 +1249,7 @@ Waiting-path median favourable/adverse excursions: E1 17.96/9.40 bps (n=2,061); 
 
 ### 12.75 Post-reference adverse-path and overlap-cluster descriptives — 2026-11-30
 
-The next bounded descriptive pass succeeded in GitHub Actions [run 46485273539](https://github.com/islamomanpk-boop/okxtester/actions/runs/46485273539); 9/9 synthetic tests passed. Artifact ID `15408093290`, ZIP SHA-256 `84218440ac2f80582c24991a550572a86f45c96ae45df8cd5f8cbef28978532d`. It retains the same 2,856 candidates and adds 292 method/family/asset/side/boundary/disposition path groups and 150 overlap-cluster adverse-path groups.
+The next bounded descriptive pass succeeded in GitHub Actions [run 46485273539](https://github.com/islamomanpk-boop/okxtester/actions/runs/46485273539); 10/10 synthetic tests passed. Artifact ID `15408093290`, ZIP SHA-256 `84218440ac2f80582c24991a550572a86f45c96ae45df8cd5f8cbef28978532d`. It retains the same 2,856 candidates and adds 292 method/family/asset/side/boundary/disposition path groups and 150 overlap-cluster adverse-path groups.
 
 At the pooled method level, candidate-level P50/P90 adverse excursion (bps) at 15m/60m/240m respectively: E0 16.10/51.13, 32.80/107.80, 64.13/205.19; E1 18.96/62.68, 35.69/121.75, 68.22/210.10; E2 17.97/63.85, 35.67/118.53, 67.07/209.94; E3 3m 16.04/51.07, 33.98/109.04, 63.81/199.87; E3 5m 16.37/51.80, 33.14/104.14, 62.32/193.99. Equal-weighted overlap-cluster median P50/P90 distributions are reported separately in `docs/research_checkpoints/2026-11-30_phase3_post_reference_adverse_path_v1.md`.
 
@@ -1471,7 +1471,7 @@ Frozen pre-analysis contract: `docs/research_checkpoints/2026-12-01_phase1_uptre
 
 ## 18. Phase 1 causal structure V1 first descriptive pass — 2026-12-01
 
-Results checkpoint: `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_structure_results_v1.md`. GitHub Actions [run 46588313620](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588313620) succeeded; 9/9 synthetic tests passed. Frozen source hashes matched. The study generated 408 causal 4H bullish-structure episodes across BTC, ETH, SOL, DOGE and AVAX, 2,040 forward-path rows, monthly/quarterly/ISO-week coverage, daily-context summaries and cross-asset overlap diagnostics.
+Results checkpoint: `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_structure_results_v1.md`. GitHub Actions [run 46588313620](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588313620) succeeded; 9/9 synthetic tests passed. Frozen source hashes matched. The study generated 408 causal 4H bullish-structure episodes across BTC, ETH, SOL, DOGE and AVAX, 2,040 forward-path rows, monthly/quarterly/ISO-week coverage, daily-context summaries, daily-context-stratified forward paths and cross-asset overlap diagnostics.
 
 This is a first descriptive pass, not Phase 1 completion or strategy validation. Median episode duration was 20–24 hours; most 4H bullish episodes began while daily structure was not bullish. Seven-day favourable and adverse first-passage results are asset-specific, and median seven-day close returns were negative for all five assets. Cross-asset dependence is material: 566 overlapping episode pairs and peak concurrency of five.
 
