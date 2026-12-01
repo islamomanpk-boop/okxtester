@@ -118,7 +118,8 @@ class PublicMarketCaptureTests(unittest.TestCase):
             summary = verify_ledger(Path(temp) / "events_20261201.jsonl")
         self.assertTrue(summary["valid"])
         self.assertEqual(summary["rows"], 1)
-        self.assertGreater(summary["head_hash"].count("0"), 0)
+        self.assertEqual(len(summary["head_hash"]), 64)
+        self.assertNotEqual(summary["head_hash"], "0" * 64)
 
     def test_unknown_channel_is_ignored_not_misclassified(self):
         raw = json.dumps({
