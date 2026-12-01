@@ -43,6 +43,19 @@ The downloaded G0-05 canonical artifact was checked independently. This audit va
 
 The rejection group-ID case mismatch found during integration was corrected to preserve the canonical lowercase rejection direction. Breakout group IDs retain the canonical uppercase direction.
 
+### 3.1 G0-04 raw-crossing to G0-05 breakout reference reconciliation
+
+A direct, read-only join was also run between the frozen G0-04 raw-crossing artifact and the G0-05 canonical ledger:
+
+- G0-04 raw crossing CSV SHA-256: `d8c5958f74b4fe4b75b876eb057642a2dae56167c7fc616764d170983901df20`.
+- G0-04 expanding-prior threshold table SHA-256: `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d`.
+- All 2,861 G0-04 raw crossings joined one-to-one to the 2,861 G0-05 BREAKOUT_CONTINUATION rows using `asset|direction|signal_time_ms|context_snapshot_ms`; zero left-only or right-only rows.
+- G0-05 cohort labels matched all 2,861 reference rows: 794 STRICT_P25, 244 BROAD_ONLY, 1,561 NOT_ELIGIBLE and 262 WARMUP.
+- All 2,599 non-warmup threshold values matched the expanding-prior P25/P40 reference value; all 262 WARMUP rows correctly had no threshold value.
+- Frozen upper boundary, lower boundary and channel width matched all 2,861 rows. Efficiency and overlap matched all 2,599 rows where those warmup values exist; the remaining 262 warmup rows were unavailable on both sides.
+
+This is an artifact-to-artifact historical reference reconciliation. It did not feed historical candles into the prospective engine, create prospective candidate events, or write to a paper evidence ledger.
+
 ## 4. Remaining Stage 2 acceptance work
 
 1. Build a separate historical-reference test harness that replays bounded G0-04/G0-05 reference cases without writing historical observations into the prospective candidate ledger or relabelling them as prospective.
