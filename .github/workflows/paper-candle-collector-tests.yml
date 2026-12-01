@@ -16,6 +16,9 @@ on:
     paths:
       - "src/okx_confirmed_candle_collector_v1.py"
       - "src/paper_evidence_ledger_v1.py"
+      - "tests/test_phase3_candidate_event_recorder_v1.py"
+      - "src/phase3_candidate_event_recorder_v1.py"
+      - "src/phase3_candidate_event_adapter_v1.py"
       - "requirements-paper-capture.txt"
       - "tests/test_okx_confirmed_candle_collector_v1.py"
       - ".github/workflows/paper-candle-collector-tests.yml"
