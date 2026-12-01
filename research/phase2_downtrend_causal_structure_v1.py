@@ -232,8 +232,8 @@ def process_asset(asset: str, minute: pd.DataFrame) -> tuple[list[dict], list[di
         start_available = int(labels4h.iloc[i]["available_ts_ms"])
         later_nonbearish = next((k for k in range(i + 1, len(states))
                               if states[k] != "BEARISH_STRUCTURE"), None)
-        end_available = int(labels4h.iloc[later_nonbull]["available_ts_ms"]) if later_nonbull is not None else None
-        end_i = later_nonbull if later_nonbull is not None else len(states)
+        end_available = int(labels4h.iloc[later_nonbearish]["available_ts_ms"]) if later_nonbearish is not None else None
+        end_i = later_nonbearish if later_nonbearish is not None else len(states)
         episode_id = f"{asset}-DN-{number:04d}"
         reference_index = int(np.searchsorted(ts1m, start_available, side="left"))
         start_dt = pd.to_datetime(start_available, unit="ms", utc=True)
@@ -246,7 +246,7 @@ def process_asset(asset: str, minute: pd.DataFrame) -> tuple[list[dict], list[di
             "start_4h_bar_ts_ms": int(labels4h.iloc[i]["bar_ts_ms"]),
             "start_available_ts_ms": start_available,
             "end_available_ts_ms": end_available,
-            "episode_end_censored": later_nonbull is None,
+            "episode_end_censored": later_nonbearish is None,
             "duration_4h_bars": int(end_i - i),
             "reference_1m_ts_ms": int(ts1m[reference_index]) if reference_index < len(ts1m) else None,
             "reference_open": float(minute.iloc[reference_index]["open"]) if reference_index < len(ts1m) else None,
