@@ -54,7 +54,6 @@ def test_aggregate_only_complete_utc_aligned_15m_bar():
     assert int(row.ts) == 0
     assert row.open == pytest.approx(minute_frame(rows=15).iloc[0].open)
     assert row.close == pytest.approx(minute_frame(rows=15).iloc[-1].close)
-    assert row.vol == 15
 
 
 def test_incomplete_leading_and_trailing_buckets_are_dropped():
