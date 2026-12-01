@@ -232,10 +232,10 @@ The draft PR remains unmerged. Gate 0 remains CONDITIONAL HOLD; Gate 1 remains C
 
 ## 10. Prospective rejection-boundary state machine — synthetic validation PASS
 
-Added `src/phase3_rejection_boundary_state_v1.py` with a checkpointable per-snapshot 15m boundary state machine. It preserves the accepted historical mechanics: independent upper/lower boundaries, touch/rejection thresholds, first-rejection-only emission, separation closure without starting a same-candle next test, 15m-gap closure, segment increment, and rank reset. It serializes active tests, counters, ranks, segment and closed-test state for deterministic restart.
+Added `src/phase3_rejection_boundary_state_v1.py` with a checkpointable per-snapshot 15m boundary state machine. It preserves the accepted historical mechanics: independent upper/lower boundaries, touch/rejection thresholds, first-rejection-only emission, separation closure without starting a same-candle next test, 15m-gap closure, segment increment, and rank reset. It serializes active tests, counters, ranks, segment and closed-test state for deterministic restart, and now enforces suppression of the first 15m candle when the snapshot contract requires it.
 
 The focused suite was extended to compare incremental emitted rejection identities and first-rejection OHLC against the accepted `research/sideways_boundary_events_historical_v1.py::process_snapshot` reference on a synthetic fixture. It also tests independent sides, threshold boundaries, separation, gaps, rank/segment reset, checkpoint/restart without duplicate emission, half-open snapshot bounds, and fail-closed input/checkpoint handling.
 
-CI passed: **71 tests passed** in [run 46627659403](https://github.com/islamomanpk-boop/okxtester/actions/runs/46627659403).
+CI passed: **72 tests passed** in [run 46627806508](https://github.com/islamomanpk-boop/okxtester/actions/runs/46627659403).
 
 **Disposition:** `REJECTION_BOUNDARY_STATE_SYNTHETIC_AND_REFERENCE_FIXTURES_PASS`. This is a tested state-machine component only. It has not yet been wired to prospective market capture, does not emit G0-05 candidate rows, and does not validate the full G0-05 confirmation/first-execution-minute lifecycle. Candidate generation remains disabled.
