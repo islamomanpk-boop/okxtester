@@ -571,3 +571,16 @@ Entry/path variant expansion is now frozen. Next prepare a Phase 3 evidence-and-
 Checkpoint: docs/research_checkpoints/2026-12-01_phase3_evidence_readiness_matrix_v1.md; research register section 12.88. Descriptive Phase 3 candidate, entry, stop/target geometry, OHLC path, conditional fill-scenario and cluster research is substantially complete. Verified exchange fills / execution-grade replay remain open.
 
 Formal status unchanged: G0-04/G0-05 accepted/closed; G0-03/G0-07/G0-08/G0-09 open; Gate 0 CONDITIONAL HOLD; Gate 1 complete; Gates 2+ not formally closed. Next bounded focus is G0-07 historical L2/replay semantics and G0-09 stop/funding trigger provenance. G0-03 is only a narrow exact settlement mark/time follow-up; G0-08 is materiality-only, with no repeat fee checks.
+
+## 11. Phase 3 research-only acceptance decision — 2026-12-01
+
+The user explicitly approved a **research-only Phase 3 route**, accepting G0-07 and G0-09 as documented limitations rather than continuing open-ended historical provenance searches. The full decision is recorded in `docs/research_checkpoints/2026-12-01_phase3_research_only_acceptance_decision_v1.md`.
+
+- **G0-07:** accepted as a research limitation; historical L2 continuity, empty-side semantics, queue/latency/market-impact and execution-grade replay are not established. No verified-fill or execution-grade claim.
+- **G0-09:** accepted as a research limitation; historical account stop-trigger type and exact funding/mark assessment provenance are not established. No inference about an individual historical order's settings.
+- **G0-03:** exact funding assessment mark/time remains unresolved; retain existing coverage/integration results and label candle-close values as proxies.
+- **G0-08:** historical effective-dated fees/instrument metadata remain incomplete; retain the already verified current demo snapshot and frozen research assumptions. Do not repeat fee probes or broad metadata audits absent a concrete material defect.
+
+**Gate status:** Gate 0 remains CONDITIONAL HOLD / not technically passed; Gate 1 remains COMPLETE. This user-approved research-only route is not a Gate 0 pass. It permits bounded, assumption-labelled OHLC scenario research using the frozen five-asset cohort and existing artifacts. It does not permit claims of historical fills, execution-grade replay, realized PnL, profitability, or live readiness. Do not begin Phases 1, 2, 4 or 5 before Phase 3 is formally closed.
+
+**Next action:** close out the already predeclared execution-contract scenario accounting on the frozen cohort; do not add entry variants or repeat fee/funding/L2/trigger-provenance searches. Keep proxy fills, unfilled bounds, gaps, ambiguity, expiry, missing-data censoring and cluster dependence explicit.
