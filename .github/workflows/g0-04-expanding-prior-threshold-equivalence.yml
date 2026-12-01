@@ -11,7 +11,7 @@ on:
       - src/expanding_prior_threshold_v1.py
   pull_request:
     branches:
-      - main
+      - price-action-v1
     paths:
       - .github/workflows/g0-04-expanding-prior-threshold-equivalence.yml
       - scripts/verify_expanding_prior_threshold_artifact_v1.py
