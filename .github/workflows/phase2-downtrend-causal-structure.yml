@@ -1,5 +1,5 @@
 name: Phase 2 Causal Downtrend Structure V1
-# Workflow revision: include pooled secondary summaries and insufficient-structure run counts.
+# Workflow revision: rerun final 12-test Phase 2 suite after report-completeness update.
 
 on:
   workflow_dispatch:
