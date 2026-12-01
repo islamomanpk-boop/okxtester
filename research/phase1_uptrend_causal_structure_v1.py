@@ -235,8 +235,13 @@ def process_asset(asset: str, minute: pd.DataFrame) -> tuple[list[dict], list[di
         end_i = later_nonbull if later_nonbull is not None else len(states)
         episode_id = f"{asset}-UP-{number:04d}"
         reference_index = int(np.searchsorted(ts1m, start_available, side="left"))
+        start_dt = pd.to_datetime(start_available, unit="ms", utc=True)
         row = {
             "asset": asset, "episode_id": episode_id,
+            "start_utc_date": start_dt.strftime("%Y-%m-%d"),
+            "start_utc_month": start_dt.strftime("%Y-%m"),
+            "start_utc_quarter": f"{start_dt.year}-Q{((start_dt.month - 1) // 3) + 1}",
+            "start_utc_week": start_dt.strftime("%G-W%V"),
             "start_4h_bar_ts_ms": int(labels4h.iloc[i]["bar_ts_ms"]),
             "start_available_ts_ms": start_available,
             "end_available_ts_ms": end_available,
@@ -265,6 +270,7 @@ def process_asset(asset: str, minute: pd.DataFrame) -> tuple[list[dict], list[di
         "4h_insufficient_structure_bars": int(sum(x == "INSUFFICIENT_STRUCTURE" for x in states)),
         "bullish_episodes": int(len(episodes)),
         "daily_bullish_bars": int((labels1d["state"] == "BULLISH_STRUCTURE").sum()),
+        "data_end_available_ts_ms": int(labels4h.iloc[-1]["available_ts_ms"]),
     }
     return episodes, paths, metadata
 
@@ -275,29 +281,111 @@ def summarize(paths: pd.DataFrame) -> pd.DataFrame:
         return pd.DataFrame()
     numeric = ("close_return_pct", "mfe_pct", "mae_pct", "minutes_to_mfe", "minutes_to_mae")
     for (asset, hours), group in paths.groupby(["asset", "horizon_hours"], sort=True):
+        complete_mask = group["horizon_complete"].astype(bool)
+        complete_group = group.loc[complete_mask]
+        partial_group = group.loc[~complete_mask]
         row = {
             "asset": asset, "horizon_hours": int(hours),
             "episodes": int(group["episode_id"].nunique()),
-            "complete_horizons": int(group["horizon_complete"].sum()),
-            "incomplete_horizons": int((~group["horizon_complete"]).sum()),
+            "complete_horizons": int(complete_mask.sum()),
+            "incomplete_horizons": int((~complete_mask).sum()),
         }
         for col in numeric:
-            values = pd.to_numeric(group[col], errors="coerce").dropna()
-            row[f"{col}_median"] = float(values.median()) if len(values) else None
-            row[f"{col}_p75"] = float(values.quantile(0.75)) if len(values) else None
+            complete_values = pd.to_numeric(complete_group[col], errors="coerce").dropna()
+            partial_values = pd.to_numeric(partial_group[col], errors="coerce").dropna()
+            row[f"{col}_median"] = float(complete_values.median()) if len(complete_values) else None
+            row[f"{col}_p75"] = float(complete_values.quantile(0.75)) if len(complete_values) else None
+            row[f"{col}_partial_observed_median"] = float(partial_values.median()) if len(partial_values) else None
         if int(hours) == 168:
             for col in [c for c in group.columns if c.startswith("first_up_") or c.startswith("first_down_")]:
-                values = pd.to_numeric(group[col], errors="coerce")
-                row[f"{col}_hit_count"] = int(values.notna().sum())
-                complete_mask = group["horizon_complete"].astype(bool)
-                denominator = int(complete_mask.sum())
+                complete_values = pd.to_numeric(complete_group[col], errors="coerce")
+                partial_values = pd.to_numeric(partial_group[col], errors="coerce")
+                denominator = int(len(complete_group))
+                row[f"{col}_complete_hit_count"] = int(complete_values.notna().sum())
                 row[f"{col}_complete_denominator"] = denominator
                 row[f"{col}_hit_rate_pct_of_complete_horizons"] = (
-                    float(values[complete_mask].notna().mean() * 100) if denominator else None
+                    float(complete_values.notna().mean() * 100) if denominator else None
                 )
+                row[f"{col}_partial_observed_hit_count"] = int(partial_values.notna().sum())
         rows.append(row)
     return pd.DataFrame(rows)
 
+
+def build_calendar_coverage(episodes: pd.DataFrame) -> pd.DataFrame:
+    """Count episode starts by asset and UTC month, quarter and ISO week."""
+    rows = []
+    if episodes.empty:
+        return pd.DataFrame()
+    for period_type, column in (
+        ("month", "start_utc_month"),
+        ("quarter", "start_utc_quarter"),
+        ("iso_week", "start_utc_week"),
+    ):
+        totals = episodes.groupby(column).agg(
+            period_episodes=("episode_id", "count"),
+            assets_with_episodes=("asset", "nunique"),
+        )
+        for (asset, period), group in episodes.groupby(["asset", column], sort=True):
+            total = totals.loc[period]
+            rows.append({
+                "period_type": period_type,
+                "period": period,
+                "asset": asset,
+                "asset_episode_starts": int(len(group)),
+                "all_asset_episode_starts_in_period": int(total["period_episodes"]),
+                "assets_with_episode_starts_in_period": int(total["assets_with_episodes"]),
+            })
+    return pd.DataFrame(rows)
+
+
+def overlap_diagnostics(episodes: pd.DataFrame, data_end_by_asset: dict) -> dict:
+    """Count cross-asset episode interval overlaps and simultaneous calendar weeks."""
+    intervals = []
+    for row in episodes.to_dict("records"):
+        start = int(row["start_available_ts_ms"])
+        end_value = row.get("end_available_ts_ms")
+        end = int(end_value) if pd.notna(end_value) else int(data_end_by_asset[row["asset"]])
+        if end > start:
+            intervals.append({
+                "asset": row["asset"], "episode_id": row["episode_id"],
+                "start": start, "end": end,
+            })
+
+    events = []
+    for item in intervals:
+        events.append((item["start"], 1))
+        events.append((item["end"], -1))
+    # Half-open intervals: process episode endings before starts at the same timestamp.
+    events.sort(key=lambda item: (item[0], item[1]))
+    concurrent = peak = 0
+    for _, delta in events:
+        concurrent += delta
+        peak = max(peak, concurrent)
+
+    overlapping_pairs = 0
+    for i, left in enumerate(intervals):
+        for right in intervals[i + 1:]:
+            if left["asset"] == right["asset"]:
+                continue
+            if max(left["start"], right["start"]) < min(left["end"], right["end"]):
+                overlapping_pairs += 1
+
+    if episodes.empty:
+        multi_asset_weeks = 0
+        weeks_with_episodes = 0
+    else:
+        weekly_assets = episodes.groupby("start_utc_week")["asset"].nunique()
+        multi_asset_weeks = int((weekly_assets >= 2).sum())
+        weeks_with_episodes = int(len(weekly_assets))
+    return {
+        "episode_intervals_compared": int(len(intervals)),
+        "cross_asset_overlapping_episode_pairs": int(overlapping_pairs),
+        "peak_concurrent_bullish_episodes_across_assets": int(peak),
+        "utc_iso_weeks_with_episode_starts": weeks_with_episodes,
+        "utc_iso_weeks_with_multiple_assets_starting_episodes": multi_asset_weeks,
+        "overlap_definition": "Half-open [episode_start_available, first_nonbullish_close); censored episodes end at final complete 4H close. Pairs counted only across different assets.",
+        "dependence_warning": "Overlapping episodes and common-calendar weeks are dependent observations, not independent trades.",
+    }
 
 def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
     frozen = json.loads(preflight_metadata.read_text(encoding="utf-8"))
@@ -319,9 +407,16 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
     episodes_df = pd.DataFrame(all_episodes)
     paths_df = pd.DataFrame(all_paths)
     summary_df = summarize(paths_df)
+    calendar_df = build_calendar_coverage(episodes_df)
+    data_end_by_asset = {x["asset"]: x["data_end_available_ts_ms"] for x in asset_metadata}
+    overlap_meta = overlap_diagnostics(episodes_df, data_end_by_asset)
     episodes_df.to_csv(output / "phase1_uptrend_episode_ledger_v1.csv", index=False)
     paths_df.to_csv(output / "phase1_uptrend_forward_paths_v1.csv", index=False)
     summary_df.to_csv(output / "phase1_uptrend_forward_summary_v1.csv", index=False)
+    calendar_df.to_csv(output / "phase1_uptrend_calendar_coverage_v1.csv", index=False)
+    (output / "phase1_uptrend_overlap_diagnostics_v1.json").write_text(
+        json.dumps(overlap_meta, indent=2) + "\\n", encoding="utf-8"
+    )
     metadata = {
         "study": "Phase 1 causal uptrend price-structure descriptive study V1",
         "protocol": "docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md",
@@ -336,6 +431,8 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
         "episode_count": int(len(episodes_df)),
         "path_row_count": int(len(paths_df)),
         "summary_row_count": int(len(summary_df)),
+        "calendar_coverage_row_count": int(len(calendar_df)),
+        "overlap_diagnostics": overlap_meta,
     }
     (output / "run_metadata_v1.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     return metadata
