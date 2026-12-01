@@ -41,6 +41,7 @@
       "4h_insufficient_structure_bars": 14,
       "bullish_episodes": 83,
       "daily_bullish_bars": 127,
+      "data_end_available_ts_ms": 1795089600000,
       "source_sha256": "3afab3d60387c87fc4b96f54911538fea6bbb7682b2e18001537bc4359da6633"
     },
     {
@@ -52,6 +53,7 @@
       "4h_insufficient_structure_bars": 21,
       "bullish_episodes": 91,
       "daily_bullish_bars": 129,
+      "data_end_available_ts_ms": 1795089600000,
       "source_sha256": "8a2924bcb23bd5963cd1c46b8871475ff7ff4a3c8d8bed6325dbd406ec0552d2"
     },
     {
@@ -63,6 +65,7 @@
       "4h_insufficient_structure_bars": 15,
       "bullish_episodes": 78,
       "daily_bullish_bars": 97,
+      "data_end_available_ts_ms": 1795089600000,
       "source_sha256": "8ed0a2efade22a11aa50f4511cdab3d32f438759f7acd7819ccbe41ab92ac0b3"
     },
     {
@@ -74,6 +77,7 @@
       "4h_insufficient_structure_bars": 21,
       "bullish_episodes": 81,
       "daily_bullish_bars": 75,
+      "data_end_available_ts_ms": 1795089600000,
       "source_sha256": "eabf087b1a782d316fa1560b10fc4ee7adfc0adb426ef3d1158dc18c248c40f4"
     },
     {
@@ -85,10 +89,21 @@
       "4h_insufficient_structure_bars": 16,
       "bullish_episodes": 75,
       "daily_bullish_bars": 79,
+      "data_end_available_ts_ms": 1795089600000,
       "source_sha256": "44ac7db951247a374aecba845336517b82b2655489920d62ec70f9b02fccdfd5"
     }
   ],
   "episode_count": 408,
   "path_row_count": 2040,
-  "summary_row_count": 25
+  "summary_row_count": 25,
+  "calendar_coverage_row_count": 342,
+  "overlap_diagnostics": {
+    "episode_intervals_compared": 408,
+    "cross_asset_overlapping_episode_pairs": 566,
+    "peak_concurrent_bullish_episodes_across_assets": 5,
+    "utc_iso_weeks_with_episode_starts": 57,
+    "utc_iso_weeks_with_multiple_assets_starting_episodes": 55,
+    "overlap_definition": "Half-open [episode_start_available, first_nonbullish_close); censored episodes end at final complete 4H close. Pairs counted only across different assets.",
+    "dependence_warning": "Overlapping episodes and common-calendar weeks are dependent observations, not independent trades."
+  }
 }
