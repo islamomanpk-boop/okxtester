@@ -33,6 +33,11 @@ jobs:
         run: |
           python -m py_compile src/phase3_paper_risk_policy_v1.py
           python -m py_compile tests/test_phase3_paper_risk_policy_v1.py
+      - name: Verify equity-basis controls are present
+        run: |
+          grep -q '"equity_reset_policy"' src/phase3_paper_risk_policy_v1.py
+          grep -q '"equity_replenishment_policy"' src/phase3_paper_risk_policy_v1.py
+          grep -q '"drawdown_treatment"' src/phase3_paper_risk_policy_v1.py
       - name: Run isolated risk-policy guard tests
         env:
           PYTHONPATH: src
