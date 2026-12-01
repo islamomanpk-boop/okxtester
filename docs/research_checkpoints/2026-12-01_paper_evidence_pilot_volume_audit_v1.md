@@ -60,3 +60,24 @@ Do not enable a recurring or continuous collector using the current all-events c
 - Raw source evidence and transformed aggregates must remain distinguishable.
 - A reconnect or missing interval remains an explicit evidence gap; never silently fill it.
 - Existing completed five-phase descriptive research remains closed and unchanged.
+
+## V2 implementation checkpoint — 2026-12-01
+
+The first storage-compaction module is now implemented separately from the V1 recorder:
+
+- `src/okx_paper_event_compactor_v1.py`
+- `tests/test_okx_paper_event_compactor_v1.py`
+- `.github/workflows/paper-evidence-v2-compactor-tests.yml`
+
+The isolated module:
+- emits confirmed 1m candles only and labels their confirmation state;
+- keeps the latest ticker observation per instrument/exchange-second;
+- aggregates trades per instrument/exchange-second with deterministic ordering, duplicate trade-ID handling, exact decimal arithmetic, directional counts/sizes, total size, VWAP, high/low, first/last prices and source-message hashes;
+- explicitly labels trade aggregates as transformed data, not raw tick-level evidence;
+- preserves event and receipt timestamps and emits no synthetic empty-interval rows.
+
+Validation: **8/8 V2 unit tests passed**, including hash-chained ledger append/verification and malformed-trade regression coverage. GitHub Actions:
+- [V2 compactor tests — 46610784531](https://github.com/islamomanpk-boop/okxtester/actions/runs/46610784531)
+- [Existing paper-ledger tests — 46610784296](https://github.com/islamomanpk-boop/okxtester/actions/runs/46610784296)
+
+**Not yet complete:** the compactor is not yet wired into the WebSocket capture loop. No 30-minute V2 capture has run, no V2 storage rate has been measured, and no continuous/scheduled service is approved. The V1 recorder and its successful artifact remain unchanged.
