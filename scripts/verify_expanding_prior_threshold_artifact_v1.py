@@ -12,7 +12,11 @@ import hashlib
 import json
 import math
 import zipfile
+import sys
 from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
 
 from src.expanding_prior_threshold_v1 import (
     ExpandingPriorThresholdState,
