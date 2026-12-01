@@ -13,6 +13,7 @@ from typing import Any
 
 MINUTE_MS = 60_000
 FIFTEEN_MIN_MS = 15 * MINUTE_MS
+FOUR_HOUR_MS = 4 * 60 * 60_000
 FAILURE_HORIZON_MS = 12 * 60 * MINUTE_MS
 SCHEMA_VERSION = "PHASE3_BREAKOUT_FAILURE_OBSERVER_V1"
 
@@ -92,7 +93,7 @@ class BreakoutContinuationObserver:
         if not isinstance(context, dict):
             raise ValueError("context must be an object")
         snapshot = _integer(context.get("snapshot_ms"), "context.snapshot_ms")
-        if snapshot <= 0 or snapshot > bar_open_ms:
+        if snapshot <= 0 or snapshot % FOUR_HOUR_MS or snapshot > bar_open_ms:
             raise ValueError("context snapshot is future-dated or invalid")
         upper = _finite(context.get("upper"), "context.upper")
         lower = _finite(context.get("lower"), "context.lower")
@@ -120,7 +121,7 @@ class BreakoutContinuationObserver:
             raise ValueError("unsupported causal threshold policy or population")
         if prior_count < 180:
             raise ValueError("causal threshold warm-up is incomplete")
-        if calibration_start <= 0 or calibration_end < calibration_start or calibration_end >= snapshot:
+        if (calibration_start <= 0 or calibration_start % FOUR_HOUR_MS\n                or calibration_end % FOUR_HOUR_MS or calibration_end < calibration_start\n                or calibration_end >= snapshot):
             raise ValueError("causal threshold calibration must be strictly prior to snapshot")
         if not isinstance(manifest_id, str) or len(manifest_id) != 64 or any(ch not in "0123456789abcdef" for ch in manifest_id):
             raise ValueError("source SHA-256 manifest identity is invalid")
