@@ -161,10 +161,11 @@ class SafetyBoundaryTests(unittest.TestCase):
                         self.fail("second collector unexpectedly acquired the lock")
 
     def test_corrupted_ledger_is_not_accepted_for_resume(self):
-        self.path.write_text('{"not":"a valid ledger"}\n')
-        with self.assertRaises(ValueError):
-            verify_ledger(self.path)
-
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "corrupted.jsonl"
+            path.write_text('{"not":"a valid ledger"}\\n')
+            with self.assertRaises(ValueError):
+                verify_ledger(path)
 
 if __name__ == "__main__":
     unittest.main()
