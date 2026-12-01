@@ -39,6 +39,8 @@ def build_group(rows, with_context):
             continue
         key = (row["asset"], row["daily_context"]) if with_context else (row["asset"],)
         groups[key].append(row)
+        pooled_key = ("ALL_ASSETS_POOLED", row["daily_context"]) if with_context else ("ALL_ASSETS_POOLED",)
+        groups[pooled_key].append(row)
     return groups
 
 def expected_values(rows):
