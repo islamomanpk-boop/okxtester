@@ -109,10 +109,35 @@ class BreakoutContinuationObserver:
             raise ValueError("both causal threshold quantiles must be present")
         if p25 is not None and (p25 < 0 or p40 < p25):
             raise ValueError("invalid causal threshold ordering")
+        policy = context.get("threshold_policy_id")
+        population = context.get("threshold_population_id")
+        prior_count = _integer(context.get("threshold_prior_observation_count"), "context.threshold_prior_observation_count")
+        calibration_start = _integer(context.get("threshold_calibration_start_ts_ms"), "context.threshold_calibration_start_ts_ms")
+        calibration_end = _integer(context.get("threshold_calibration_end_ts_ms"), "context.threshold_calibration_end_ts_ms")
+        manifest_id = context.get("source_sha256_manifest_id")
+        source_paths = context.get("source_file_paths")
+        if policy != "EXPANDING_PRIOR" or population != "UNIQUE_4H_FEATURE_ROWS":
+            raise ValueError("unsupported causal threshold policy or population")
+        if prior_count < 180:
+            raise ValueError("causal threshold warm-up is incomplete")
+        if calibration_start <= 0 or calibration_end < calibration_start or calibration_end >= snapshot:
+            raise ValueError("causal threshold calibration must be strictly prior to snapshot")
+        if not isinstance(manifest_id, str) or len(manifest_id) != 64 or any(ch not in "0123456789abcdef" for ch in manifest_id):
+            raise ValueError("source SHA-256 manifest identity is invalid")
+        if not isinstance(source_paths, list) or not source_paths or any(not isinstance(x, str) or not x.strip() for x in source_paths):
+            raise ValueError("source file provenance paths are required")
+        if not 0 <= efficiency <= 1 or not 0 <= overlap <= 1:
+            raise ValueError("efficiency and overlap must be within [0, 1]")
         return {
             "snapshot_ms": snapshot, "upper": upper, "lower": lower,
             "channel_width_pct": width, "efficiency": efficiency,
             "overlap": overlap, "threshold_p25": p25, "threshold_p40": p40,
+            "threshold_policy_id": policy, "threshold_population_id": population,
+            "threshold_prior_observation_count": prior_count,
+            "threshold_calibration_start_ts_ms": calibration_start,
+            "threshold_calibration_end_ts_ms": calibration_end,
+            "source_sha256_manifest_id": manifest_id,
+            "source_file_paths": list(source_paths),
         }
 
     @staticmethod
@@ -176,6 +201,13 @@ class BreakoutContinuationObserver:
                             "overlap": ctx["overlap"],
                             "threshold_p25": ctx["threshold_p25"],
                             "threshold_p40": ctx["threshold_p40"],
+                            "threshold_policy_id": ctx["threshold_policy_id"],
+                            "threshold_population_id": ctx["threshold_population_id"],
+                            "threshold_prior_observation_count": ctx["threshold_prior_observation_count"],
+                            "threshold_calibration_start_ts_ms": ctx["threshold_calibration_start_ts_ms"],
+                            "threshold_calibration_end_ts_ms": ctx["threshold_calibration_end_ts_ms"],
+                            "source_sha256_manifest_id": ctx["source_sha256_manifest_id"],
+                            "source_file_paths": list(ctx["source_file_paths"]),
                             "causal_cohort_label": cohort,
                             "source_context_snapshot_ms": ctx["snapshot_ms"],
                             "execution_mode": "NONE",
@@ -249,6 +281,8 @@ class FailedBreakoutObserver:
         lower = _finite(source.get("frozen_lower_boundary"), "source.frozen_lower_boundary")
         if available <= 0 or lower <= 0 or upper <= lower:
             raise ValueError("invalid source breakout timing or boundaries")
+        if self.last_bar_open_ms is not None and available <= self.last_bar_open_ms:
+            raise ValueError("source breakout was added after its first eligible observation bar")
         self.sources[source_id] = {
             "event_id": source_id, "asset": self.asset, "direction": direction,
             "signal_available_at_ts_ms": available,
