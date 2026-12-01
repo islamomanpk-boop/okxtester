@@ -47,9 +47,9 @@ Keep this project separate from older adaptive-bot, EMA-pullback, and unrelated 
 
 ## 3. Current project status
 
-### Current active phase: Phase 5 — Transition / Expansion (protocol frozen; implementation next)
+### Current phase status: Five-phase descriptive sequence complete
 
-Phases 1, 2 and 4 are closed at restricted descriptive scope under their dated closeout records. Phase 3 is closed only at restricted descriptive/OHLC scenario scope; its full execution-validated programme remains deferred. Phase 5 outcome analysis has not begun. The frozen protocol is `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causal_protocol_v1.md`; next implement the detector and synthetic tests before running any five-asset outcome analysis.
+Phases 1, 2, 4 and 5 are closed at restricted descriptive regime-research scope. Phase 3 is closed at restricted descriptive/OHLC scenario scope; its full execution-validated trading-system programme remains deferred. The five-phase descriptive sequence is complete. There is no active regime phase. The next optional task is a separately scoped cross-phase synthesis; it must not be treated as strategy selection or execution validation.
 
 The five-asset 1M source preflight and 1M-to-15M/4H aggregation checks are already archived and reused across the descriptive phases. Do not repeat those audits absent a source hash change or concrete contradiction.
 
@@ -715,4 +715,13 @@ This closes the independent detector-reconstruction check for the frozen Phase 1
 
 The study remains descriptive: no entries, fills, execution, PnL, profitability or live readiness. Cross-asset overlap and bidirectional excursions are material; pooled results are secondary and dependence-labelled.
 
-**Phase 5 Transition/Expansion: ACTIVE — protocol frozen.** Protocol: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causal_protocol_v1.md`. Expansion requires ER(24 changes) >=0.50 and 24-return population RV >= the linear Q75 of the previous 540 completed RV observations, excluding current; direction is the sign of the 24-bar close displacement. Four-state 4H and 1D structure are context only. Next implement detector and synthetic/no-look-ahead tests before five-asset outcomes. Reuse frozen source hashes; do not repeat completed source, fee, funding or account-provenance audits. Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED.
+**Phase 5 Transition/Expansion: CLOSED at restricted descriptive scope only.** Results: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causal_structure_results_v1.md`; closeout: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_research_only_closeout_v1.md`. Main workflow [46595731203](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595731203) passed 9/9 tests. Independent workflow [46595866629](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595866629) reconstructed 115/115 episodes and seven-day paths and 324 summary fields with zero mismatches. The five-phase descriptive regime sequence is complete. Any cross-phase synthesis is a separately scoped next task. Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED.
+
+
+## 24. Phase 5 closeout — five-phase descriptive sequence complete — 2026-12-01
+
+**Phase 5: CLOSED at restricted descriptive regime-research scope only.** Results: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causal_structure_results_v1.md`; closeout: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_research_only_closeout_v1.md`. Main workflow [46595731203](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595731203) SUCCESS; 9/9 synthetic tests passed; 115 episodes (41 upward, 74 downward). Independent workflow [46595866629](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595866629) matched all 115 episode starts/metrics, all 115 seven-day paths and 324 per-asset/pooled summary fields with zero mismatches.
+
+The five-phase restricted descriptive regime-research sequence is complete. No strategy, fills, execution, PnL, profitability or live readiness is established. Phase 3's full execution-validated programme remains deferred; Gate 0 remains CONDITIONAL HOLD / NOT PASSED.
+
+**Next optional task:** a bounded cross-phase descriptive synthesis using the frozen Phase 1, Phase 2, Phase 3 restricted-scope, Phase 4 and Phase 5 results. Do not combine overlapping episodes as independent observations or tune thresholds after outcomes.
