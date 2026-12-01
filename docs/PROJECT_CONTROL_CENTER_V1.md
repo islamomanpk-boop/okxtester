@@ -750,3 +750,19 @@ Core conclusion: the five descriptive regimes produce asset-specific and overlap
 ## 28. Five-phase descriptive synthesis — 2026-12-01
 
 Cross-phase synthesis completed: `docs/research_checkpoints/2026-12-01_five_phase_descriptive_synthesis_v1.md`. It compares the frozen Phase 1–5 definitions, populations, independent checks, dependence limitations and trading-system boundaries. Event counts are not pooled because each phase uses a different unit. No strategy is selected. The next decision is whether to separately scope any reopening of the deferred Phase 3 execution-validated programme; no automatic reopening is authorized.
+
+
+## 29. Phase 3 bounded execution-validation reopening — 2026-12-01
+
+The owner explicitly authorized a separately scoped reopening. This does not overwrite the original Phase 3 descriptive closeout and does not pass Gate 0 or any later gate. Work is isolated on branch `phase3-execution-validation-v1` and tracked in draft PR [#5](https://github.com/islamomanpk-boop/okxtester/pull/5).
+
+- Scope and exclusions: `docs/research_checkpoints/2026-12-01_phase3_bounded_execution_validation_reopening_v1.md`.
+- Existing implementation audit: `docs/research_checkpoints/2026-12-01_phase3_execution_validation_stage_a_repository_audit_v1.md`.
+- Frozen scenario reconciliation workflow [46597779206](https://github.com/islamomanpk-boop/okxtester/actions/runs/46597779206): SUCCESS, 8/8 tests, 149,514 output rows, 2,856 candidate identities in each source layer.
+- Independent deterministic audit [46598128678](https://github.com/islamomanpk-boop/okxtester/actions/runs/46598128678): SUCCESS, 6/6 tests, exact source/output key coverage, no missing/extra/duplicate rows.
+- Stage C coverage report: `docs/research_checkpoints/2026-12-01_phase3_execution_scenario_coverage_stage_c_v1.md`.
+- Evidence/assumption register: `docs/research_checkpoints/2026-12-01_phase3_execution_evidence_assumption_register_v1.md`.
+
+The E1 touch/penetration results remain proxy-entry scenarios, not passive fill probabilities. E0/E3 stop/target contacts remain OHLC path events, not verified exits. E2 conditional path output has a material invalid-geometry share. Queue position, partial fills, trigger source, intrabar order and market impact remain unresolved. No PnL, profitability or strategy ranking is produced.
+
+**Current disposition:** bounded frozen-artifact reconciliation and evidence classification completed; execution-grade validity not established. Gate 0 remains CONDITIONAL HOLD; Gate 1 COMPLETE; Gates 2–7 are not promoted by this work. Do not repeat fees/funding/L2 audits or rerun market-data scans without a material documented defect.
