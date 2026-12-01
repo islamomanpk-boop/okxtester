@@ -44,7 +44,7 @@ def _linear_quantile(values: list[float], q: float) -> float:
 
 
 class ExpandingPriorThresholdState:
-    """Per-asset prior-context history; call threshold_for BEFORE observe_context."""
+    """Per-asset prior-context history; evaluate current snapshot before committing a matured prior context."""
 
     def __init__(self, asset: str, minimum_prior_contexts: int = 180):
         if not isinstance(asset, str) or not asset.strip():
@@ -93,10 +93,17 @@ class ExpandingPriorThresholdState:
     def observe_context(
         self,
         snapshot_ms: int,
-        channel_width_pct: float,
+        calibration_width_pct: float,
         completed_15m_rows: int,
     ) -> bool:
-        """Commit current context AFTER threshold evaluation; only exactly 16 rows qualify."""
+        """Commit a matured prior context after threshold evaluation.
+
+        calibration_width_pct must be the G0-04 historical_breakout_context width
+        at snapshot_ms (one 4H bar lagged), not the current detector feature width.
+        completed_15m_rows counts the 16 15M bars in that snapshot's following
+        4H window. In the live sequence, evaluate threshold_for(t) first, then
+        commit the prior snapshot t-4H once its following window is complete.
+        """
         snapshot = _integer(snapshot_ms, "snapshot_ms")
         rows = _integer(completed_15m_rows, "completed_15m_rows")
         if snapshot <= 0 or snapshot % FOUR_HOURS_MS:
@@ -104,7 +111,7 @@ class ExpandingPriorThresholdState:
         if self._last_observed_snapshot_ms is not None and snapshot <= self._last_observed_snapshot_ms:
             raise ValueError("observed contexts must be strictly increasing and unique")
 
-        width = float(channel_width_pct)
+        width = float(calibration_width_pct)
         if not math.isfinite(width) or width < 0:
             raise ValueError("channel_width_pct must be finite and non-negative")
         if rows < 0:
@@ -123,7 +130,7 @@ class ExpandingPriorThresholdState:
             "minimum_prior_contexts": self.minimum_prior_contexts,
             "last_observed_snapshot_ms": self._last_observed_snapshot_ms,
             "prior_contexts": [
-                {"snapshot_ms": timestamp, "channel_width_pct": width}
+                {"snapshot_ms": timestamp, "calibration_width_pct": width}
                 for timestamp, width in self._prior
             ],
         }
@@ -141,7 +148,7 @@ class ExpandingPriorThresholdState:
             if not isinstance(item, dict):
                 raise ValueError("prior context must be an object")
             timestamp = _integer(item.get("snapshot_ms"), "prior snapshot_ms")
-            width = float(item.get("channel_width_pct"))
+            width = float(item.get("calibration_width_pct"))
             if timestamp <= 0 or timestamp % FOUR_HOURS_MS:
                 raise ValueError("prior snapshot must be positive and 4H aligned")
             if previous is not None and timestamp <= previous:
