@@ -138,3 +138,54 @@ Verified identities from that canonical artifact:
 The canonical source manifest and report explicitly bind the G0-04 artifact ZIP digest and every source file's Git blob SHA-1 / SHA-256 / size / row count / schema. The source report recomputes all six G0-04 policy/population variants (15,594 threshold-event joins); the accepted G0-05 disposition builder selects `EXPANDING_PRIOR` + `UNIQUE_4H_FEATURE_ROWS` for rejection and breakout families. The independent verifier separately recomputes source identities, lifecycle and source links.
 
 **Important distinction:** G0-05's canonical historical ledger build and independent review are accepted historical evidence. They do not prove that a prospective streaming implementation has already matched those outputs. The source manifest ID is run-specific and must be treated as an immutable historical reference, not reused as the identity of a future prospective data stream.
+
+
+## 7. Completed historical population-selection reconciliation — 2026-12-01
+
+The bounded read-only reconciliation completed successfully in [workflow run 46627055399](https://github.com/islamomanpk-boop/okxtester/actions/runs/46627055399). Report artifact: `phase3-rejection-population-reconciliation-46627055399`; artifact SHA-256 `94da1fccd1cdbbc194796cb34f17ffa64d52fa57ac36664970be00ed57b1d6ce`.
+
+The run:
+- Verified all five pinned 1m source SHA-256 values and row counts.
+- Rebuilt open-labelled 15m bars using 15 consecutive 1m opens, left-closed bins, incomplete bins excluded, and no forward-fill.
+- Pinned and verified the exact G0-04 threshold artifact SHA-256 `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d`.
+- Reconstructed the prospective causal broad/strict snapshot population using the exact selected `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS` threshold.
+- Reused the accepted boundary-test state machine and compared immutable physical identities and first-rejection/boundary payloads against the historical ledger.
+
+Results:
+- Historical broad physical rejection events: **1,154**.
+- Prospective causal broad physical rejection events: **1,281**.
+- Exact common physical identities: **1,120**.
+- Historical-only: **34** (32 causal-threshold warm-up; 2 retrospective-only contexts not causally broad).
+- Prospective-only: **161**, all explained as causal broad additions outside the retrospective full-sample broad screen.
+- Common identity payload mismatches: **0**.
+- Unexplained historical-only identities: **0**.
+- Unexplained prospective-only identities: **0**.
+- G0-05 historical causal disposition counts recomputed exactly match the accepted source-audit disposition totals.
+- The strict-membership labels differ on some common physical identities (6 historical-strict-only; 168 prospective-strict-only). This is a cohort-membership change under the causal versus retrospective thresholds, not a physical identity or payload mismatch.
+
+**Disposition:** `POPULATION_SELECTION_RECONCILED_WITH_EXPLAINED_DELTAS`. The former blocker about unexplained rejection-population identity/source differences is resolved for this bounded historical comparison. The report deliberately retains status `RECONCILIATION_COMPLETED_POPULATION_DELTA_REQUIRES_REVIEW` because the historical 15m files were not hash-pinned; the comparison uses deterministically derived 15m bars from the pinned 1m inputs. No unexplained differences remain, but this is not a byte-for-byte replay of the unpinned external 15m files.
+
+## 8. Exact prequential threshold helper equivalence — PASS
+
+The helper was compared against every selected historical threshold row in [workflow run 46627293517](https://github.com/islamomanpk-boop/okxtester/actions/runs/46627293517).
+
+- Selected policy/population: `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS`.
+- All five assets replayed 2,357 historical context snapshots each.
+- **10,885 / 10,885** selected P25/P40 threshold rows matched the pinned G0-04 artifact.
+- All prior-context counts, 15m row counts, first/last calibration timestamps and P25/P40 values matched within the strict numerical tolerance.
+- The incomplete final 10-row 15m context was correctly excluded from future calibration.
+- The exact threshold CSV SHA-256 remained `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d`.
+
+**Disposition:** `EXPANDING_PRIOR_THRESHOLD_ARTIFACT_ROW_BY_ROW_EQUIVALENCE_PASS`. The threshold state helper is now proven equivalent to the selected historical artifact for all 10,885 selected rows. This validates threshold calculation and matured-context ordering only; it does not create or validate candidate events, orders, fills, or strategy performance.
+
+## 9. Remaining bounded work
+
+The next task is no longer threshold identification or historical rejection-population reconciliation. It is to freeze and test the prospective event lifecycle boundary-by-boundary:
+
+1. Rejection boundary identity state machine: snapshot indexing, first-bar suppression, gap segmentation, test-rank resets, upper/lower independence, touch/rejection/separation boundaries, and checkpoint/restart determinism.
+2. Breakout continuation identity: unique raw crossing key, frozen context/boundary, threshold and source provenance, causal availability and deterministic restart.
+3. Failed-breakout reversal: exact source breakout linkage, original frozen boundary retention, first completed 15m close back inside, and half-open 12h endpoint tests (12h minus 1ms, exactly 12h, and after).
+4. Source manifest and derived 15m provenance must be carried into any prospective event records. Keep historical source rows separate from prospectively observed rows.
+5. Do not create a candidate ledger or paper orders/fills until these tests and a separate paper-order protocol review are complete.
+
+The draft PR remains unmerged. Gate 0 remains CONDITIONAL HOLD; Gate 1 remains COMPLETE; no other gate status changes.
