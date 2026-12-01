@@ -1,0 +1,53 @@
+name: Phase 3 E1 E2 Conditional Exit Path Scenarios
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - "research/phase3_e1_e2_conditional_path_scenarios_v1.py"
+      - "tests/test_phase3_e1_e2_conditional_path_scenarios_v1.py"
+      - ".github/workflows/phase3-e1-e2-conditional-path-scenarios.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase3-e1-e2-conditional-path-scenarios
+  cancel-in-progress: false
+jobs:
+  conditional-paths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: price-action-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run synthetic path contract tests
+        run: python -m unittest discover -s tests -p "test_phase3_e1_e2_conditional_path_scenarios_v1.py" -v
+      - name: Download and verify frozen source artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/entry /tmp/g005 /tmp/e12-output
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15408643862/zip" -o /tmp/entry/source.zip
+          echo "ddc0c789fbc56f7d9343b7a22aa9ea996f42215abb61c1ece348c25df66a00e7  /tmp/entry/source.zip" | sha256sum --check
+          unzip -q /tmp/entry/source.zip -d /tmp/entry/unpacked
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15265023491/zip" -o /tmp/g005/source.zip
+          echo "0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935  /tmp/g005/source.zip" | sha256sum --check
+          unzip -q /tmp/g005/source.zip -d /tmp/g005/unpacked
+          ENTRY_CSV="$(find /tmp/entry/unpacked -name 'phase3_entry_opportunity_by_candidate_method.csv' -print -quit)"
+          LEDGER="$(find /tmp/g005/unpacked -name 'g0_05_canonical_candidate_ledger.csv' -print -quit)"
+          test -n "${ENTRY_CSV}"
+          test -n "${LEDGER}"
+          python research/phase3_e1_e2_conditional_path_scenarios_v1.py \
+            --entry-csv "${ENTRY_CSV}" --ledger "${LEDGER}" \
+            --data-dir data/market_1m --out-dir /tmp/e12-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-e1-e2-conditional-paths-${{ github.run_id }}
+          path: /tmp/e12-output/
+          if-no-files-found: error
+          retention-days: 30
