@@ -316,7 +316,7 @@ class Phase3ProspectiveCandidateEngine:
         observed_at = _utc_to_timestamp_ms(observed_through_utc)
         for candidate_id, candidate in list(self.pending_candidates.items()):
             updated = resolve_first_minute_candidate(
-                candidate, status="MISSING", observed_at_ts_ms=observed_at
+                candidate, status="SOURCE_END", observed_at_ts_ms=observed_at
             )
             updated["censoring_reason"] = "SOURCE_END_BEFORE_FIRST_ELIGIBLE_MINUTE"
             self.pending_candidates.pop(candidate_id)
