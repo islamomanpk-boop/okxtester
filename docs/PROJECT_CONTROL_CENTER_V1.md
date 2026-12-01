@@ -792,3 +792,16 @@ Final feasibility decision: `docs/research_checkpoints/2026-12-01_remaining_gate
 - No further broad fee/funding/L2/candle audits, candidate regeneration, parameter grids or strategy PnL backtests are justified from the current evidence. Reopen only on genuinely new qualifying evidence or a separately approved prospective validation programme.
 
 **Project decision:** close the current evidence-feasible descriptive research programme as the completed deliverable. Keep the execution-validated trading-system extension deferred; do not silently promote any gate.
+
+## 32. Real five-asset incremental detector warm-start parity — 2026-12-01
+
+The real historical warm-start replay is accepted. Private VPS workflow [46724697742](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46724697742) completed successfully; its derived artifact was downloaded and independently inspected.
+
+- Acceptance record: `docs/research_checkpoints/2026-12-01_real_five_asset_detector_warmstart_replay_acceptance_v1.md`.
+- All five assets present; 12,229 complete 4H observations and 2,034 complete daily bars.
+- Independent segmented frozen-batch parity: **zero mismatches for BTC, ETH, SOL, DOGE and AVAX**.
+- SOL's known confirmed-source gap generated one explicit reset; no synthetic bars or cross-gap rolling/pivot history. SOL post-gap comparison is against confirmed-only segmented frozen definitions.
+- Five checkpoint snapshots were produced with per-asset SHA-256 integrity values. Raw market data was not uploaded and source data was not modified.
+- No live runtime, orders, fills, PnL, or paper observation was created or authorized.
+
+**Disposition:** incremental detector warm-start parity is accepted for the pinned historical dataset. This is a detector/data-pipeline milestone only; it does not establish strategy profitability, execution-grade fills, paper readiness, or live readiness. It does not promote Phase 3 gates. The next engineering scope is adapter integration with the unified five-phase observation schema and a prerequisite audit. Keep the five phases together for any eventual observation window; runtime and paper observation remain separately gated and unauthorized.
