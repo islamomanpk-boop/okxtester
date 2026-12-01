@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-01  
 **Branch:** `paper-trading-v1`  
-**Status:** EXPIRY-PRECEDENCE CORRECTION COMMITTED — REGRESSION CI PENDING; ORDER EMISSION DISABLED
+**Status:** EXPIRY-PRECEDENCE CORRECTION VALIDATED — 20/20 SYNTHETIC TESTS; ORDER EMISSION DISABLED
 
 ## 1. Purpose and boundary
 
@@ -83,4 +83,4 @@ Only after Stage 3 is formally accepted may Stage 4 bounded public candle-only r
 
 A post-acceptance edge-case review found that the original classifier checked whether family invalidation had occurred by the observation time before checking whether an earlier source expiry or timeout had already ended the hypothesis. That could mislabel an already expired hypothesis as INVALIDATED, contrary to the earliest-expiry rule above.
 
-The classifier now assigns the terminal label from the event that actually sets the earliest expiry; ties are classified as INVALIDATED. Three regression tests cover source-expiry-first, timeout-first and invalidation-first cases. The correction is committed, and the dedicated workflow will determine the updated regression-test result. Until that run passes, the earlier 17/17 result remains historical evidence for the prior code only; it is not acceptance of this correction.
+The classifier now assigns the terminal label from the event that actually sets the earliest expiry; ties are classified as INVALIDATED. Three regression tests cover source-expiry-first, timeout-first and invalidation-first cases. Dedicated GitHub Actions workflow [46687059353](https://github.com/islamomanpk-boop/okxtester/actions/runs/46687059353) passed on 2026-12-01: compile succeeded and **20/20 synthetic tests passed** at test head `74f7037e78ca2d2ed41074b7a8adbaf4dbc9cec4`. The subsequent documentation-only commit records this result; no protocol code changed after the passing run.
