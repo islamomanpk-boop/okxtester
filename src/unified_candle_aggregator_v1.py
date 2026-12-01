@@ -7,6 +7,7 @@ It does not classify regimes or create orders, fills, PnL, or trading signals.
 from __future__ import annotations
 
 import hashlib
+import math
 from typing import Any
 
 from src.phase3_candle_aggregator_v1 import (
@@ -89,6 +90,8 @@ class UnifiedCandleAggregator:
         open_ts = bucket["bar_open_ts_ms"]
         source_ids = [row["source_event_id"] for row in rows]
         source_hashes = [row["source_event_hash"] for row in rows]
+        source_types = [row["source_type"] for row in rows]
+        source_identities = [row["source_identity"] for row in rows]
         manifest_schema = f"UNIFIED_{timeframe.upper()}_SOURCE_MANIFEST_V1"
         manifest = _sha256(canonical_bytes({
             "schema": manifest_schema,
@@ -96,6 +99,8 @@ class UnifiedCandleAggregator:
             "bar_open_ts_ms": open_ts,
             "source_event_ids": source_ids,
             "source_event_hashes": source_hashes,
+            "source_types": source_types,
+            "source_identities": source_identities,
             "source_minute_event_count": expected_count,
         }))
         bar = {
@@ -120,6 +125,8 @@ class UnifiedCandleAggregator:
             "component_minute_count": expected_count,
             "source_minute_event_ids": source_ids,
             "source_minute_event_hashes": source_hashes,
+            "source_minute_source_types": source_types,
+            "source_minute_source_identities": source_identities,
             "source_manifest_sha256": manifest,
             "complete": True,
             "gap_detected": False,
@@ -128,18 +135,70 @@ class UnifiedCandleAggregator:
         self._buckets[timeframe] = None
         return bar
 
-    def observe_record(self, record: dict) -> dict:
-        minute = _minute_row_from_record(record, self.asset)
-        # Preserve all three OKX volume units. Phase 3 legacy vol is
-        # contract volume (row[5]); historical canonical vol mapped to
-        # volCcy (row[6]). Never conflate these units.
-        raw_row = record["payload"]["candle_row"]
-        try:
-            minute["vol_ccy"] = float(raw_row[6])
-            minute["vol_ccy_quote"] = float(raw_row[7])
-        except (TypeError, ValueError, IndexError) as exc:
-            raise CandleAggregationError("OKX volume-unit fields are invalid") from exc
-        ts = minute["ts"]
+    def observe_minute(self, normalized_minute: dict) -> dict:
+        """Consume a validated, source-neutral confirmed 1M candle.
+
+        Source adapters verify immutable input before calling this interface.
+        The aggregator independently validates normalized values/provenance.
+        """
+        if not isinstance(normalized_minute, dict):
+            raise CandleAggregationError("normalized minute must be an object")
+        required = {
+            "asset", "instrument", "ts", "open", "high", "low", "close",
+            "vol", "vol_ccy", "vol_ccy_quote", "confirmed", "source_type",
+            "source_event_id", "source_event_hash", "source_identity",
+        }
+        if not required.issubset(normalized_minute):
+            raise CandleAggregationError("normalized minute is missing required fields")
+        if (normalized_minute["asset"] != self.asset
+                or normalized_minute["instrument"] != self.instrument):
+            raise CandleAggregationError("normalized minute asset/instrument mismatch")
+        if normalized_minute["confirmed"] is not True:
+            raise CandleAggregationError("only confirmed minutes may be aggregated")
+        source_type = normalized_minute["source_type"]
+        allowed_sources = {
+            "OKX_BUSINESS_WS", "OKX_VPS_CONFIRMED_CSV",
+            "OKX_REST_HISTORY_CANDLES",
+        }
+        if source_type not in allowed_sources:
+            raise CandleAggregationError("normalized minute source type is not allowed")
+        ts = normalized_minute["ts"]
+        if (isinstance(ts, bool) or not isinstance(ts, int)
+                or ts <= 0 or ts % MINUTE_MS):
+            raise CandleAggregationError("normalized minute timestamp is invalid")
+        for field in ("source_event_id", "source_event_hash", "source_identity"):
+            value = normalized_minute[field]
+            if not isinstance(value, str) or not value:
+                raise CandleAggregationError(f"normalized minute {field} is required")
+        for field in ("source_event_hash", "source_identity"):
+            value = normalized_minute[field]
+            if len(value) != 64 or any(ch not in "0123456789abcdef" for ch in value):
+                raise CandleAggregationError(f"normalized minute {field} must be SHA-256")
+        minute = {"ts": ts}
+        for field in ("open", "high", "low", "close", "vol", "vol_ccy", "vol_ccy_quote"):
+            value = normalized_minute[field]
+            if isinstance(value, bool):
+                raise CandleAggregationError(f"normalized minute {field} is invalid")
+            try:
+                number = float(value)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise CandleAggregationError(f"normalized minute {field} is invalid") from exc
+            if not math.isfinite(number):
+                raise CandleAggregationError(f"normalized minute {field} must be finite")
+            if field in ("open", "high", "low", "close") and number <= 0:
+                raise CandleAggregationError(f"normalized minute {field} must be positive")
+            if field in ("vol", "vol_ccy", "vol_ccy_quote") and number < 0:
+                raise CandleAggregationError(f"normalized minute {field} cannot be negative")
+            minute[field] = number
+        if (minute["high"] < max(minute["open"], minute["close"], minute["low"])
+                or minute["low"] > min(minute["open"], minute["close"], minute["high"])):
+            raise CandleAggregationError("normalized minute OHLC geometry is invalid")
+        minute.update({
+            "source_type": source_type,
+            "source_event_id": normalized_minute["source_event_id"],
+            "source_event_hash": normalized_minute["source_event_hash"],
+            "source_identity": normalized_minute["source_identity"],
+        })
         if self.last_minute_open_ms is not None and ts <= self.last_minute_open_ms:
             raise CandleAggregationError("duplicate or out-of-order 1m candle")
         gap = (
@@ -150,16 +209,40 @@ class UnifiedCandleAggregator:
             self.gap_count += 1
             self._reset_buckets()
         self.last_minute_open_ms = ts
-
-        completed = {
-            name: self._append(name, minute) for name in TIMEFRAMES
-        }
+        completed = {name: self._append(name, minute) for name in TIMEFRAMES}
         return {
             "asset": self.asset,
             "minute_open_ts_ms": ts,
             "gap_detected": gap,
             "completed_bars": completed,
         }
+
+    def observe_record(self, record: dict) -> dict:
+        """Validate a prospective WebSocket ledger record, then normalize it."""
+        minute = _minute_row_from_record(record, self.asset)
+        raw_row = record["payload"]["candle_row"]
+        try:
+            vol_ccy = float(raw_row[6])
+            vol_ccy_quote = float(raw_row[7])
+        except (TypeError, ValueError, IndexError) as exc:
+            raise CandleAggregationError("OKX volume-unit fields are invalid") from exc
+        return self.observe_minute({
+            "asset": self.asset,
+            "instrument": self.instrument,
+            "ts": minute["ts"],
+            "open": minute["open"],
+            "high": minute["high"],
+            "low": minute["low"],
+            "close": minute["close"],
+            "vol": minute["vol"],
+            "vol_ccy": vol_ccy,
+            "vol_ccy_quote": vol_ccy_quote,
+            "confirmed": True,
+            "source_type": "OKX_BUSINESS_WS",
+            "source_event_id": minute["source_event_id"],
+            "source_event_hash": minute["source_event_hash"],
+            "source_identity": record["event_hash"],
+        })
 
     def checkpoint(self) -> dict:
         payload = {
