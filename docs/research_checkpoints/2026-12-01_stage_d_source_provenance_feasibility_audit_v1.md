@@ -129,7 +129,27 @@ The new helper's input is explicitly named `calibration_width_pct` and its state
 
 Added `src/expanding_prior_threshold_v1.py` (final code commit `cd0fff3fcbad0699516fb64c263401032e38d798`) and `tests/test_expanding_prior_threshold_v1.py`. The helper is intentionally threshold-only: no signal classification, candidate rows, order intents, fills or performance records. Its input is explicitly the lagged G0-04 calibration width; it adds a context only when the following 4h window has exactly 16 completed 15m bars, and the caller evaluates the current snapshot before committing the matured prior context.
 
-The first CI attempt exposed a malformed-checkpoint test-field mismatch and a weak validation error path. Both were corrected. Final focused offline suite passed: **62 tests passed** in [workflow run 46626361144](https://github.com/islamomanpk-boop/okxtester/actions/runs/46626361144). This validates the helper's synthetic contract and restart serialization only; it does not yet prove row-for-row equality against all 65,310 threshold artifact rows.
+The first CI attempt exposed a malformed-checkpoint test-field mismatch and a weak validation error path. Both were corrected. Final focused offline suite passed: **62 tests passed** in [workflow run 46626361144](https://github.com/islamomanpk-boop/okxtester/actions/runs/46626361144). A subsequent full historical parity audit in [run 46627976323](https://github.com/islamomanpk-boop/okxtester/actions/runs/46627976323) recomputed all **10,885** selected per-asset threshold rows (2,177 per asset) from the one-bar-lagged calibration context and exact 16-close coverage rule. P25, P40, prior counts, first-prior timestamps and last-prior timestamps all matched the pinned G0-04 artifact with **zero mismatches**.
+
+
+## 3D. Exact prequential threshold parity — completed
+
+The expanded read-only reconciliation recomputed the G0-04/G0-05 selected threshold series using `ExpandingPriorThresholdState`, the exact one-4h-bar-lagged `historical_breakout_context.channel_width`, and the 16 joined 15m close labels in `[snapshot_ms, snapshot_ms + 4h)`. Each matured prior context was committed before looking up the current snapshot threshold; the current context was not included in its own calibration.
+
+| Asset | Selected threshold rows | Recomputed rows | Mismatches |
+|---|---:|---:|---:|
+| BTC | 2,177 | 2,177 | 0 |
+| ETH | 2,177 | 2,177 | 0 |
+| SOL | 2,177 | 2,177 | 0 |
+| DOGE | 2,177 | 2,177 | 0 |
+| AVAX | 2,177 | 2,177 | 0 |
+| **Total** | **10,885** | **10,885** | **0** |
+
+All P25/P40 values and calibration metadata (prior count, first prior snapshot and last prior snapshot) matched the pinned artifact within absolute tolerance `1e-12`. This completes exact historical-to-prequential threshold algorithm equivalence for the audited source interval. The original G0-04 threshold artifact remains the frozen reference; no threshold policy or population was changed.
+
+Run [`46627976323`](https://github.com/islamomanpk-boop/okxtester/actions/runs/46627976323) artifact `15479430001`, SHA-256 `9dbffd44e3045cd661d91e6e5af1ed1f768f97f24f363332a894dade8fc865b1`, retained through `2026-12-15T10:35:05Z`.
+
+**Disposition:** `PREQUENTIAL_EXPANDING_PRIOR_THRESHOLD_PARITY_VERIFIED_FOR_ALL_10,885_SELECTED_SNAPSHOTS`. This verifies threshold computation only; it does not generate or authorize candidates, orders, fills or performance evaluation.
 
 ## 4. Other causal dependencies
 
