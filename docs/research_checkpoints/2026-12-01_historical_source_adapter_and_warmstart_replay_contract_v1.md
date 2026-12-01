@@ -292,13 +292,12 @@ The main-repository CI workflow now compiles and runs the new parity tests.
 The private operations workflow was extended to run the full pinned historical
 parity audit on the self-hosted runner and upload only its compact JSON report.
 Relevant commits:
-- parity runner: `b2bff163f600cc2361a4fb0e6c80b4c6614b05ce`
+- parity runner source-boundary hardening: `effec6badf83e4da2b8ebeb14f9d01739f520c80`
 - parity tests: `0ac7c03d9e2a610286f5e0c2beccc21ae517fbe7`
 - main CI path update: `f757ab24d3964dcb270394d2e27c4920b16c7b95`
 - private workflow update: `04a57f1382a0c37674155a0b47134afd3ed7853f`
 
-**Status at this checkpoint:** implementation is committed, but CI and the
-full historical parity run have not yet been inspected. Do not mark parity
+**Status at this checkpoint:** implementation and source-boundary hardening are committed. CI and the full historical parity run have not yet been inspected. Do not mark parity
 accepted until both the test run and the five-asset report are verified.
 The audit is limited to aggregation parity; it does not run the historical
 WebSocket receipt-age validator, compare detector states, or establish
