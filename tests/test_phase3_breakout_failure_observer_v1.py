@@ -68,7 +68,6 @@ def source(direction="UPPER", available=FIFTEEN_MIN_MS):
         "candidate_rule_version": rule_version,
         "candidate_status": "ELIGIBLE_FOR_FURTHER_VALIDATION",
         "asset": "BTC",
-        "direction": direction,
         "boundary_side": direction,
         "side": side,
         "signal_time_ms": available,
