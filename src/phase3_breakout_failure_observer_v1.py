@@ -304,7 +304,7 @@ class FailedBreakoutObserver:
             raise ValueError("source breakout must be an object")
         source_id = source.get("candidate_id")
         source_event_id = source.get("source_event_id")
-        direction = source.get("direction")
+        direction = source.get("boundary_side")
         if not isinstance(source_id, str) or len(source_id) != 64 or any(ch not in "0123456789abcdef" for ch in source_id):
             raise ValueError("eligible source breakout candidate_id must be a SHA-256 identity")
         if not isinstance(source_event_id, str) or not source_event_id:
