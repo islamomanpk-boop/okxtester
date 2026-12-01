@@ -780,3 +780,15 @@ The bounded Phase 3 execution-scenario workstream described in Section 29 has be
 **Workstream disposition:** the authorized bounded frozen-artifact reconciliation, independent implementation audit and scenario-coverage decision are complete. Stop expanding OHLC-only execution scenarios. The work does not establish verified exchange fills, execution-grade replay, actual stop-trigger provenance, realized PnL, profitability or live readiness.
 
 **Project boundary:** the five-phase descriptive regime-research sequence and cross-phase synthesis are complete. The full Phase 3 execution-validated trading-system roadmap is NOT complete: Gate 0 remains CONDITIONAL HOLD / NOT PASSED; Gate 1 COMPLETE; Gate 2 NOT FORMALLY COMPLETE; Gates 3–4 PARTIAL; Gate 5 NOT COMPLETE; Gates 6–7 NOT RUN. The unresolved technical limitations remain documented and must not be silently promoted to passed. No new research phase is active. Any future attempt to complete the full trading-system roadmap must begin with a separately scoped, evidence-feasible plan; do not repeat completed audits or infer missing historical execution facts.
+
+
+## 31. Remaining-gate feasibility decision — 2026-12-01
+
+Final feasibility decision: `docs/research_checkpoints/2026-12-01_remaining_gate_feasibility_decision_v1.md` (commit `1b2cfa5f4bab67bbf14af6e36b643dab0c939430`). This decision separates the completed descriptive research deliverable from the deferred execution-validated trading-system extension.
+
+- **Descriptive research project: COMPLETE.** All five agreed regime phases and cross-phase synthesis are closed at restricted descriptive scope. Phase 3 bounded OHLC scenario reconciliation is merged and closed at its documented evidence level.
+- **Full execution-validated trading system: NOT COMPLETE / DEFERRED.** Gate 0 remains CONDITIONAL HOLD / NOT PASSED; Gate 1 COMPLETE; Gate 2 NOT FORMALLY COMPLETE; Gates 3–4 PARTIAL; Gate 5 NOT COMPLETE; Gates 6–7 NOT RUN.
+- The feasibility review identifies the specific missing evidence classes for G0-03/G0-07/G0-08/G0-09 and the prerequisites for Gates 2–7. It confirms that existing OHLC/proxy scenarios cannot establish historical exchange fills, actual stop behavior, historical account fees/funding, or profitability.
+- No further broad fee/funding/L2/candle audits, candidate regeneration, parameter grids or strategy PnL backtests are justified from the current evidence. Reopen only on genuinely new qualifying evidence or a separately approved prospective validation programme.
+
+**Project decision:** close the current evidence-feasible descriptive research programme as the completed deliverable. Keep the execution-validated trading-system extension deferred; do not silently promote any gate.
