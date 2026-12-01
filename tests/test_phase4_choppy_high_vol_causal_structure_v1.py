@@ -33,13 +33,12 @@ class Phase4Tests(unittest.TestCase):
         self.assertEqual(x.iloc[0].structure_state,"INSUFFICIENT_STRUCTURE")
 
     def test_efficiency_ratio_formula_and_zero_denominator(self):
-        c=np.array([100.,101.,100.,101.,100.])
+        changes=np.r_[np.ones(15),-np.ones(9)]
+        c=100.0+np.r_[0.0,np.cumsum(changes)]
         m=regime_metrics(c)
-        self.assertAlmostEqual(m.iloc[4].er,0.0)
-        z=regime_metrics(np.full(26,100.))
+        self.assertAlmostEqual(m.iloc[24].er,0.25)
+        z=regime_metrics(np.full(25,100.))
         self.assertEqual(z.iloc[24].er,0.0)
-        boundary=regime_metrics(np.array([100.,101.,100.,101.,100.]))
-        self.assertLessEqual(boundary.iloc[4].er,0.25)
 
     def test_population_rv_and_prior_540_excludes_current(self):
         # 565 closes => 564 returns, first RV at index 24 and 540 prior RV values at index 564.
