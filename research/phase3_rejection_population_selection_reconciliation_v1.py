@@ -207,7 +207,7 @@ def load_historical_broad_ledger(root: Path) -> tuple[dict, set]:
     required = [
         "asset", "definition", "direction", "snapshot_index", "segment_id",
         "test_rank", "test_start_ts_ms", "first_strong_rejection_ts_ms",
-        "snapshot_available_at_ts_ms", "snapshot_next_available_ts_ms",
+        "snapshot_available_at_ts_ms", "snapshot_next_available_at_ts_ms",
     ]
     if any(column not in df.columns for column in required) or len(df) != 2452:
         fail("historical boundary ledger schema/row count mismatch")
@@ -246,7 +246,7 @@ def load_historical_broad_ledger(root: Path) -> tuple[dict, set]:
             broad[key] = {
                 "first_rejection_ts_ms": int(rejection),
                 "snapshot_available_at_ts_ms": int(row["snapshot_available_at_ts_ms"]),
-                "snapshot_next_available_ts_ms": int(row["snapshot_next_available_ts_ms"]),
+                "snapshot_next_available_ts_ms": int(row["snapshot_next_available_at_ts_ms"]),
                 "upper": anatomy_row["upper"],
                 "lower": anatomy_row["lower"],
             }
