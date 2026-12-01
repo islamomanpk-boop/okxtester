@@ -193,3 +193,26 @@ Results:
 Private read-only audit [46702631793](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46702631793) also queried the existing SQLite database in read-only mode. For all five assets, `sqlite_last_confirmed_ts_ms` exactly matched the corresponding VPS CSV last confirmed timestamp. The database's absolute `MAX(ts)` was one minute later for each asset, but that final row was unconfirmed (`confirm=0`). Therefore SQLite contains **no newer confirmed 1M candles** than the CSV snapshot.
 
 Latest confirmed coverage remains BTC 2026-11-25 09:41 UTC, ETH 10:10, SOL 10:40, DOGE 11:10, AVAX 11:40. The common confirmed five-asset tail is BTC 09:41 UTC. A public historical-candle bridge is required for the interval after those per-asset endpoints; the existing VPS database cannot fill it.
+## 11. Public historical bridge result (2026-12-01)
+
+Private runner workflow [46703384565](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46703384565) used the public OKX `GET /api/v5/market/history-candles` endpoint for 1M bars, with no credentials. The endpoint supports up to 300 candles per request and returns the 9-field candle row including the `confirm` flag. Only `confirm=1` rows were retained; one unconfirmed current row per asset was excluded. The API request was rate-limited and paginated backwards until it overlapped the VPS snapshot.
+
+All five bridge streams passed:
+- BTC: 9,105 confirmed bridge rows, 2026-11-25 09:42 UTC through 2026-12-01 17:26 UTC.
+- ETH: 9,077 rows, 2026-11-25 10:11 UTC through 2026-12-01 17:27 UTC.
+- SOL: 9,047 rows, 2026-11-25 10:41 UTC through 2026-12-01 17:27 UTC.
+- DOGE: 9,017 rows, 2026-11-25 11:11 UTC through 2026-12-01 17:27 UTC.
+- AVAX: 8,987 rows, 2026-11-25 11:41 UTC through 2026-12-01 17:27 UTC.
+- Common five-asset confirmed endpoint: **2026-12-01 17:26 UTC**.
+- API/VPS overlap comparisons: 12–282 rows per asset; zero OHLC mismatches and zero `volCcy` mismatches.
+- Each asset had one unconfirmed current row excluded. Every confirmed bridge sequence was contiguous from the first missing minute after its VPS CSV endpoint.
+
+The private artifact `five-phase-public-history-bridge` (artifact ID `15517097683`, SHA-256 `55ad23913da19b8775610e3135dab5fb9045d99c1a1094c88f8b7033cee24feb`) contains five bridge CSVs plus the manifest. It is private and expires 2027-03-01. No VPS CSV or SQLite data was changed; the bridge was stored only as a GitHub Actions artifact.
+
+### Warm-up sufficiency calculation
+
+The one known SOL confirmed-history gap is at 2026-08-28 08:30 UTC, which invalidates the 4H bucket opening 08:00 UTC. The next natural 4H bucket opens 2026-08-28 12:00 UTC. From that bar through the latest complete 4H bar opening 2026-12-01 12:00 UTC there are **571 complete consecutive 4H bars** per asset, assuming the audited per-asset continuity and new bridge continuity. Phase 4/5 require 565 completed 4H closes for the first current RV to have 540 prior finite RV observations plus the 24-return warm-up. This gives six bars of margin.
+
+This establishes that the available raw 1M history is long enough in principle for Phase 4/5 warm-up after the known SOL gap. It does **not** yet prove the new direct 4H/1D aggregator's full historical replay parity or create detector-state snapshots. G2 therefore advances to PARTIAL, not COMPLETE.
+
+**Next step:** implement a source-neutral normalized-minute adapter for the existing confirmed VPS CSV and the public REST bridge artifact, then stream both through the tested unified aggregator and independently verify 4H/1D counts, gap boundaries, source manifests and Phase 3 compatibility. Do not append bridge data to VPS files or start live capture.
