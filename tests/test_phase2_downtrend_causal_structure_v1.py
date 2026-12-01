@@ -20,7 +20,7 @@ class Phase2CausalStructureTests(unittest.TestCase):
         n = 18
         ts = np.arange(n, dtype=np.int64) * 4 * 60 * MINUTE_MS
         high = np.full(n, 5.0)
-        low = np.full(n, 3.0)
+        low = np.full(n, 4.0)
         high[2], high[6], high[10], high[14] = 13.0, 12.0, 11.0, 10.0
         low[4], low[8], low[12], low[16] = 3.0, 2.5, 2.0, 1.0
         return high, low, ts
@@ -127,7 +127,7 @@ class Phase2CausalStructureTests(unittest.TestCase):
         ])
         result = overlap_diagnostics(episodes, {"BTC": 40, "ETH": 40, "SOL": 40})
         self.assertEqual(result["cross_asset_overlapping_episode_pairs"], 1)
-        self.assertEqual(result["peak_concurrent_bullish_episodes_across_assets"], 2)
+        self.assertEqual(result["peak_concurrent_bearish_episodes_across_assets"], 2)
         self.assertEqual(result["utc_iso_weeks_with_multiple_assets_starting_episodes"], 1)
 
     def test_first_passage_hit_rate_uses_complete_horizons_only(self):
