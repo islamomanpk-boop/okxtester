@@ -1,0 +1,119 @@
+{
+  "schema": "UNIFIED_HISTORICAL_SOURCE_PINS_V1",
+  "vps_snapshot": {
+    "repository": "islamomanpk-boop/okxtester",
+    "branch": "price-action-v1",
+    "audit_path": "docs/research_checkpoints/2026-11-25_phase3_vps_market_csv_snapshot_audit_v1.md",
+    "directory": "$HOME/okx_market_data_v1/csv",
+    "first_ts_ms": 1760918400000,
+    "assets": {
+      "BTC": {
+        "file": "BTC_USDT_SWAP_1m.csv",
+        "rows": 578022,
+        "sha256": "749b80d0ff37203d4408c914542a7e6495c8077f25f4a5e69d40b035a744e0d9",
+        "last_ts_ms": 1795599660000
+      },
+      "ETH": {
+        "file": "ETH_USDT_SWAP_1m.csv",
+        "rows": 578051,
+        "sha256": "5df4d33682a95bf08af81994d9d05eebb0de49032048e708dbe3f8247bc7aaac",
+        "last_ts_ms": 1795601400000
+      },
+      "SOL": {
+        "file": "SOL_USDT_SWAP_1m.csv",
+        "rows": 578080,
+        "sha256": "307ea6fe4c9ce978b397e7ad0b4e0438da436cc498f23aeda859e5b955fb012e",
+        "last_ts_ms": 1795603200000
+      },
+      "DOGE": {
+        "file": "DOGE_USDT_SWAP_1m.csv",
+        "rows": 578111,
+        "sha256": "68296bf9f7bf55d2360ba71d96207f6af7429c9c15c4a9e796e8f5c9ac665f50",
+        "last_ts_ms": 1795605000000
+      },
+      "AVAX": {
+        "file": "AVAX_USDT_SWAP_1m.csv",
+        "rows": 578141,
+        "sha256": "215424b685594e6e3016e5351375b3611334daa3aa8f1e9a46a1a130f8fb91d2",
+        "last_ts_ms": 1795606800000
+      }
+    },
+    "known_confirmed_csv_exclusion": {
+      "asset": "SOL",
+      "missing_ts_ms": 1787905800000,
+      "previous_ts_ms": 1787905740000,
+      "next_ts_ms": 1787905860000,
+      "source_confirm": "0"
+    }
+  },
+  "bridge": {
+    "repository": "islamomanpk-boop/okxtester_private",
+    "branch": "main",
+    "workflow_run_id": 46703778123,
+    "artifact_id": 15516878537,
+    "artifact_name": "five-phase-public-history-bridge",
+    "artifact_zip_sha256": "340b89a1c2decb44290502ab676f2f7aedf34e308d2bbc8d8a162197f9df5e6d",
+    "manifest_sha256": "925ce920013ee8ec3824d0b7f4c17e740b3d6603710900f8238291fd646a5e1d",
+    "generated_at_utc": "2026-12-01T17:30:40.090161+00:00",
+    "common_latest_confirmed_ts_ms": 1796146140000,
+    "common_latest_confirmed_utc": "2026-12-01T17:29:00+00:00",
+    "all_five_assets_bridge_passed": true,
+    "all_five_have_common_latest": true,
+    "assets": {
+      "BTC": {
+        "file": "BTC_confirmed_1m_bridge.csv",
+        "rows": 9108,
+        "sha256": "01784c0bd32bf39eed9a60d5c8d2b8ee173c0211451ee7c226e89f3f226b2b0b",
+        "first_ts_ms": 1795599720000,
+        "last_ts_ms": 1796146140000,
+        "vps_last_ts_ms": 1795599660000,
+        "overlap_rows": 191
+      },
+      "ETH": {
+        "file": "ETH_confirmed_1m_bridge.csv",
+        "rows": 9079,
+        "sha256": "bc98723293ec75badf80630e6ef65f401e1b2da64935607790c39d9a14eca9fd",
+        "first_ts_ms": 1795601460000,
+        "last_ts_ms": 1796146140000,
+        "vps_last_ts_ms": 1795601400000,
+        "overlap_rows": 220
+      },
+      "SOL": {
+        "file": "SOL_confirmed_1m_bridge.csv",
+        "rows": 9050,
+        "sha256": "e0e000cf7eb632a957a87b9b0fe12b02086fda6280237047e50ef3c2d46ee608",
+        "first_ts_ms": 1795603260000,
+        "last_ts_ms": 1796146200000,
+        "vps_last_ts_ms": 1795603200000,
+        "overlap_rows": 249
+      },
+      "DOGE": {
+        "file": "DOGE_confirmed_1m_bridge.csv",
+        "rows": 9020,
+        "sha256": "f5231086fb582dd58bc6bb25108e35ee4ce136185caa661e1092459189aa3b23",
+        "first_ts_ms": 1795605060000,
+        "last_ts_ms": 1796146200000,
+        "vps_last_ts_ms": 1795605000000,
+        "overlap_rows": 279
+      },
+      "AVAX": {
+        "file": "AVAX_confirmed_1m_bridge.csv",
+        "rows": 8990,
+        "sha256": "ea18699f64946ab4bf296fb6c3f560620987efb603367bfca30f27178d6c8ec4",
+        "first_ts_ms": 1795606860000,
+        "last_ts_ms": 1796146200000,
+        "vps_last_ts_ms": 1795606800000,
+        "overlap_rows": 9
+      }
+    }
+  },
+  "replay_policy": {
+    "common_end_ts_ms": 1796146140000,
+    "common_end_utc": "2026-12-01T17:29:00+00:00",
+    "include_only_confirmed": true,
+    "truncate_asset_tails_after_common_end": true,
+    "no_forward_fill": true,
+    "no_synthetic_minutes": true,
+    "no_source_file_mutation": true
+  }
+}
