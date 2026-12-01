@@ -68,7 +68,7 @@ class IncrementalPhaseProjectionTests(unittest.TestCase):
         outputs = []
         for i in range(30):
             ts = (i + 1) * BAR_MS
-            if i == 15:
+            if i >= 15:
                 ts += BAR_MS
             so = structure.observe({
                 "bar_ts_ms": ts, "available_ts_ms": ts + BAR_MS,
