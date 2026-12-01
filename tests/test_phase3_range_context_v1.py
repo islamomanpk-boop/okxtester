@@ -13,6 +13,7 @@ from src.phase3_range_context_v1 import (
     Phase3RangeContextBuilder,
     RangeContextError,
     _pair_overlap,
+    git_blob_sha1,
     canonical_json_bytes,
     sha256_hex,
     verify_threshold_seed,
@@ -132,6 +133,13 @@ class RangeContextFeatureTests(unittest.TestCase):
 
 
 class ThresholdSeedContractTests(unittest.TestCase):
+    def test_git_blob_sha1_uses_native_git_blob_header(self):
+        self.assertEqual(
+            git_blob_sha1(b""),
+            "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        )
+
+
     def test_threshold_seed_manifest_hash_is_verified(self):
         manifest = {
             "schema_version": "PHASE3_THRESHOLD_SEED_V1",
