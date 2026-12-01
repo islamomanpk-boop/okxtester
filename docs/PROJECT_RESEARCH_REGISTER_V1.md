@@ -5,7 +5,8 @@
 **Canonical tree commit reviewed:** `3587dc08bdd3ad932dc0cd61f74c8c76054210f6`  
 **Supporting repository/ref:** `islamomanpk-boop/okxtester_private@main`  
 **Supporting tree commit reviewed:** `cbeeae0fb61fcaa702a594543e6e440318520dce`  
-**Status:** Initial full tracked-tree reconciliation; no files deleted, moved, or overwritten.
+**Snapshot provenance:** Initial full tracked-tree reconciliation (historical snapshot; see original commit metadata above).  
+**Current status:** Five-phase restricted descriptive research and cross-phase synthesis COMPLETE; Phase 3 execution-validated extension DEFERRED. No gate status is promoted by this register correction.
 
 This register is the navigation index for existing Price Action work. It records the repository snapshot actually inspected and distinguishes confirmed Price Action assets from likely unrelated legacy material. It is not a claim that every historical workflow run or every CSV has been independently re-executed.
 
@@ -20,13 +21,13 @@ This register is the navigation index for existing Price Action work. It records
 
 | Phase | Regime | Current register status | Boundary / next action |
 |---|---|---|---|
-| 1 | Uptrend / Bullish | **ACTIVE — first causal structure descriptive pass archived; independent detector implementation review pending; roll-up checks match** | Review `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_structure_results_v1.md`; no strategy testing or pivot tuning. |
-| 2 | Downtrend / Bearish | Not yet evidenced as started in this reconciliation | No completion claim. Start only after Phase 1 closeout. |
-| 3 | Sideways / Range | **RESTRICTED RESEARCH-ONLY SCOPE CLOSED; full execution-validation programme DEFERRED** | Formal closeout: `docs/research_checkpoints/2026-12-01_phase3_research_only_closeout_decision_v1.md`. Gate 0 remains conditional hold; full trading-system validation is not complete. |
-| 4 | Choppy / High Volatility | Not yet evidenced as started in this reconciliation | No completion claim. Start only after Phase 3 and preceding phases. |
-| 5 | Transition / Expansion | Not yet evidenced as started in this reconciliation | No completion claim. Start only after preceding phases. |
+| 1 | Uptrend / Bullish | **CLOSED — restricted descriptive regime-research scope** | Closeout: `docs/research_checkpoints/2026-12-01_phase1_uptrend_research_only_closeout_v1.md`; independent reconstruction 408/408, zero mismatches. No strategy or profitability claim. |
+| 2 | Downtrend / Bearish | **CLOSED — restricted descriptive regime-research scope** | Closeout: `docs/research_checkpoints/2026-12-01_phase2_downtrend_research_only_closeout_v1.md`; no execution/PnL inference. |
+| 3 | Sideways / Range | **CLOSED — restricted descriptive/OHLC scope; full execution-validation programme DEFERRED** | Closeout: `docs/research_checkpoints/2026-12-01_phase3_research_only_closeout_decision_v1.md`; Gate 0 remains conditional hold; no verified fills or execution-grade validation. |
+| 4 | Choppy / High Volatility | **CLOSED — restricted descriptive regime-research scope** | Closeout: `docs/research_checkpoints/2026-12-01_phase4_choppy_high_vol_research_only_closeout_v1.md`; no execution/PnL inference. |
+| 5 | Transition / Expansion | **CLOSED — restricted descriptive regime-research scope** | Closeout: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_research_only_closeout_v1.md`; no execution/PnL inference. |
 
-The 2026-12-01 formal restricted research-only closeout authorizes the remaining descriptive regime sequence: **Phase 1 → Phase 2 → Phase 4 → Phase 5**. The restricted Phase 3 descriptive/OHLC scope is closed; its full execution-validated trading-system programme is deferred, not completed or erased. Do not treat this handoff as a Gate 0 pass or as authorization to claim Phase 3 strategy profitability.
+**Current disposition:** All five restricted descriptive phases and the five-phase cross-phase synthesis are **COMPLETE**. There is no active descriptive regime phase. The former Phase 1 → Phase 2 → Phase 4 → Phase 5 sequence and the initial statuses above it are historical planning snapshots, superseded by the phase closeouts and synthesis. Phase 3's full execution-validated trading-system extension remains **DEFERRED / NOT COMPLETE**. Do not treat descriptive closeout as a Gate 0 pass, verified fills, strategy profitability, or live readiness.
 
 ## 3. Phase 3 research register
 
