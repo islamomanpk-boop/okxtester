@@ -5,8 +5,8 @@
 **Protocol:** `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`  
 **Code:** `research/phase1_uptrend_causal_structure_v1.py`  
 **Tests:** `tests/test_phase1_uptrend_causal_structure_v1.py`  
-**Workflow:** [GitHub Actions run 46588313620](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588313620)  
-**Code commit:** `a7a2bb91ed77b9e495eb5a8c1bfe0f586fe6ad87`
+**Workflow:** [GitHub Actions run 46588700003](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588313620)  
+**Code commit:** `771550ccac32d79200c9beeab4107e22213e97cc`
 
 ## 1. What was run
 
@@ -14,7 +14,7 @@ The frozen V1 protocol labels a 4H bullish structure only when the two latest *c
 
 The five canonical 1M files were rechecked against the archived preflight SHA-256 values. Each asset produced 2,370 complete 4H bars and 394 complete 1D bars. Only complete 4H/1D intervals were retained. Forward paths start from the first 1M open at or after the causal 4H label-availability timestamp.
 
-Nine synthetic tests passed, covering pivot confirmation timing, strict ties, no-look-ahead prefix consistency, complete-bar aggregation, first-passage window boundaries, complete-horizon denominators, calendar coverage, daily context reporting and cross-asset overlap accounting.
+Ten synthetic tests passed, covering pivot confirmation timing, strict ties, no-look-ahead prefix consistency, complete-bar aggregation, first-passage window boundaries, complete-horizon denominators, calendar coverage, daily context reporting and cross-asset overlap accounting.
 
 ## 2. Episode coverage
 
@@ -82,6 +82,7 @@ All outputs are permanently archived in `reports/phase1_uptrend_research_v1/caus
 - `phase1_uptrend_forward_summary_v1.csv`
 - `phase1_uptrend_calendar_coverage_v1.csv`
 - `phase1_uptrend_daily_context_summary_v1.csv`
+- `phase1_uptrend_daily_context_forward_summary_v1.csv`
 - `phase1_uptrend_overlap_diagnostics_v1.json`
 - `run_metadata_v1.json`
 
@@ -99,3 +100,28 @@ Phase 1 is not closed by this run. The full Phase 3 execution-validated trading-
 A separate read-only aggregation of the archived 2,040-row forward-path CSV reproduced the 168-hour per-asset complete-horizon counts, median MFE, median MAE, median close return, and +5%/+7%/+10%/-5% first-passage rates in the summary CSV. A separate recomputation from the 408-row episode ledger also reproduced the overlap diagnostics: 566 cross-asset overlapping episode pairs, peak concurrency of five, 57 UTC ISO weeks with episode starts, and 55 multi-asset weeks.
 
 This is an independent roll-up check of the archived event/path outputs, not an independent re-generation of the original event labels or raw 1M market paths. It confirms summary arithmetic and denominator handling; it does not replace a second implementation review of the detector.
+
+
+## 10. Forward paths stratified by daily context
+
+The frozen protocol records daily structure separately rather than using it as a hidden filter. The latest rerun therefore also reports 168-hour forward paths separately for episodes that began with **BULLISH_STRUCTURE** on 1D and those that began with **NOT_BULLISH_STRUCTURE** on 1D. Episodes with insufficient daily structure are retained in the output but are too few (2–4 per asset) for meaningful interpretation.
+
+| Asset | Daily bullish episodes / complete paths | +5% | +7% | +10% | -5% | Median 7D close |
+|---|---:|---:|---:|---:|---:|---:|
+| BTC | 25 / 25 | 20.0% | 20.0% | 4.0% | 32.0% | +0.05% |
+| ETH | 30 / 29 | 41.4% | 34.5% | 17.2% | 44.8% | -1.45% |
+| SOL | 21 / 21 | 52.4% | 47.6% | 28.6% | 47.6% | -0.76% |
+| DOGE | 17 / 17 | 76.5% | 64.7% | 35.3% | 35.3% | +1.77% |
+| AVAX | 17 / 17 | 41.2% | 17.6% | 5.9% | 82.4% | -2.64% |
+
+| Asset | Daily not-bullish episodes / complete paths | +5% | +7% | +10% | -5% | Median 7D close |
+|---|---:|---:|---:|---:|---:|---:|
+| BTC | 54 / 54 | 29.6% | 16.7% | 0.0% | 33.3% | -0.75% |
+| ETH | 58 / 58 | 51.7% | 37.9% | 20.7% | 46.6% | -0.07% |
+| SOL | 55 / 54 | 55.6% | 40.7% | 22.2% | 44.4% | -0.20% |
+| DOGE | 61 / 60 | 35.0% | 26.7% | 13.3% | 71.7% | -4.59% |
+| AVAX | 55 / 55 | 54.5% | 32.7% | 20.0% | 63.6% | -2.55% |
+
+**Interpretation:** daily alignment does not produce a consistent improvement across all five assets. DOGE shows a notably stronger favourable path distribution when 1D structure is bullish, while BTC/ETH/AVAX do not show the same pattern; SOL is comparatively similar between contexts. These are small, overlapping descriptive subgroups, not proof that a daily filter works. Keep daily context as a reporting dimension, not a universal entry filter or strategy rule.
+
+The additional output is `phase1_uptrend_daily_context_forward_summary_v1.csv` (75 asset × context × horizon rows). Latest automated run: [46588700003](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588700003), 10/10 synthetic tests passed.
