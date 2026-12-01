@@ -88,3 +88,16 @@ After the read-only review, the missing Phase 1 closeout was restored to the can
 - Canonical-branch restoration commit: `f2b12c8e9d0558971735f701eede807ba054f581`
 
 This recovery restores the missing supporting decision record only. It does not change the phase's already documented disposition, any Phase 3 execution gate, or the recommended reconciliation of the two stale summary documents. The Control Center and Research Register remain unchanged pending explicit review of the proposed wording.
+
+## 8. Documentation reconciliation applied — 2026-12-01
+
+Following owner approval to proceed with the recommended safe course, the two summary-document corrections in Section 4 were applied to the canonical `price-action-v1` branch. The Phase 1 closeout recovery described in Section 7 remains intact.
+
+- Control Center correction commit: `f85f8ea50d22e6f35778c1413d84b63b92975667`.
+- Research Register correction commit: `ffd203dcd8fee920c5d4c7b91aae3ec96bbd0be4`.
+- The Control Center now identifies the five-phase descriptive sequence and synthesis as complete, removes the stale remaining-phase instruction, and points to the final handoff and remaining-gate feasibility decision. The detailed 2026-11-30 blocker list is explicitly retained as a historical evidence snapshot.
+- The Research Register now marks Phases 1–5 closed at their approved restricted descriptive scopes, records the Phase 3 execution-validated extension as deferred, and labels the initial repository snapshot as historical provenance.
+- No research data, code, tests, workflows, strategy rules, or Gate 0–7 statuses were changed by these documentation corrections.
+- The Markdown Link Integrity Audit was triggered by both documentation commits; final workflow status is tracked separately and must be verified before calling the correction set fully validated.
+
+This update supersedes the earlier statement in the report that the two controlling documents remained unchanged pending review. The evidence findings and guardrails in Sections 1–7 remain valid.
