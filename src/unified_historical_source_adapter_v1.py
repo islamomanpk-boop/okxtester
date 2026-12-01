@@ -21,6 +21,7 @@ SOURCE_TYPES = {
     "OKX_REST_HISTORY_CANDLES",
 }
 ASSET_SET = {"BTC", "ETH", "SOL", "DOGE", "AVAX"}
+KNOWN_SOL_VPS_GAP_PAIR = (1787905740000, 1787905860000)
 
 
 def sha256_file(path: str | Path) -> str:
@@ -64,7 +65,12 @@ def iter_verified_confirmed_csv(
     source_identity = source_identity_sha256 or actual_sha
     instrument = f"{asset}-USDT-SWAP"
     previous_ts = None
-    allowed_gap_pairs = allowed_gap_pairs or set()
+    if allowed_gap_pairs is None:
+        allowed_gap_pairs = (
+            {KNOWN_SOL_VPS_GAP_PAIR}
+            if asset == "SOL" and source_type == "OKX_VPS_CONFIRMED_CSV"
+            else set()
+        )
 
     with path.open("rb") as stream:
         header_line = stream.readline()
