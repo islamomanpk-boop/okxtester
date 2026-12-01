@@ -513,3 +513,12 @@ The 1m path checkpoint now includes family-specific first-stop/first-target/no-t
 ### Dependence-aware cluster rollup completed
 
 The frozen 1m path output was rolled up by overlap cluster for the OUTER_OF_BOTH stop. 6,140 cluster-combination units were classified; mixed within-cluster outcomes were common (739 E0, 603 E3 3m, 581 E3 5m). This prevents repeated signals from being counted as independent evidence. The rollup is descriptive, not a statistical confidence interval or strategy ranking. Workflow run 46490746983; artifact 15412496635.
+
+
+### 2026-12-01 Phase 3 target-touch / unfilled-target follow-up completed
+
+GitHub Actions [run 46567367409](https://github.com/islamomanpk-boop/okxtester/actions/runs/46567367409) succeeded; 8/8 synthetic tests passed. The audit reused the frozen 1m path artifact and the original G0-05 candidate ledger. It examined 1,089 valid OUTER_OF_BOTH target-first geometry rows. Starting only after the target-touch candle, 99 rows (9.09%) later touched the stop under the conditional assumption that the target was not filled; 989 (90.82%) did not touch the stop again by window end; 1 had no remaining follow-up window. Median later-stop delay was 100 minutes. Dependence-aware rollup: 885 cluster-combination units (809 no-later-stop, 54 uniform later-stop, 22 mixed).
+
+This is a counterfactual path-state study, not evidence of target non-fill or a post-fill loss. No fills, PnL or profitability were inferred. Full checkpoint: `docs/research_checkpoints/2026-12-01_phase3_target_touch_unfilled_later_stop_v1.md`. Research register section 12.80. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
+
+**Next bounded step:** consolidate existing entry, first-barrier and target-unfilled path outcomes into one frozen execution-state accounting contract. Do not repeat fees/funding checks absent a concrete defect.
