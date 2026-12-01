@@ -204,7 +204,6 @@ def aggregate_complete_bars(
         high=("high", "max"),
         low=("low", "min"),
         close=("close", "last"),
-        vol=("vol", "sum"),
     )
     complete = grouped.loc[
         (grouped["count"] == expected_minutes)
@@ -212,9 +211,9 @@ def aggregate_complete_bars(
         & (grouped["last_ts"] == grouped.index + timeframe_ms - MINUTE_MS)
     ].copy()
     if complete.empty:
-        return pd.DataFrame(columns=["ts", *OHLC, "vol"])
+        return pd.DataFrame(columns=["ts", *OHLC])
     complete.insert(0, "ts", complete.index.astype("int64"))
-    return complete.loc[:, ["ts", *OHLC, "vol"]].reset_index(drop=True)
+    return complete.loc[:, ["ts", *OHLC]].reset_index(drop=True)
 
 
 def calculate_atr14(frame: pd.DataFrame, period: int = 14) -> pd.Series:
@@ -404,7 +403,6 @@ def append_asset_signals(
                     "high": _json_number(row["high"]),
                     "low": _json_number(row["low"]),
                     "close": _json_number(row["close"]),
-                    "volume": _json_number(row["vol"]),
                     "atr14": _json_number(row["atr14"]),
                 },
                 "higher_timeframe_context": {
