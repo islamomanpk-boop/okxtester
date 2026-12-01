@@ -281,7 +281,8 @@ For each of BTC, ETH, SOL, DOGE and AVAX it independently builds:
   aggregation structure.
 
 It compares every emitted bar's open/availability timestamp, OHLC, all three
-volume units and constituent count, plus ordered stream hashes and counts.
+volume units and constituent count, plus ordered stream hashes, counts and
+incomplete-bucket discard accounting.
 The 4H cascade is also compared as a complete stream against direct 4H output.
 Missing minutes invalidate their affected buckets; no fill or repair is used.
 The small synthetic tests cover complete 24-hour parity and a missing-minute
@@ -292,10 +293,10 @@ The main-repository CI workflow now compiles and runs the new parity tests.
 The private operations workflow was extended to run the full pinned historical
 parity audit on the self-hosted runner and upload only its compact JSON report.
 Relevant commits:
-- parity runner source-boundary hardening: `effec6badf83e4da2b8ebeb14f9d01739f520c80`
+- parity runner source-boundary and discarded-bucket accounting: `59d3d60c3a31ee39688ee7f40637bd089df455c2`
 - parity tests: `0ac7c03d9e2a610286f5e0c2beccc21ae517fbe7`
 - main CI path update: `f757ab24d3964dcb270394d2e27c4920b16c7b95`
-- private workflow update: `04a57f1382a0c37674155a0b47134afd3ed7853f`
+- private workflow final trigger update: `09a4b017e9b8802fa4436ad94560b67b5b428b4a`
 
 **Status at this checkpoint:** implementation and source-boundary hardening are committed. CI and the full historical parity run have not yet been inspected. Do not mark parity
 accepted until both the test run and the five-asset report are verified.
