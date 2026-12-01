@@ -1,4 +1,5 @@
 name: Phase 3 Target Touch Unfilled Later Stop
+# Re-run after correcting the contiguous-minute synthetic fixture.
 on:
   push:
     branches: [price-action-v1]
