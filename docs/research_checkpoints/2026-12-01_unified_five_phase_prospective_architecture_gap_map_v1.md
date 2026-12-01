@@ -167,3 +167,30 @@ No runtime or live capture is authorized by this design note. No live trading, p
 - [ ] Independent review and separate runtime approval are recorded.
 
 **Current disposition:** architecture gaps identified; implementation not started by this document; runtime remains NOT AUTHORIZED.
+
+## 9. Progress update — shared candle foundation
+
+On 2026-12-01, a first isolated common aggregation component was added:
+- `src/unified_candle_aggregator_v1.py` directly aggregates verified confirmed 1M ledger records into complete epoch-aligned 15M, 4H and 1D bars.
+- Each bar carries explicit open and availability timestamps, ordered source event IDs/hashes, deterministic source-manifest hash and complete-bucket flag.
+- Missing minutes discard partial buckets and resume only at natural timeframe boundaries; duplicate/out-of-order input fails closed.
+- Checkpoint/restore covers partial timeframe buckets and includes a deterministic integrity hash.
+- Synthetic tests compare 15M/4H OHLCV against the existing Phase 3 aggregator, with explicit normalization of Phase 3's 4H end timestamp.
+- CI run [46701561812](https://github.com/islamomanpk-boop/okxtester/actions/runs/46701561812) passed on commit `ce4378598feff194febf877e05c313c631b44e13`: 6 tests passed.
+
+This is **partial G1 progress only**. It does not yet establish historical source replay parity, 1D warm-start parity, integration into any phase detector, or runtime acceptance. The accepted Phase 3 aggregator has not been replaced or modified.
+
+### Updated gap disposition
+
+| Gap | Status |
+|---|---|
+| G1 — shared canonical stream and aggregation | Initial isolated implementation and synthetic Phase 3 15M/4H parity tests PASS; historical replay, 1D warm-start, cross-asset and integration parity remain OPEN |
+| G2 — historical warm-start/source continuity | OPEN / BLOCKED until actual canonical CSV bytes and post-archive bridge source are located and verified |
+| G3 — incremental Phase 1/2/4/5 state machines | OPEN |
+| G4 — unified event envelope and reporting | OPEN |
+| G5 — checkpoint/restart and resource controls for the combined service | PARTIAL; aggregation checkpoint tests pass, whole-service recovery/resource limits remain OPEN |
+| G6 — execution boundaries | HARD-OFF controls remain unchanged; Stage 3B and runtime authorization remain incomplete |
+
+**Next bounded work:** build historical replay/parity tooling only after the actual source bytes are located. In parallel, design and test the four incremental detector adapters using synthetic fixtures and frozen batch functions; do not connect them to a live collector yet.
+
+**Current disposition:** shared aggregation foundation has a first CI-tested implementation; the five-phase prospective system remains incomplete and runtime remains NOT AUTHORIZED.
