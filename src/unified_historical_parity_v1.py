@@ -71,12 +71,14 @@ def _cascade_equal(left: dict, right: dict) -> bool:
 
 def _digest_normalized(bar: dict) -> dict:
     compact = _bar_summary(bar)
-    # A 1M->4H sum and a 1M->15M->4H sum can differ in the last
-    # floating-point bits because addition is not associative. Normalize
-    # only the digest representation to 12 significant digits; per-bar
-    # comparisons still enforce the explicit 1e-12 relative volume tolerance.
+    # The digest proves stream structure and non-volume field identity.
+    # Volume is checked separately for every bar: exact equality for the
+    # direct minute oracle, and the explicit bounded tolerance for the
+    # two-stage cascade. Hashing rounded floats is unsafe because values
+    # close to a decimal rounding boundary can hash differently despite
+    # satisfying that tolerance.
     for key in _VOLUME_FIELDS:
-        compact[key] = float(format(float(compact[key]), ".12g"))
+        compact.pop(key)
     return compact
 
 
