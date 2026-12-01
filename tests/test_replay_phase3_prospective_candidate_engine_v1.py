@@ -77,10 +77,13 @@ class ProspectiveReplayRunnerTests(unittest.TestCase):
             received_at = datetime.fromtimestamp(
                 observed_at / 1000, tz=timezone.utc
             ).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-            source_record = Phase3ProspectiveCandidateEngine._ledger_event(
+            # _ledger_event is intentionally an instance method; its current
+            # implementation is pure with respect to instance state.
+            engine = object.__new__(Phase3ProspectiveCandidateEngine)
+            source_record = engine._ledger_event(
                 pending, "candidate_source_observed", received_at
             )
-            available_record = Phase3ProspectiveCandidateEngine._ledger_event(
+            available_record = engine._ledger_event(
                 eligible, "candidate_available", received_at
             )
             events = [source_record, available_record]
