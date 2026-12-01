@@ -62,6 +62,12 @@ def _minute_row_from_record(record: dict, expected_asset: str) -> dict:
         raise CandleAggregationError("candle timestamp is not on the 1m UTC grid")
     if record.get("event_id") != event_identity(instrument, values[0]):
         raise CandleAggregationError("candle event identity does not match its instrument/time")
+    source_event_id = record.get("event_id")
+    source_event_hash = record.get("event_hash")
+    if (not isinstance(source_event_id, str) or len(source_event_id) != 64
+            or not isinstance(source_event_hash, str) or len(source_event_hash) != 64
+            or any(ch not in "0123456789abcdef" for ch in source_event_hash)):
+        raise CandleAggregationError("verified candle ledger event ID/hash is required")
     if payload.get("candle_sha256") != _sha256(canonical_bytes({"row": values})):
         raise CandleAggregationError("candle row hash mismatch")
     raw_message = payload.get("raw_message")
@@ -94,7 +100,11 @@ def _minute_row_from_record(record: dict, expected_asset: str) -> dict:
             numeric[name] = float(value)
         except ValueError as exc:
             raise CandleAggregationError(f"candle {name} is invalid") from exc
-    return {"ts": ts, **numeric}
+    return {
+        "ts": ts, **numeric,
+        "source_event_id": source_event_id,
+        "source_event_hash": source_event_hash,
+    }
 
 
 def timestamp_ms_to_utc(value: str | int) -> str:
@@ -154,6 +164,19 @@ class Phase3CandleAggregator:
             self.current_4h_open_ms + i * FIFTEEN_MIN_MS for i in range(16)
         ]:
             raise CandleAggregationError("4H component 15M bars are not consecutive")
+        source_15m_manifest_ids = [
+            row["source_minute_event_manifest_sha256"] for row in rows
+        ]
+        if len(source_15m_manifest_ids) != 16 or any(
+            not isinstance(item, str) or len(item) != 64 for item in source_15m_manifest_ids
+        ):
+            raise CandleAggregationError("4H source provenance requires 16 complete 15M manifests")
+        source_manifest = _sha256(canonical_bytes({
+            "schema": "PHASE3_4H_SOURCE_MANIFEST_V1",
+            "four_hour_open_ts_ms": self.current_4h_open_ms,
+            "source_15m_manifest_ids": source_15m_manifest_ids,
+            "source_minute_event_count": 240,
+        }))
         result = {
             "ts": self.current_4h_open_ms + FOUR_HOUR_MS,
             "open": rows[0]["open"],
@@ -162,6 +185,10 @@ class Phase3CandleAggregator:
             "close": rows[-1]["close"],
             "vol": sum(row["vol"] for row in rows),
             "component_15m_count": 16,
+            "source_15m_bar_manifest_ids": source_15m_manifest_ids,
+            "source_15m_bar_count": 16,
+            "source_minute_event_count": 240,
+            "source_minute_event_manifest_sha256": source_manifest,
         }
         self.current_4h_open_ms = None
         self.bars_15m = []
@@ -214,6 +241,19 @@ class Phase3CandleAggregator:
             completed_15m = complete_15m_bar(
                 self.minute_rows, self.current_15m_open_ms
             )
+            minute_event_ids = [row["source_event_id"] for row in self.minute_rows]
+            minute_event_hashes = [row["source_event_hash"] for row in self.minute_rows]
+            completed_15m["source_minute_event_ids"] = minute_event_ids
+            completed_15m["source_minute_event_hashes"] = minute_event_hashes
+            completed_15m["source_minute_event_count"] = 15
+            completed_15m["source_minute_event_manifest_sha256"] = _sha256(
+                canonical_bytes({
+                    "schema": "PHASE3_15M_SOURCE_MANIFEST_V1",
+                    "bar_open_ts_ms": self.current_15m_open_ms,
+                    "source_event_ids": minute_event_ids,
+                    "source_event_hashes": minute_event_hashes,
+                })
+            )
             self.completed_15m_count += 1
             completed_4h = self._append_15m_to_4h(completed_15m)
             self.current_15m_open_ms = None
@@ -262,6 +302,12 @@ class Phase3CandleAggregator:
             expected = [obj.current_15m_open_ms + i * MINUTE_MS for i in range(len(obj.minute_rows))]
             if [int(row["ts"]) for row in obj.minute_rows] != expected:
                 raise ValueError("partial 15m minute buffer is not consecutive")
+            if any(
+                len(row.get("source_event_id", "")) != 64
+                or len(row.get("source_event_hash", "")) != 64
+                for row in obj.minute_rows
+            ):
+                raise ValueError("partial 15M checkpoint has invalid minute source provenance")
             if obj.last_minute_open_ms != expected[-1]:
                 raise ValueError("partial 15m buffer does not end at last minute")
         open_4h = payload.get("current_4h_open_ms")
@@ -276,6 +322,12 @@ class Phase3CandleAggregator:
             expected = [obj.current_4h_open_ms + i * FIFTEEN_MIN_MS for i in range(len(obj.bars_15m))]
             if [int(row["ts"]) for row in obj.bars_15m] != expected:
                 raise ValueError("partial 4H 15m buffer is not consecutive")
+            for row in obj.bars_15m:
+                if (row.get("component_minute_count") != 15
+                        or len(row.get("source_minute_event_ids", [])) != 15
+                        or len(row.get("source_minute_event_hashes", [])) != 15
+                        or len(row.get("source_minute_event_manifest_sha256", "")) != 64):
+                    raise ValueError("partial 4H checkpoint has invalid 15M source provenance")
         for name in ("gap_count", "discarded_minutes_until_boundary",
                      "completed_15m_count", "completed_4h_count"):
             value = int(payload.get(name, 0))
