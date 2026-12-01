@@ -31,6 +31,21 @@ The boundary-event reconstruction specifies the state machine over 15m bars and 
 
 **Disposition:** `CAUSALLY_DERIVABLE_WITH_TESTS`, not yet runtime-proven. Before enabling this family, implement and independently test exact snapshot indexing, first-bar suppression, continuity-gap resets, upper/lower independent state, rank reset, touch/rejection/separation boundaries, and deterministic restart. A historical ledger row must not be copied forward as a prospective event.
 
+
+## 2A. Important population-selection caveat — historical rejection source is not a prospective selector
+
+A deeper cross-read of the accepted rejection reconstruction and detector source found a material distinction:
+
+- `research/sideways_detector_original_v1.py` computes `width_p25_pct` and `width_p40_pct` in `classify_asset()` from quantiles of the full historical feature array. Those fields are retrospective full-sample thresholds.
+- `research/sideways_boundary_events_historical_v1.py` calls `context_passes(feature, "strict"/"broad")` using those `width_p25_pct` / `width_p40_pct` fields before it processes 15m bars and creates boundary-test identities. Therefore the historical boundary ledger contains tests only from snapshots admitted by the retrospective strict/broad cohort screen.
+- The accepted G0-05 source audit subsequently applies the causal `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS` threshold to those already-existing physical rejection events. This makes their *causal disposition* valid for those source events, but it does not establish that the historical event ledger enumerates every physical rejection event that a prospective causal regime screen would admit.
+
+**Consequence:** the physical boundary-test state machine is reconstructible, but the historical G0-05 rejection source ledger cannot be treated as an exhaustive prospective event-population oracle. A prospective adapter must determine strict/broad context eligibility from the causal expanding-prior threshold at each snapshot, then run the boundary-test state machine within those causally eligible snapshots. It must never use the retrospective full-sample `width_p25_pct` / `width_p40_pct` fields as a live filter.
+
+Before enabling rejection candidates, perform a bounded historical *population-selection reconciliation*: run the causal screen across all valid 4h snapshots, reconstruct physical boundary-test identities only in causally eligible snapshots, and compare with the accepted historical G0-05 source ledger. Report exact common identities, expected additions caused by removing the retrospective pre-screen, and any unexplained omissions. Do not alter the accepted historical ledger or call a changed population a defect without this reconciliation.
+
+**Updated disposition:** `IDENTITY_STATE_MACHINE_CAUSALLY_DERIVABLE; HISTORICAL_TO_PROSPECTIVE_POPULATION_EQUIVALENCE_UNRESOLVED`. Rejection candidate generation remains disabled pending this comparison. This caveat does not invalidate the accepted G0-05 historical contract or its source audit; it limits how that historical event population can be reused prospectively.
+
 ## 3. Expanding-prior P25/P40 thresholds — exact G0-05 selection and artifact verified
 
 Evidence inspected:
@@ -63,10 +78,11 @@ The older `sideways_detector_original_v1.py` full-sample quantiles are retrospec
 
 Before any candidate generation is considered, perform a source-manifest reconciliation only:
 
-1. The retained canonical G0-05 artifact now supplies the exact source manifest ID `8458ca73f07db7d3ff4517123dd0d6b33acb39e99174ecd39056b585a9988c82`, plus report and ledger hashes; no further historical source audit is needed absent a specific defect.
+1. The retained canonical G0-05 artifact supplies the exact source manifest ID `8458ca73f07db7d3ff4517123dd0d6b33acb39e99174ecd39056b585a9988c82`, plus report and ledger hashes; no duplicate historical audit is needed absent a specific defect.
 2. Use the verified G0-04 threshold CSV SHA-256 `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d` and selected `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS` policy. Do not regenerate it unless an independent byte-equivalence check requires it.
-3. Build synthetic state-machine fixtures for prospective rejection boundary-test identity and breakout/failure lifecycle, including gap/restart and exact half-open endpoints. Then prove a prequential threshold state machine produces exact per-snapshot values equivalent to the pinned artifact before enabling any prospective family.
-4. Keep any family disabled if a source hash, threshold policy, snapshot, or event identity cannot be reconciled exactly.
+3. First resolve the retrospective full-sample rejection pre-screen versus prospective causal cohort population by bounded historical reconciliation across all 4h snapshots. Then build synthetic state-machine fixtures for the prospective boundary identity and breakout/failure lifecycle, including gap/restart and exact half-open endpoints.
+4. Prove the prequential threshold state machine produces exact per-snapshot values equivalent to the pinned artifact before enabling any prospective family.
+5. Keep rejection candidate generation disabled if the prospective-vs-historical population delta is unexplained; keep all families disabled if any source hash, threshold policy, snapshot, or event identity cannot be reconciled exactly.
 
 ## 6. Explicit non-goals
 
