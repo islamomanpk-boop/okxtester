@@ -1,4 +1,4 @@
-# Phase 3 Bounded Execution-Validation Closeout and Handoff V1
+# Phase 3 Bounded Execution-Validation Closeout and Project Handoff V1
 
 **Date:** 2026-12-01  
 **Branch:** `phase3-execution-validation-v1`  
@@ -53,10 +53,19 @@ Do not repeat G0-04/G0-05 reconstruction, broad L2 searches, fee probes, funding
 - Gate 1: COMPLETE.
 - Gates 2–7: NOT FORMALLY CLOSED. This note does not promote any gate.
 
-## 6. Handoff
+## 6. Canonical project status and handoff
 
-The previously recorded research-only closeout identifies Phase 1 — Uptrend/Bullish as the next roadmap phase, in the agreed order. This document does not start Phase 1.
+The canonical project records on `price-action-v1` were reviewed after drafting this note:
+- `docs/PROJECT_RESEARCH_REGISTER_V1.md` records all five restricted descriptive phases and the five-phase synthesis as COMPLETE.
+- `docs/research_checkpoints/2026-12-01_final_project_handoff_v1.md` confirms the descriptive research deliverable is complete and the execution-validated trading-system programme is DEFERRED / NOT PROVEN.
+- `docs/research_checkpoints/2026-12-01_remaining_gate_feasibility_decision_v1.md` records Gate 0 as CONDITIONAL HOLD / NOT PASSED, Gate 1 COMPLETE, Gate 2 not formally complete, Gates 3–4 partial, Gate 5 not complete and Gates 6–7 not run.
 
-Before any Phase 1 work, prepare a separate kickoff that reconciles the current master roadmap/checklist with the accepted Phase 3 closeout, identifies reusable shared evidence and unresolved cross-phase dependencies, freezes Phase 1 definitions/cohort/source requirements, and states its own authorization and stop conditions. Do not treat this handoff as permission for strategy backtests, exit sweeps, parameter tuning or live trading.
+Accordingly, **Phase 1 is not the next task**; its descriptive scope is already closed, as are Phases 2, 4 and 5. Do not start another descriptive phase, duplicate a kickoff, or reopen a completed study based on this handoff.
+
+The current project disposition is:
+1. Preserve the completed five-phase descriptive research and Phase 3 bounded OHLC reconciliation as the delivered research product.
+2. Keep the full execution-validated trading-system programme deferred. Do not run strategy PnL backtests or claim profitability from current proxy evidence.
+3. Reconsider execution validation only if qualifying new evidence becomes available: immutable historical funding assessment records; order/fill/stop records with trigger semantics; effective-dated instrument and account-fee history; documented continuous L2 sequence data; or a separately approved prospective paper-capture programme.
+4. Any prospective paper-capture programme is a new workstream and requires a separate explicit scope/authorization, immutable event-capture design, risk controls and acceptance criteria. This document does not authorize it, connect accounts, deploy capital or place orders.
 
 No raw data, source artifacts, prior negative findings or research history are deleted or overwritten.
