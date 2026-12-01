@@ -181,6 +181,32 @@ class CandidateEvidenceLedgerTests(unittest.TestCase):
                     event_id=event["candidate_source_observed_event_id"],
                 )
 
+
+    def test_order_lifecycle_event_writes_are_disabled_pending_approval(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = PaperEvidenceLedger(Path(temp) / "candidate_events.jsonl")
+            for event_type in ("order_intent", "order_state", "paper_fill"):
+                with self.subTest(event_type=event_type):
+                    with self.assertRaisesRegex(ValueError, "disabled pending separate Stage 3/5 approval"):
+                        ledger.append(
+                            event_type, {"execution_mode": "PAPER"},
+                            event_time_utc=NOW, received_at_utc=RECEIVED,
+                            instrument="BTC-USDT-SWAP",
+                        )
+            self.assertEqual(verify_ledger(ledger.path)["rows"], 0)
+
+    def test_idempotent_order_lifecycle_writes_are_also_disabled(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = PaperEvidenceLedger(Path(temp) / "candidate_events.jsonl")
+            with self.assertRaisesRegex(ValueError, "disabled pending separate Stage 3/5 approval"):
+                ledger.append_idempotent(
+                    "order_intent", {"execution_mode": "PAPER"},
+                    event_id="synthetic-order-event",
+                    event_time_utc=NOW, received_at_utc=RECEIVED,
+                    instrument="BTC-USDT-SWAP",
+                )
+            self.assertEqual(verify_ledger(ledger.path)["rows"], 0)
+
     def test_append_idempotent_returns_original_record_on_exact_replay(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "candidate_events.jsonl"
