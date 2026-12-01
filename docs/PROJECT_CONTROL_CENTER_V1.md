@@ -18,7 +18,7 @@ The project is **Price Action V1**, a five-phase market-regime research programm
 4. **Phase 4 — Choppy / High Volatility**
 5. **Phase 5 — Transition / Expansion**
 
-The descriptive research sequence is Phase 3 restricted scope → Phase 1 → Phase 2 → Phase 4 → Phase 5. Phases 1, 2 and 4 are now closed at restricted descriptive scope; Phase 3 is closed at restricted descriptive/OHLC scenario scope, while its full execution-validated trading-system programme remains deferred. Phase 5 is next for protocol design. A descriptive phase closeout is not a strategy or trading-system acceptance.
+The descriptive research sequence Phase 3 restricted scope → Phase 1 → Phase 2 → Phase 4 → Phase 5 is complete. All five phases are closed at their approved restricted descriptive scopes. Phase 3's full execution-validated trading-system programme remains deferred. A descriptive phase closeout is not a strategy or trading-system acceptance.
 
 Keep this project separate from older adaptive-bot, EMA-pullback, and unrelated trading projects.
 
@@ -725,3 +725,14 @@ The study remains descriptive: no entries, fills, execution, PnL, profitability 
 The five-phase restricted descriptive regime-research sequence is complete. No strategy, fills, execution, PnL, profitability or live readiness is established. Phase 3's full execution-validated programme remains deferred; Gate 0 remains CONDITIONAL HOLD / NOT PASSED.
 
 **Next optional task:** a bounded cross-phase descriptive synthesis using the frozen Phase 1, Phase 2, Phase 3 restricted-scope, Phase 4 and Phase 5 results. Do not combine overlapping episodes as independent observations or tune thresholds after outcomes.
+
+
+## 27. Phase 5 closeout and five-phase descriptive programme completion — 2026-12-01
+
+**Phase 5: CLOSED at restricted descriptive regime-research scope only.** Closeout: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_research_only_closeout_v1.md`; results: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causal_structure_results_v1.md`.
+
+- Main workflow [46595731203](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595731203) SUCCESS; 9/9 synthetic tests passed; 115 episodes (BTC 22, ETH 31, SOL 26, DOGE 18, AVAX 18), 575 forward-path rows and frozen five-asset source hashes matched.
+- Independent workflow [46595866629](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595866629) SUCCESS; independently reconstructed 115/115 episode starts and metrics, 115/115 168h paths and 324 summary/first-passage fields with zero mismatches. Report: `reports/phase5_transition_expansion_research_v1/causal_structure_v1/independent_raw_candle_audit_v1.json`.
+- Direction counts: 41 upward and 74 downward episodes. Cross-asset dependence: 131 overlapping pairs; peak concurrency five. Seven-day horizons: 104 complete and 11 incomplete.
+- All five restricted descriptive regime phases are now closed. The next bounded project task is cross-phase synthesis and research handoff, not a sixth regime phase or automatic strategy selection.
+- Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED; its full execution-validated trading-system programme remains deferred. No strategy, execution, PnL, profitability or live-readiness claim is made.
