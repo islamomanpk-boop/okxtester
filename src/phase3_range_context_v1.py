@@ -114,7 +114,10 @@ def _feature_rows(path: Path, asset: str, *, verify_git_blob: bool) -> dict[int,
         )
     output: dict[int, float] = {}
     for row in rows:
-        snapshot = _integer(row.get("available_at_ts_ms"), "available_at_ts_ms")
+        snapshot_text = row.get("available_at_ts_ms")
+        if not isinstance(snapshot_text, str) or not snapshot_text.strip().isdigit():
+            raise RangeContextError(f"{asset}: available_at_ts_ms must be an integer CSV field")
+        snapshot = int(snapshot_text.strip())
         width = _finite(row.get("channel_width_pct"), "channel_width_pct")
         if snapshot <= 0 or snapshot % FOUR_HOURS_MS or width < 0:
             raise RangeContextError(f"{asset}: invalid historical feature snapshot/width")
