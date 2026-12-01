@@ -30,6 +30,13 @@ class CandleParsingTests(unittest.TestCase):
         self.assertEqual(ASSETS, ("BTC", "ETH", "SOL", "DOGE", "AVAX"))
         self.assertEqual(INST_IDS, tuple(f"{asset}-USDT-SWAP" for asset in ASSETS))
 
+    def test_stale_or_future_confirmed_candle_receipt_is_rejected(self):
+        from okx_confirmed_candle_collector_v1 import validate_candle_receipt
+        with self.assertRaises(CaptureSafetyError):
+            validate_candle_receipt(BASE_TS, "2026-12-01T08:04:00Z")
+        with self.assertRaises(CaptureSafetyError):
+            validate_candle_receipt(BASE_TS, "2026-12-01T07:59:59Z")
+
     def test_timestamp_requires_minute_boundary(self):
         self.assertEqual(timestamp_ms_to_utc(BASE_TS), "2026-12-01T08:00:00.000Z")
         with self.assertRaises(ValueError):
@@ -93,7 +100,7 @@ class CandleLedgerTests(unittest.TestCase):
     def test_first_confirmed_candle_is_recorded_and_hash_chain_verifies(self):
         result = self.tracker.add(
             INST_IDS[0], ROW, json.dumps({"arg": {"channel": CHANNEL}}),
-            "2026-12-01T00:01:02Z",
+            "2026-12-01T08:01:02Z",
         )
         self.assertEqual(result, "recorded")
         audit = verify_ledger(self.path)
@@ -107,32 +114,32 @@ class CandleLedgerTests(unittest.TestCase):
     def test_exact_replay_is_ignored_without_duplicate_ledger_row(self):
         raw = '{"channel":"candle1m"}'
         self.assertEqual(self.tracker.add(
-            INST_IDS[0], ROW, raw, "2026-12-01T00:01:02Z"
+            INST_IDS[0], ROW, raw, "2026-12-01T08:01:02Z"
         ), "recorded")
         self.assertEqual(self.tracker.add(
-            INST_IDS[0], ROW, raw, "2026-12-01T00:01:03Z"
+            INST_IDS[0], ROW, raw, "2026-12-01T08:01:03Z"
         ), "duplicate")
         self.assertEqual(verify_ledger(self.path)["rows"], 1)
 
     def test_same_identity_with_changed_ohlc_is_a_hard_conflict(self):
-        self.tracker.add(INST_IDS[0], ROW, "raw", "2026-12-01T00:01:02Z")
+        self.tracker.add(INST_IDS[0], ROW, "raw", "2026-12-01T08:01:02Z")
         changed = ROW.copy()
         changed[4] = "100.9"
         with self.assertRaises(CaptureSafetyError):
-            self.tracker.add(INST_IDS[0], changed, "raw2", "2026-12-01T00:01:03Z")
+            self.tracker.add(INST_IDS[0], changed, "raw2", "2026-12-01T08:01:03Z")
 
     def test_new_older_candle_is_rejected(self):
-        self.tracker.add(INST_IDS[0], ROW, "raw", "2026-12-01T00:01:02Z")
+        self.tracker.add(INST_IDS[0], ROW, "raw", "2026-12-01T08:01:02Z")
         older = ROW.copy()
         older[0] = str(int(BASE_TS) - 60_000)
         with self.assertRaises(CaptureSafetyError):
-            self.tracker.add(INST_IDS[0], older, "raw-old", "2026-12-01T00:01:03Z")
+            self.tracker.add(INST_IDS[0], older, "raw-old", "2026-12-01T08:01:03Z")
 
     def test_restart_rebuilds_seen_candle_identities(self):
-        self.tracker.add(INST_IDS[0], ROW, "raw", "2026-12-01T00:01:02Z")
+        self.tracker.add(INST_IDS[0], ROW, "raw", "2026-12-01T08:01:02Z")
         resumed = CandleLedgerTracker(PaperEvidenceLedger(self.path))
         self.assertEqual(resumed.add(
-            INST_IDS[0], ROW, "replayed-raw", "2026-12-01T00:02:00Z"
+            INST_IDS[0], ROW, "replayed-raw", "2026-12-01T08:02:00Z"
         ), "duplicate")
 
 
