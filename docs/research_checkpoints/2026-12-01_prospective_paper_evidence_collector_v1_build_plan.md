@@ -72,9 +72,9 @@ V1 implementation and five-minute pilot completed successfully. The final captur
 
 **Important:** the uncompressed ledger reached 23,465,178 bytes in five minutes (about 6.3 GiB/day at that observed rate). The 2 GiB ceiling would be reached in roughly 7.6 hours. Therefore the current all-events capture is not approved for scheduled or continuous operation. Storage-efficient V2 is required before a longer pilot.
 
-V2 compactor module now exists as `src/okx_paper_event_compactor_v1.py`, with eight passing focused tests and its own GitHub Actions workflow. It retains confirmed candles, samples the latest ticker per instrument/exchange-second, and creates exact-decimal one-second trade aggregates with deterministic ordering and source-message hashes. These aggregates are explicitly not raw tick-level evidence.
+V2 compactor module now exists as `src/okx_paper_event_compactor_v1.py` and is wired into `src/okx_paper_market_capture_v1.py` behind the explicit `--compact-market-data` flag. Raw V1 remains the default. Twelve focused V2 tests pass, including routing through the capture ledger, hash-chain verification, out-of-order ticker updates, exact decimal arithmetic, and fail-closed memory limits. It retains confirmed candles, samples the latest ticker per instrument/exchange-second, and creates exact-decimal one-second trade aggregates with deterministic ordering and source-message hashes. These aggregates are explicitly not raw tick-level evidence.
 
-Still required before any longer capture:
+A bounded 30-minute compact V2 VPS pilot is now running in the private operations repository: [workflow run 46611417999](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46611417999). It uses an isolated output directory, a 2 GiB hard stop, preflight tests, resource reporting, ledger verification, artifact upload and NTFY notification. It is a one-time bounded run, not a recurring service.\n\nStill required after this pilot:
 - Integrate the compactor into a separate V2 capture path without changing the V1 baseline.
 - Preserve connection/subscription/heartbeat/gap records and instrument metadata; preserve raw-message hashes and receipt timestamps for retained/aggregated observations.
 - Record sampling/aggregation configuration and all observed/compacted/duplicate/invalid counts in the final summary.
@@ -115,7 +115,7 @@ The existing historical work does not select a profitable strategy or a unique p
 
 ## 5. Acceptance criteria
 
-1. Every raw market message is retained with a stable hash and receipt timestamp.
+1. V1 raw mode retains complete observed market payloads with hashes and receipt timestamps. V2 compact mode retains every confirmed candle, selected ticker snapshots and deterministic trade aggregates with source-message hashes and receipt timestamps; V2 aggregates are not represented as raw tick-level records.
 2. Subscription and connection gaps are explicit; reconnects never silently bridge missing intervals.
 3. Candle close confirmation is required before a candle becomes signal input.
 4. Signal availability is never earlier than the close of all required input bars.
@@ -131,7 +131,7 @@ The existing historical work does not select a profitable strategy or a unique p
 
 - Stage A ledger foundation: implemented and covered by tests.
 - Stage B V1 public WebSocket capture: bounded five-minute pilot passed; the hash-chained evidence artifact was uploaded and verified.
-- Stage B V2 compaction module: implemented and 8/8 focused tests passed; GitHub-hosted ledger and compactor CI both passed. Capture integration, bounded-memory safeguards, 30-minute pilot and storage-rate validation remain **open**. Continuous or scheduled capture remains blocked.
+- Stage B V2 compaction and opt-in capture integration: implemented; 12/12 focused tests and GitHub-hosted ledger CI passed. The bounded 30-minute VPS pilot is running; its ledger integrity, resource usage and measured storage rate remain pending. Continuous or scheduled capture remains blocked.
 - Stage C causal signal adapter: not started.
 - Stage D frozen paper-order protocol: not started; no simulated orders or fills are authorized yet.
 - Stage E persistent service: not started; do not install a continuous service at this stage.
