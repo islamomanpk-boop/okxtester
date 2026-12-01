@@ -532,3 +532,8 @@ Key accounting: E1 midpoint opportunities 1,883 (559 expired, 414 invalidated); 
 Checkpoint: `docs/research_checkpoints/2026-12-01_phase3_execution_state_consolidation_v1.md`; research register section 12.81. This closes the descriptive consolidation task only, not a formal project gate.
 
 **Next:** predeclare an assumption-labelled execution simulation protocol (order activation, fill proxy, stop-gap, target-fill uncertainty, expiry/cancellation, same-bar ambiguity and censoring), validate it synthetically, then decide whether applying it to the frozen cohort is justified. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 not formally closed. Do not reopen fees/funding absent a concrete material defect.
+### 2026-12-01 Execution-aware simulation protocol predeclared
+
+After the 62,067-row frozen execution-state ledger was built and verified, protocol V1 was committed at `docs/research_checkpoints/2026-12-01_phase3_execution_aware_simulation_protocol_v1.md` (research register section 12.82). It separates E0/E3 market-reference proxies from E1/E2 passive-limit scenarios, explicitly labels unfilled/touch-upper-bound/penetration proxies, isolates open-through and same-bar ambiguity, specifies stop-gap and target-unfilled handling, and preserves 240m expiry and data-gap censoring.
+
+Protocol is not yet executed. Next task is synthetic contract implementation/validation; only after passing should bounded scenario accounting be run on the frozen cohort. This remains research methodology, not verified exchange execution or profitability. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
