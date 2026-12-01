@@ -195,7 +195,7 @@ class CandidateEvidenceLedgerTests(unittest.TestCase):
                             instrument="BTC-USDT-SWAP",
                         )
             self.assertEqual(verify_ledger(ledger.path)["rows"], 0)
-            with patch("paper_evidence_ledger_v1.ORDER_LIFECYCLE_RECORDING_ENABLED", True):
+            with patch("src.paper_evidence_ledger_v1.ORDER_LIFECYCLE_RECORDING_ENABLED", True):
                 with self.assertRaisesRegex(ValueError, "disabled pending separate Stage 3/5 approval"):
                     ledger.append("order_intent", {"execution_mode": "PAPER"}, event_time_utc=NOW, received_at_utc=RECEIVED)
 
