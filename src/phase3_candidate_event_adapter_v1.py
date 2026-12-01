@@ -280,10 +280,24 @@ def validate_candidate_event(event: dict) -> None:
         event.get("source_event_id", ""), family, CANDIDATE_RULE_VERSION
     ))):
         raise CandidateEventError("candidate identity hash mismatch")
-    if event.get("source_sha256_manifest_id") is None or len(event["source_sha256_manifest_id"]) != 64:
+    manifest_id = event.get("source_sha256_manifest_id")
+    if (not isinstance(manifest_id, str) or len(manifest_id) != 64
+            or any(ch not in "0123456789abcdef" for ch in manifest_id)):
         raise CandidateEventError("candidate source manifest identity is malformed")
-    if not event.get("source_file_paths") or not event.get("source_git_blob_ids"):
-        raise CandidateEventError("candidate source provenance paths/blob IDs are missing")
+    if (not isinstance(event.get("source_file_paths"), list) or not event["source_file_paths"]
+            or any(not isinstance(x, str) or not x for x in event["source_file_paths"])):
+        raise CandidateEventError("candidate source provenance paths are missing")
+    blobs = event.get("source_git_blob_ids")
+    if (not isinstance(blobs, list) or blobs != [EXPECTED_FEATURE_GIT_BLOBS[asset]]):
+        raise CandidateEventError("candidate source Git blob identity does not match the frozen feature file")
+    expected_memberships = (
+        ["BROAD_P40", "STRICT_P25"] if event["causal_cohort_label"] == "STRICT_P25"
+        else ["BROAD_P40"] if event["causal_cohort_label"] == "BROAD_ONLY" else []
+    )
+    if event.get("causal_cohort_memberships") != expected_memberships:
+        raise CandidateEventError("causal cohort memberships do not match the cohort label")
+    if event.get("overlap_window_start_ts_ms") is None:
+        raise CandidateEventError("candidate overlap observation window start is required")
     if event.get("signal_available_at_ts_ms") is not None:
         signal_open = _int(event.get("signal_candle_open_ts_ms"), "signal_candle_open_ts_ms")
         signal_close = _int(event.get("signal_candle_close_ts_ms"), "signal_candle_close_ts_ms")
@@ -330,6 +344,11 @@ def validate_candidate_event(event: dict) -> None:
     elif event.get("candidate_state") == "CENSORED":
         if event.get("candidate_status") != "CENSORED" or not event.get("censoring_reason"):
             raise CandidateEventError("censored candidate requires a censoring reason")
+        if event.get("signal_available_at_ts_ms") is not None:
+            if event.get("first_eligible_minute_status") != "MISSING":
+                raise CandidateEventError("censored first-minute candidate must record the missing minute")
+        elif event.get("first_eligible_minute_status") != "NOT_APPLICABLE":
+            raise CandidateEventError("non-confirmed failed breakout must not invent a first minute")
     if not isinstance(event.get("source_sha256_manifest_id"), str) or len(event["source_sha256_manifest_id"]) != 64:
         raise CandidateEventError("candidate source manifest identity is missing")
     if not event.get("source_file_paths") or not event.get("source_git_blob_ids"):
@@ -572,6 +591,12 @@ def build_failed_breakout_candidate_event(
             or source_breakout.get("candidate_state") != "ELIGIBLE"
             or source_breakout.get("candidate_status") != "ELIGIBLE_FOR_FURTHER_VALIDATION"):
         raise CandidateEventError("failed-breakout reversal must link an eligible prospective breakout")
+    if failure_result.get("source_breakout_candidate_id") != source_breakout.get("candidate_id"):
+        raise CandidateEventError("failed-breakout source candidate link mismatch")
+    if (failure_result.get("asset") != source_breakout.get("asset")
+            or failure_result.get("source_direction") != source_breakout.get("boundary_side")
+            or failure_result.get("repeated_signal_group_id") != source_breakout.get("repeated_signal_group_id")):
+        raise CandidateEventError("failed-breakout source asset/direction/group mismatch")
     if not isinstance(failure_result, dict):
         raise CandidateEventError("failed-breakout observation result is required")
     status = failure_result.get("confirmation_status")
