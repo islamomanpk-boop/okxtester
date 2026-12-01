@@ -1530,3 +1530,14 @@ Frozen protocol: `docs/research_checkpoints/2026-12-01_phase5_transition_expansi
 - Consecutive qualifying bars with the same direction form one episode; a non-expansion/insufficient bar or direction change ends the prior episode.
 - The protocol reuses the five frozen 1M source files and preflight hashes. No repeat source/aggregation, fee, funding, L2 or account-provenance audits.
 - **Next:** implement the causal detector and required synthetic/no-look-ahead tests; run the five-asset descriptive study only after tests pass. No strategy, execution, PnL, profitability or live-readiness claim.
+
+
+## 27. Phase 5 Transition/Expansion results and closeout — 2026-12-01
+
+Results: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causal_structure_results_v1.md`. Closeout: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_research_only_closeout_v1.md`.
+
+- Main workflow [46595731203](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595731203) SUCCESS; 9/9 synthetic tests passed; frozen five-asset source hashes/row counts matched.
+- Frozen ER >=0.50 plus 24-return population RV >= prior-540 linear Q75 produced 453 qualifying 4H bars and 115 episodes: BTC 22, ETH 31, SOL 26, DOGE 18, AVAX 18; 41 upward and 74 downward episodes. Eleven 168h horizons were incomplete.
+- Independent raw-1M workflow [46595866629](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595866629) SUCCESS: 115/115 episode starts/metrics and 115/115 seven-day paths reproduced; 324 per-asset/pooled summary fields matched, zero mismatches. Report: `reports/phase5_transition_expansion_research_v1/causal_structure_v1/independent_raw_candle_audit_v1.json`.
+- Cross-asset dependence: 131 overlapping episode pairs, peak concurrency five; 31 ISO weeks with starts, 21 with multiple assets. Daily structure remains context only. No execution or profitability inference.
+- **Disposition:** Phase 5 CLOSED at restricted descriptive scope. The five-phase descriptive regime-research sequence is complete. Next optional task: bounded cross-phase synthesis. Phase 3 remains restricted-scope closed; its full execution-validated programme is deferred; Gate 0 remains CONDITIONAL HOLD / NOT PASSED.
