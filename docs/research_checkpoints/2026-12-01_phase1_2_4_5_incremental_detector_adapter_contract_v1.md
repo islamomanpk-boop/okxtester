@@ -190,3 +190,19 @@ When 1D and 4H closes share the same availability timestamp, the daily bar is pr
 CI run [46722930877](https://github.com/islamomanpk-boop/okxtester/actions/runs/46722930877) completed SUCCESS: compile passed and all 24 isolated tests passed, including daily/4H simultaneous-close ordering, no future daily-context leakage, combined checkpoint/restore equivalence, immediate duplicate idempotency and stale replay rejection.
 
 **Disposition:** the shared Phase 1/2/4/5 detector primitives and synthetic point-in-time orchestration now pass isolated CI. This does not yet include Phase 3, five-asset historical warm-start replay, source-manifest binding to actual aggregated historical bars, independent historical detector reconstruction, or acceptance of any detector state snapshot. Do not start a collector or the seven-day paper observation clock from this result.
+
+
+## 12. Historical detector replay harness — synthetic gap-aware oracle accepted
+
+Added `src/unified_detector_warmstart_replay_v1.py`. The existing hash-pinned historical replay now exposes completed aggregator bars through an optional read-only callback; its default behavior and original report schema remain unchanged. The new detector harness:
+- consumes only complete 4H/1D bars emitted by the validated unified aggregator;
+- composes the incremental Phase 1/2/4/5 labels and point-in-time daily context;
+- independently reruns the frozen batch definitions on each contiguous 4H and 1D segment, restarting pivots and ER/RV history at every gap;
+- compares every 4H state, phase label, pivot/confirmation timestamp, ER, RV, prior-only Q75, percentile rank, displacement, daily-context value/availability and source-manifest hash;
+- writes compact derived reports and integrity-hashed per-asset state snapshots, not raw minute data.
+
+The source-gap treatment is explicit: the known SOL 2026-08-28 08:30 UTC unconfirmed minute remains excluded. The batch reference is segmented at the resulting missing 4H/1D intervals. This validates the frozen detector definitions against the confirmed-only source without pretending SOL's post-gap states are identical to legacy results that may have included that unconfirmed minute.
+
+CI run [46724263367](https://github.com/islamomanpk-boop/okxtester/actions/runs/46724263367) completed SUCCESS: all 24 primitive/context tests and both synthetic end-to-end replay-oracle tests passed (26 total). The synthetic historical fixture includes a 4H gap and a corresponding missing daily bar; all incremental labels and context matched the segmented batch reference with zero mismatches. A deliberate label corruption was also detected by the audit.
+
+**Still open:** the real five-asset pinned VPS/REST historical replay has not yet been run through this detector harness. Historical detector parity and warm-start state snapshots remain NOT ACCEPTED until the private VPS workflow completes and its five per-asset reports/checkpoints are inspected. No paper observation clock or collector is authorized.
