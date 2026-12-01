@@ -38,6 +38,7 @@ def iter_verified_confirmed_csv(
     expected_file_sha256: str,
     source_type: str,
     source_identity_sha256: str | None = None,
+    allowed_gap_pairs: set[tuple[int, int]] | None = None,
 ) -> Iterator[dict]:
     """Yield normalized rows only after exact file hash/header validation.
 
@@ -63,6 +64,7 @@ def iter_verified_confirmed_csv(
     source_identity = source_identity_sha256 or actual_sha
     instrument = f"{asset}-USDT-SWAP"
     previous_ts = None
+    allowed_gap_pairs = allowed_gap_pairs or set()
 
     with path.open("rb") as stream:
         header_line = stream.readline()
@@ -93,9 +95,11 @@ def iter_verified_confirmed_csv(
             if ts <= 0 or ts % MINUTE_MS:
                 raise CandleAggregationError(f"unaligned timestamp at line {line_number}")
             if previous_ts is not None and ts - previous_ts != MINUTE_MS:
-                raise CandleAggregationError(
-                    f"historical CSV continuity break at line {line_number}; gaps must remain explicit"
-                )
+                if (ts - previous_ts <= MINUTE_MS
+                        or (previous_ts, ts) not in allowed_gap_pairs):
+                    raise CandleAggregationError(
+                        f"historical CSV continuity break at line {line_number}; unregistered gaps fail closed"
+                    )
             previous_ts = ts
             row_hash = hashlib.sha256(raw_line).hexdigest()
             event_id_digest = hashlib.sha256(
