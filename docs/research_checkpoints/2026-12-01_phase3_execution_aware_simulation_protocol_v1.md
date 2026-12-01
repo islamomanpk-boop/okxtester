@@ -84,3 +84,12 @@ Every output row must carry candidate ID, source event ID, asset, family, side, 
 - Historical L2 completeness, queue position, liquidity, exchange stop trigger source and exact execution semantics remain unresolved. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
 
 **Decision after synthetic validation:** if the contract passes, run bounded scenario accounting on the frozen cohort and inspect whether execution uncertainty materially changes which candidate families can be evaluated. If not, stop expanding the model and record the limitation rather than chasing unavailable historical evidence.
+
+
+## 8. Synthetic contract validation result — 2026-12-01
+
+The pure execution-contract primitives passed **16/16 synthetic tests** in GitHub Actions [run 46568541366](https://github.com/islamomanpk-boop/okxtester/actions/runs/46568541366). This covers activation timing, earliest expiry, touch versus penetration, open-through limit, same-bar invalidation, stop gap/open touch, target touch/open-through, same-bar barrier ambiguity and missing-minute censoring.
+
+Implementation: research/phase3_execution_contract_primitives_v1.py; tests: tests/test_phase3_execution_contract_primitives_v1.py; workflow: .github/workflows/phase3-execution-contract-synthetic-tests.yml. Full validation note: docs/research_checkpoints/2026-12-01_phase3_execution_contract_synthetic_validation_v1.md.
+
+**Important:** only pure state-classification primitives have been validated. The frozen-cohort execution scenario accounting has not yet been run. No historical fill/execution fidelity or profitability is established.
