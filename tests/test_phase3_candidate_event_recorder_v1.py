@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger
+from src.paper_evidence_ledger_v1 import PaperEvidenceLedger, canonical_bytes, verify_ledger
 from src.phase3_candidate_event_adapter_v1 import (
     attach_first_minute_source_provenance,
     attach_observation_bar_provenance,
@@ -40,18 +40,26 @@ def build(state="PENDING"):
 
     signal_open = raw["signal_candle_open_ms"]
     signal_close = raw["signal_time_ms"]
+    source_ids = [
+        "okx-candle1m-" + hashlib.sha256(f"observation-id-{i}".encode()).hexdigest()
+        for i in range(15)
+    ]
+    source_hashes = [
+        hashlib.sha256(f"observation-hash-{i}".encode()).hexdigest()
+        for i in range(15)
+    ]
+    source_manifest = hashlib.sha256(canonical_bytes({
+        "schema": "PHASE3_15M_SOURCE_MANIFEST_V1",
+        "bar_open_ts_ms": signal_open,
+        "source_event_ids": source_ids,
+        "source_event_hashes": source_hashes,
+    })).hexdigest()
     bar = {
         "ts": signal_open,
         "available_at_ts_ms": signal_close,
-        "source_minute_event_ids": [
-            "okx-candle1m-" + hashlib.sha256(f"observation-id-{i}".encode()).hexdigest()
-            for i in range(15)
-        ],
-        "source_minute_event_hashes": [
-            hashlib.sha256(f"observation-hash-{i}".encode()).hexdigest()
-            for i in range(15)
-        ],
-        "source_minute_event_manifest_sha256": "d" * 64,
+        "source_minute_event_ids": source_ids,
+        "source_minute_event_hashes": source_hashes,
+        "source_minute_event_manifest_sha256": source_manifest,
     }
     event = attach_observation_bar_provenance(event, bar)
     if state == "ELIGIBLE":
