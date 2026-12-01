@@ -727,6 +727,9 @@ def build_failed_breakout_candidate_event(
         })
         event["candidate_state"] = state
         event["candidate_status"] = candidate_status
+        event["candidate_source_observed_event_id"] = candidate_ledger_event_id(
+            event["candidate_id"], "candidate_source_observed", observed
+        )
         event["exclusion_reason"] = reason if state == "EXPIRED" else None
         event["censoring_reason"] = reason if state == "CENSORED" else None
         event["event_observed_at_ts_ms"] = observed
