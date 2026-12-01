@@ -152,5 +152,23 @@ class Phase1CausalStructureTests(unittest.TestCase):
         self.assertEqual(set(btc["daily_context"]), {"BULLISH_STRUCTURE", "NOT_BULLISH_STRUCTURE"})
         self.assertTrue((btc["pct_of_asset_episodes"] == 50.0).all())
 
+    def test_forward_summary_keeps_daily_context_strata_separate(self):
+        paths = pd.DataFrame([
+            {"asset": "BTC", "episode_id": "BTC-1", "horizon_hours": 168,
+             "horizon_complete": True, "daily_context": "BULLISH_STRUCTURE",
+             "close_return_pct": 2.0, "mfe_pct": 5.0, "mae_pct": -1.0,
+             "minutes_to_mfe": 10, "minutes_to_mae": 20,
+             "first_up_5pct_minutes": 10},
+            {"asset": "BTC", "episode_id": "BTC-2", "horizon_hours": 168,
+             "horizon_complete": True, "daily_context": "NOT_BULLISH_STRUCTURE",
+             "close_return_pct": -2.0, "mfe_pct": 2.0, "mae_pct": -5.0,
+             "minutes_to_mfe": 30, "minutes_to_mae": 40,
+             "first_up_5pct_minutes": None},
+        ])
+        result = summarize(paths, by_daily_context=True)
+        self.assertEqual(len(result), 2)
+        self.assertEqual(set(result["daily_context"]), {"BULLISH_STRUCTURE", "NOT_BULLISH_STRUCTURE"})
+        self.assertTrue((result["episodes"] == 1).all())
+
 if __name__ == "__main__":
     unittest.main()
