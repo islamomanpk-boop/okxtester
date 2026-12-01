@@ -3,19 +3,19 @@
   "base_asset_rollups": {
     "field_mismatch_count": 0,
     "field_mismatches": [],
-    "fields_compared": 270,
-    "groups_recomputed": 5,
+    "fields_compared": 324,
+    "groups_recomputed": 6,
     "missing_summary_groups": [],
-    "summary_groups_found": 5,
+    "summary_groups_found": 6,
     "unexpected_summary_groups": []
   },
   "daily_context_rollups": {
     "field_mismatch_count": 0,
     "field_mismatches": [],
-    "fields_compared": 810,
-    "groups_recomputed": 15,
+    "fields_compared": 972,
+    "groups_recomputed": 18,
     "missing_summary_groups": [],
-    "summary_groups_found": 15,
+    "summary_groups_found": 18,
     "unexpected_summary_groups": []
   },
   "method": "Python standard-library CSV aggregation, median and linearly interpolated 75th percentile; no production summarizer imported",
