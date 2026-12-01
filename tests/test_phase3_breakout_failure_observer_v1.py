@@ -200,6 +200,21 @@ def test_failure_checkpoint_restart_preserves_source_and_boundary():
     assert result[0]["original_boundary"] == 110.0
 
 
+def test_last_completed_close_before_12h_endpoint_can_confirm():
+    observer = FailedBreakoutObserver("BTC")
+    src = source("UPPER")
+    observer.add_source_breakout(src)
+    result = []
+    count = FAILURE_HORIZON_MS // FIFTEEN_MIN_MS - 1
+    for index in range(count):
+        ts = src["signal_available_at_ts_ms"] + index * FIFTEEN_MIN_MS
+        close = 109.5 if index == count - 1 else 111.0
+        result.extend(observer.observe(bar(ts, open_=111, high=113, low=109, close=close)))
+    assert len(result) == 1
+    assert result[0]["confirmation_status"] == "CONFIRMED"
+    assert result[0]["confirmation_available_at_ts_ms"] < src["signal_available_at_ts_ms"] + FAILURE_HORIZON_MS
+
+
 def test_exact_12h_endpoint_is_not_a_confirmation():
     observer = FailedBreakoutObserver("BTC")
     src = source("UPPER")
