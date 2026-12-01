@@ -20,6 +20,13 @@ def context(snapshot, upper=110.0, lower=90.0, width=10.0, p25=10.0, p40=12.0):
         "overlap": 0.8,
         "threshold_p25": p25,
         "threshold_p40": p40,
+        "threshold_policy_id": "EXPANDING_PRIOR",
+        "threshold_population_id": "UNIQUE_4H_FEATURE_ROWS",
+        "threshold_prior_observation_count": 180,
+        "threshold_calibration_start_ts_ms": 1,
+        "threshold_calibration_end_ts_ms": snapshot - 1,
+        "source_sha256_manifest_id": "a" * 64,
+        "source_file_paths": ["data/market_1m/BTC_USDT_USDT_1m.csv"],
     }
 
 
