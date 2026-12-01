@@ -1,5 +1,5 @@
 name: Phase 2 Independent Downtrend Detector Audit V1
-# Audit workflow revision: recheck the complete ledger and pooled 168h summaries.
+# Audit workflow revision: run after the final pooled summary archive is committed.
 
 on:
   workflow_dispatch:
