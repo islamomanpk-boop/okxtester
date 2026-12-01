@@ -612,3 +612,19 @@ The pre-analysis contract is `docs/research_checkpoints/2026-12-01_phase3_strate
 Families are evaluated separately: breakout continuation, failed-breakout reversal, resistance rejection and support rejection. The discovery screen will assess candidate/cluster/asset/side coverage, concentration, existing entry scenarios and existing OHLC path states. It will not regenerate candidates, add entry variants, repeat broad fee/funding/L2 audits, optimize parameters, or claim PnL/profitability. Unverified touch/penetration remains a scenario assumption, not a fill.
 
 **Next action:** implement a reproducible family × asset × side × overlap-cluster synthesis from the already-frozen outputs, archive machine-readable results and a plain-language disposition for each family. Gate 0 remains CONDITIONAL HOLD; Gates 2–7 are not thereby passed. No Phase 1 handoff is authorized by starting this discovery work.
+
+## 14. Phase 3 Strategy Discovery results — 2026-12-01
+
+**Status: bounded exploratory screen complete; one family merits a narrow follow-up. No strategy selected and no phase handoff.**
+
+Results checkpoint: `docs/research_checkpoints/2026-12-01_phase3_strategy_discovery_results_v1.md`. Automated workflow [46575499076](https://github.com/islamomanpk-boop/okxtester/actions/runs/46575499076) succeeded; 7/7 contract tests passed; output artifact ID `15452582200`, ZIP SHA-256 `1ef46a1d48de3c35e18d90ed761f2c3156cd71a4d4118f621639e0d3048c1cad`. The workflow verified SHA-256 for all four frozen input artifacts before synthesis.
+
+Fixed E3-3m / family target / OUTER_OF_BOTH screen:
+- Breakout continuation: 871 valid candidates; 56.7% stop-first, 5.5% target-first, 37.8% no barrier; **WEAKENED / DO NOT PROMOTE** under this frozen scenario.
+- Failed-breakout reversal: 625; 54.1% stop-first, 15.8% target-first, 30.1% no barrier; **UNRESOLVED**.
+- Resistance rejection: 490; 40.8% stop-first, 24.1% target-first, 35.1% no barrier; **FOLLOW-UP CANDIDATE** only. Target-first paths appeared across all five assets, with 34 target-first cluster groups among 219 target-model-specific cluster groups; 88 were mixed.
+- Support rejection: 437; 45.5% stop-first, 17.2% target-first, 37.3% no barrier; **UNRESOLVED**.
+
+The next step is a separately predeclared, bounded time-segment and overlap-cluster robustness review of resistance rejection only, keeping candidate IDs, E3 definition, midpoint target and OUTER_OF_BOTH scenario fixed. Define the segmentation and stopping rules before inspecting subgroup results; do not inspect a reserved final OOS set.
+
+All results are descriptive OHLC scenarios, not verified fills, PnL or profitability. Gate 0 remains CONDITIONAL HOLD (G0-03/G0-08 unresolved; G0-07/G0-09 accepted only as limitations); Gate 1 complete; Gates 2+ not thereby closed. Phase 3 remains open pending the user's formal scope decision; no Phase 1 handoff.
