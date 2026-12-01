@@ -211,3 +211,19 @@ It compiled the replay runner and executed 8 unified aggregation tests, 3
 historical CSV adapter tests, and 4 replay-manifest tests (15 total). This
 validates the isolated code paths and manifest rejection rules; it is not a
 substitute for the full five-asset source replay.
+
+
+## 11. Full replay execution status
+
+A bounded read-only self-hosted workflow was added to
+`okxtester_private@main` commit
+`32da4e25d215c00e86a9d22c8cb40d1881d3e65e`:
+`.github/workflows/unified-five-asset-historical-replay.yml`.
+
+Run [46708810834](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46708810834)
+successfully completed both repository checkouts, confirmed all five original
+VPS CSVs exist, and downloaded the pinned private bridge artifact. At the
+latest checkpoint, the full five-asset aggregation replay step was still
+in progress; no completion or parity claim is made yet. The job has a
+60-minute hard timeout and uploads only the compact derived report, not raw
+market data. It does not modify VPS source CSVs or start any trading runtime.
