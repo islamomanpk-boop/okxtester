@@ -1,3 +1,5 @@
+import hashlib
+
 import pytest
 
 from src.phase3_breakout_failure_observer_v1 import (
@@ -53,13 +55,22 @@ def minute_rows(start, open_=100.0, high=105.0, low=95.0, close=100.0):
 
 
 def source(direction="UPPER", available=FIFTEEN_MIN_MS):
+    source_event_id = "source-event-1"
+    rule_version = "G0_05_CANDIDATE_RULE_V1"
+    candidate_id = hashlib.sha256(
+        "\x1f".join((source_event_id, "BREAKOUT_CONTINUATION", rule_version)).encode("utf-8")
+    ).hexdigest()
+    side = "LONG" if direction == "UPPER" else "SHORT"
     return {
-        "candidate_id": "b" * 64,
-        "source_event_id": "source-event-1",
+        "candidate_id": candidate_id,
+        "source_event_id": source_event_id,
         "family": "BREAKOUT_CONTINUATION",
+        "candidate_rule_version": rule_version,
         "candidate_status": "ELIGIBLE_FOR_FURTHER_VALIDATION",
         "asset": "BTC",
         "direction": direction,
+        "boundary_side": direction,
+        "side": side,
         "signal_time_ms": available,
         "signal_available_at_ts_ms": available,
         "frozen_upper_boundary": 110.0,
@@ -258,7 +269,7 @@ def test_failure_checkpoint_restart_preserves_source_and_boundary():
     result = restored.observe(
         bar(FIFTEEN_MIN_MS, open_=111, high=112, low=109, close=109)
     )
-    assert result[0]["source_breakout_candidate_id"] == "b" * 64
+    assert result[0]["source_breakout_candidate_id"] == src["candidate_id"]
     assert result[0]["source_breakout_source_event_id"] == "source-event-1"
     assert result[0]["original_boundary"] == 110.0
 
@@ -310,3 +321,7 @@ def test_source_identity_and_asset_are_mandatory():
         observer.add_source_breakout({**source(), "candidate_status": "REJECTED"})
     with pytest.raises(ValueError, match="BREAKOUT_CONTINUATION"):
         observer.add_source_breakout({**source(), "family": "FAILED_BREAKOUT_REVERSAL"})
+    with pytest.raises(ValueError, match="canonical identity"):
+        observer.add_source_breakout({**source(), "candidate_id": "c" * 64})
+    with pytest.raises(ValueError, match="direction/side mapping"):
+        observer.add_source_breakout({**source(), "side": "SHORT"})
