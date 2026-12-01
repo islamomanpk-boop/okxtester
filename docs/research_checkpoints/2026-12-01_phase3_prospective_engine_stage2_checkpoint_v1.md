@@ -110,4 +110,8 @@ The mapping guard also explicitly rejects non-`PROSPECTIVE_MARKET_OBSERVATION` o
 
 **Stage 2 disposition remains NOT FORMALLY ACCEPTED.** The historical source-to-canonical reconciliation is now complete and green, but full historical engine replay and exact historical 15-minute event-hash manifest parity are not established by the available frozen artifacts. Do not relax the origin guard or synthesize purported original event hashes to force acceptance.
 
-The frozen source artifacts used by this workflow currently have finite GitHub retention: G0-04 expires 2026-12-10 and G0-05 expires 2026-12-28. Refresh or preserve the reference snapshot before those dates if repeatable CI is still required.
+The original G0-04 and G0-05 artifacts expire 2026-12-10 and 2026-12-28 respectively. To avoid breaking repeatable CI, the verified files were preserved in a new 90-day snapshot artifact:
+- Snapshot source run: [46677837496](https://github.com/islamomanpk-boop/okxtester/actions/runs/46677837496).
+- Preserved artifact ID: `15503127085`, name `phase3-g0-04-g0-05-reference-snapshot-v1`, expiry **2027-03-01**.
+- The workflow now downloads this preserved snapshot instead of relying on the original expiring artifacts. A second validation run [46678015570](https://github.com/islamomanpk-boop/okxtester/actions/runs/46678015570) — **SUCCESS** — confirmed the snapshot download, hash verification, reconciliation and re-upload path; it created refreshed artifact `15503347257` (also expiring 2027-03-01).
+- The workflow currently pins snapshot source run `46677837496`; refresh that pinned run ID before 2027-03-01 if repeatable CI is still required.
