@@ -98,11 +98,11 @@ class RangeContextFeatureTests(unittest.TestCase):
         self.assertEqual(builder.gap_count, 1)
         self.assertEqual(len(builder.bars), 1)
         self.assertEqual(builder.threshold_state.prior_context_count, 180)
-        for index in range(196, 208):
+        for index in range(196, 207):
             self.assertIsNone(builder.observe_4h_bar(four_hour_bar(index)))
-        context = builder.observe_4h_bar(four_hour_bar(208))
+        context = builder.observe_4h_bar(four_hour_bar(207))
         self.assertIsNotNone(context)
-        self.assertEqual(context["snapshot_ms"], 208 * FOUR_HOURS_MS)
+        self.assertEqual(context["snapshot_ms"], 207 * FOUR_HOURS_MS)
 
     def test_checkpoint_restore_preserves_feature_and_threshold_state(self):
         left = Phase3RangeContextBuilder(
