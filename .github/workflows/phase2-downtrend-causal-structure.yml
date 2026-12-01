@@ -1,4 +1,5 @@
 name: Phase 2 Causal Downtrend Structure V1
+# Workflow revision: trigger a fresh validation after synthetic fixture correction.
 
 on:
   workflow_dispatch:
