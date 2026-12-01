@@ -595,11 +595,12 @@ def run(root: Path, artifact_dir: Path, output_dir: Path) -> dict:
         historical, historical_strict, all_prospective, all_prospective_strict,
         features_by_asset, thresholds,
     )
+    threshold_parity_mismatches_total = sum(v["mismatch_count"] for v in threshold_parity.values())
     result.update({
         "audit_id": "PHASE3_REJECTION_POPULATION_SELECTION_RECONCILIATION_V1",
         "status": (
             "RECONCILIATION_HAS_UNEXPLAINED_IDENTITY_OR_PAYLOAD_DIFFERENCES"
-            if result["unexplained_historical_only_total"] or result["unexplained_prospective_only_total"] or result["common_identity_payload_mismatches"] or not result["historical_g005_causal_dispositions_match_accepted_source_audit"] or result["prequential_threshold_parity_mismatches_total"]
+            if result["unexplained_historical_only_total"] or result["unexplained_prospective_only_total"] or result["common_identity_payload_mismatches"] or not result["historical_g005_causal_dispositions_match_accepted_source_audit"] or threshold_parity_mismatches_total
             else "RECONCILIATION_COMPLETED_POPULATION_DELTA_REQUIRES_REVIEW"
         ),
         "historical_boundary_ledger_git_blob_sha1": git_blob_sha1(ledger_path),
@@ -612,7 +613,7 @@ def run(root: Path, artifact_dir: Path, output_dir: Path) -> dict:
         },
         "pinned_1m_sources_and_derived_15m": market_meta,
         "prequential_threshold_parity": threshold_parity,
-        "prequential_threshold_parity_mismatches_total": sum(v["mismatch_count"] for v in threshold_parity.values()),
+        "prequential_threshold_parity_mismatches_total": threshold_parity_mismatches_total,
         "snapshot_reconstruction_audit": snapshot_meta,
         "scope": "read-only historical population-selection reconciliation; no candidates, orders, fills, PnL or strategy evaluation",
     })
