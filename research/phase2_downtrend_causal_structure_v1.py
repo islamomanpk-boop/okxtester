@@ -147,13 +147,13 @@ def first_passage(high, low, ts, reference_price: float, reference_ts: int,
     l = np.asarray(low, dtype=float)
     t = np.asarray(ts, dtype=np.int64)
     for pct in FAVOURABLE_PCT:
-        hits = np.flatnonzero(h[:stop_index] >= reference_price * (1 + pct / 100.0))
-        result[f"first_up_{pct}pct_minutes"] = (
+        hits = np.flatnonzero(l[:stop_index] <= reference_price * (1 - pct / 100.0))
+        result[f"first_down_{pct}pct_minutes"] = (
             int((t[hits[0]] - reference_ts) // MINUTE_MS) if len(hits) else None
         )
     for pct in ADVERSE_PCT:
-        hits = np.flatnonzero(l[:stop_index] <= reference_price * (1 - pct / 100.0))
-        result[f"first_down_{pct}pct_minutes"] = (
+        hits = np.flatnonzero(h[:stop_index] >= reference_price * (1 + pct / 100.0))
+        result[f"first_up_{pct}pct_minutes"] = (
             int((t[hits[0]] - reference_ts) // MINUTE_MS) if len(hits) else None
         )
     return result
