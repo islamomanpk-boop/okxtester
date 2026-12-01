@@ -54,7 +54,7 @@ def complete_15m_bar(minute_rows: list[dict], bar_open_ms: int) -> dict:
         raise ValueError("15m bar open must be epoch-grid aligned")
     expected = [start + i * MINUTE_MS for i in range(15)]
     if not isinstance(minute_rows, list) or len(minute_rows) != 15:
-        raise ValueError("15m bar requires exactly 15 component minutes")
+        raise ValueError("15m bar requires exactly 15 consecutive component minutes")
     timestamps = [_integer(row.get("ts"), "minute.ts") for row in minute_rows]
     if timestamps != expected:
         raise ValueError("15m bar requires exactly 15 consecutive minute opens")
