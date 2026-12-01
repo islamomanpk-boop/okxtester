@@ -1,5 +1,5 @@
 name: Phase 2 Independent Downtrend Detector Audit V1
-# Audit workflow revision: trigger independent reconstruction of the frozen bearish ledger.
+# Audit workflow revision: recheck the complete ledger and pooled 168h summaries.
 
 on:
   workflow_dispatch:
@@ -10,6 +10,9 @@ on:
       - research/phase2_downtrend_independent_detector_audit_v1.py
       - research/phase2_downtrend_independent_rollup_audit_v1.py
       - reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_episode_ledger_v1.csv
+      - reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_forward_paths_v1.csv
+      - reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_forward_summary_v1.csv
+      - reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_daily_context_forward_summary_v1.csv
 
 permissions:
   contents: write
