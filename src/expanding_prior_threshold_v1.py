@@ -113,7 +113,7 @@ class ExpandingPriorThresholdState:
 
         width = float(calibration_width_pct)
         if not math.isfinite(width) or width < 0:
-            raise ValueError("channel_width_pct must be finite and non-negative")
+            raise ValueError("calibration_width_pct must be finite and non-negative")
         if rows < 0:
             raise ValueError("completed_15m_rows cannot be negative")
 
@@ -148,7 +148,10 @@ class ExpandingPriorThresholdState:
             if not isinstance(item, dict):
                 raise ValueError("prior context must be an object")
             timestamp = _integer(item.get("snapshot_ms"), "prior snapshot_ms")
-            width = float(item.get("calibration_width_pct"))
+            try:
+                width = float(item.get("calibration_width_pct"))
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("prior calibration width must be numeric") from exc
             if timestamp <= 0 or timestamp % FOUR_HOURS_MS:
                 raise ValueError("prior snapshot must be positive and 4H aligned")
             if previous is not None and timestamp <= previous:
