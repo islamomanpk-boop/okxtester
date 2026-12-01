@@ -194,7 +194,12 @@ def measure_horizon(asset: str, episode_id: str, reference_index: int,
     if complete:
         row["close_return_pct"] = float((cl[stop - 1] / ref_price - 1) * 100)
     if hours == 168:
-        row.update(first_passage(\n            hi[reference_index:observed_stop],\n            lo[reference_index:observed_stop],\n            ts[reference_index:observed_stop],\n            ref_price, ref_ts, observed_stop - reference_index\n        ))
+        row.update(first_passage(
+            hi[reference_index:observed_stop],
+            lo[reference_index:observed_stop],
+            ts[reference_index:observed_stop],
+            ref_price, ref_ts, observed_stop - reference_index
+        ))
     return row
 
 
@@ -286,7 +291,12 @@ def summarize(paths: pd.DataFrame) -> pd.DataFrame:
             for col in [c for c in group.columns if c.startswith("first_up_") or c.startswith("first_down_")]:
                 values = pd.to_numeric(group[col], errors="coerce")
                 row[f"{col}_hit_count"] = int(values.notna().sum())
-                complete_mask = group[\"horizon_complete\"].astype(bool)\n                denominator = int(complete_mask.sum())\n                row[f\"{col}_complete_denominator\"] = denominator\n                row[f\"{col}_hit_rate_pct_of_complete_horizons\"] = (\n                    float(values[complete_mask].notna().mean() * 100) if denominator else None\n                )
+                complete_mask = group["horizon_complete"].astype(bool)
+                denominator = int(complete_mask.sum())
+                row[f"{col}_complete_denominator"] = denominator
+                row[f"{col}_hit_rate_pct_of_complete_horizons"] = (
+                    float(values[complete_mask].notna().mean() * 100) if denominator else None
+                )
         rows.append(row)
     return pd.DataFrame(rows)
 
