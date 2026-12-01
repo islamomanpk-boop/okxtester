@@ -1519,3 +1519,14 @@ Results: `docs/research_checkpoints/2026-12-01_phase4_choppy_high_vol_causal_str
 - Independent raw-1M reconstruction [46594662982](https://github.com/islamomanpk-boop/okxtester/actions/runs/46594662982) SUCCESS: 167/167 episode starts and ER/RV/threshold/rank values matched; 167/167 168h paths matched; 324 per-asset/pooled summary fields independently reproduced; zero mismatches. Report: `reports/phase4_choppy_high_vol_research_v1/causal_structure_v1/independent_raw_candle_audit_v1.json`.
 - Cross-asset dependence: 149 overlapping episode pairs, peak concurrency five; 32 ISO weeks with episode starts, 17 with multiple assets. Daily structure varied across bearish, neutral and bullish contexts and remains context-only. Seven-day paths were bidirectional; excursions and threshold touches are not fills or realized returns.
 - **Disposition:** Phase 4 CLOSED at restricted descriptive regime-research scope. Proceed to freeze Phase 5 Transition/Expansion protocol before outcome analysis. No strategy, execution, PnL, profitability or live-readiness claim. Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED; full Phase 3 execution-validated work remains deferred.
+
+
+## 26. Phase 5 Transition/Expansion protocol freeze — 2026-12-01
+
+Frozen protocol: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causal_protocol_v1.md`. Phase 5 is now the active descriptive research phase; outcome analysis has not started.
+
+- Primary expansion definition: 24-change 4H efficiency ratio ER >=0.50 AND 24-return population RV >= the linear 75th percentile of the previous 540 completed RV observations, excluding current.
+- Direction is the sign of the 24-bar close displacement: UPWARD_EXPANSION or DOWNWARD_EXPANSION. Four-state confirmed-pivot structure on 4H and 1D is context only, not an eligibility filter.
+- Consecutive qualifying bars with the same direction form one episode; a non-expansion/insufficient bar or direction change ends the prior episode.
+- The protocol reuses the five frozen 1M source files and preflight hashes. No repeat source/aggregation, fee, funding, L2 or account-provenance audits.
+- **Next:** implement the causal detector and required synthetic/no-look-ahead tests; run the five-asset descriptive study only after tests pass. No strategy, execution, PnL, profitability or live-readiness claim.
