@@ -140,8 +140,17 @@ def attach_observation_bar_provenance(
             or not isinstance(manifest, str) or len(manifest) != 64
             or any(ch not in "0123456789abcdef" for ch in manifest)):
         raise CandidateEventError("observation bar lacks exact 15-minute source provenance")
+    bar_open_ts = _int(bar.get("ts"), "observation_15m_bar_open_ts_ms")
+    expected_manifest = hashlib.sha256(json.dumps({
+        "schema": "PHASE3_15M_SOURCE_MANIFEST_V1",
+        "bar_open_ts_ms": bar_open_ts,
+        "source_event_ids": ids,
+        "source_event_hashes": hashes,
+    }, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")).hexdigest()
+    if manifest != expected_manifest:
+        raise CandidateEventError("observation 15m source manifest does not match its minute ledger rows")
     updated.update({
-        "observation_15m_bar_open_ts_ms": _int(bar.get("ts"), "observation_15m_bar_open_ts_ms"),
+        "observation_15m_bar_open_ts_ms": bar_open_ts,
         "observation_15m_bar_available_at_ts_ms": _int(
             bar.get("available_at_ts_ms"), "observation_15m_bar_available_at_ts_ms"
         ),
