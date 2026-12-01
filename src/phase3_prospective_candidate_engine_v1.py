@@ -24,7 +24,9 @@ from src.phase3_candidate_event_adapter_v1 import (
     resolve_first_minute_candidate,
 )
 from src.phase3_candle_aggregator_v1 import Phase3CandleAggregator
-from src.phase3_range_context_v1 import ASSETS, Phase3RangeContextBuilder
+from src.phase3_range_context_v1 import (
+    ASSETS, Phase3RangeContextBuilder, verify_threshold_seed,
+)
 from src.phase3_rejection_boundary_state_v1 import RejectionBoundarySnapshotState
 
 ENGINE_SCHEMA_VERSION = "PHASE3_PROSPECTIVE_CANDIDATE_ENGINE_V1"
@@ -378,4 +380,94 @@ class Phase3ProspectiveCandidateEngine:
         obj.last_received_at_utc = payload.get("last_received_at_utc")
         if set(obj.pending_candidates) & set(obj.breakout_candidates):
             raise ValueError("checkpoint candidate cannot be both pending and an eligible breakout source")
+        return obj
+
+
+
+PORTFOLIO_SCHEMA_VERSION = "PHASE3_PROSPECTIVE_CANDIDATE_PORTFOLIO_V1"
+
+
+class Phase3ProspectiveCandidatePortfolio:
+    """Five-asset wrapper around the per-asset causal candidate engines."""
+
+    def __init__(
+        self,
+        threshold_seed: dict,
+        source_file_paths_by_asset: dict[str, list[str]],
+    ):
+        states = verify_threshold_seed(threshold_seed)
+        self.source_manifest_id = threshold_seed["source_manifest_id"]
+        if set(source_file_paths_by_asset) != set(ASSETS):
+            raise ValueError("source file paths must be supplied for all five frozen assets")
+        self.engines = {
+            asset: Phase3ProspectiveCandidateEngine(
+                asset, states[asset], self.source_manifest_id,
+                source_file_paths_by_asset[asset],
+            )
+            for asset in ASSETS
+        }
+
+    def process_record(
+        self, record: dict, *, source_ledger_path: str | None = None
+    ) -> list[dict]:
+        instrument = record.get("instrument")
+        asset = instrument.split("-", 1)[0] if isinstance(instrument, str) else None
+        if asset not in self.engines or instrument != f"{asset}-USDT-SWAP":
+            raise CandidateEngineError("portfolio received an instrument outside the frozen universe")
+        return self.engines[asset].process_record(
+            record, source_ledger_path=source_ledger_path
+        )
+
+    def finalize_pending(self, *, observed_through_utc: str) -> list[dict]:
+        output: list[dict] = []
+        for asset in ASSETS:
+            output.extend(self.engines[asset].finalize_pending(
+                observed_through_utc=observed_through_utc
+            ))
+        return output
+
+    def last_processed_minute_ms(self, asset: str) -> int | None:
+        if asset not in self.engines:
+            raise ValueError("unknown portfolio asset")
+        return self.engines[asset].candle_aggregator.last_minute_open_ms
+
+    @property
+    def pending_candidate_count(self) -> int:
+        return sum(len(engine.pending_candidates) for engine in self.engines.values())
+
+    def checkpoint(self) -> dict:
+        return {
+            "schema_version": PORTFOLIO_SCHEMA_VERSION,
+            "source_manifest_id": self.source_manifest_id,
+            "assets": list(ASSETS),
+            "engines": {
+                asset: engine.checkpoint() for asset, engine in self.engines.items()
+            },
+        }
+
+    @classmethod
+    def restore(
+        cls,
+        payload: dict,
+        threshold_seed: dict,
+    ) -> "Phase3ProspectiveCandidatePortfolio":
+        states = verify_threshold_seed(threshold_seed)
+        if (not isinstance(payload, dict)
+                or payload.get("schema_version") != PORTFOLIO_SCHEMA_VERSION
+                or payload.get("source_manifest_id") != threshold_seed.get("source_manifest_id")
+                or payload.get("assets") != list(ASSETS)
+                or set(payload.get("engines", {})) != set(ASSETS)):
+            raise ValueError("prospective portfolio checkpoint/threshold seed mismatch")
+        obj = cls.__new__(cls)
+        obj.source_manifest_id = threshold_seed["source_manifest_id"]
+        obj.engines = {
+            asset: Phase3ProspectiveCandidateEngine.restore(payload["engines"][asset])
+            for asset in ASSETS
+        }
+        for asset in ASSETS:
+            engine = obj.engines[asset]
+            if (engine.asset != asset
+                    or engine.source_manifest_id != obj.source_manifest_id
+                    or engine.range_context_builder.threshold_state.asset != states[asset].asset):
+                raise ValueError("restored portfolio engine identity mismatch")
         return obj
