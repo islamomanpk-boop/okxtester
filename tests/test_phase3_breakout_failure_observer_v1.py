@@ -16,6 +16,7 @@ SNAPSHOT_MS = 181 * FOUR_HOUR_MS
 def context(snapshot, upper=110.0, lower=90.0, width=10.0, p25=10.0, p40=12.0):
     return {
         "snapshot_ms": snapshot,
+        "snapshot_next_available_ts_ms": snapshot + FOUR_HOUR_MS,
         "upper": upper,
         "lower": lower,
         "channel_width_pct": width,
@@ -44,6 +45,7 @@ def source(direction="UPPER", available=FIFTEEN_MIN_MS):
         "event_id": "source-event-1",
         "asset": "BTC",
         "direction": direction,
+        "signal_time_ms": available,
         "signal_available_at_ts_ms": available,
         "frozen_upper_boundary": 110.0,
         "frozen_lower_boundary": 90.0,
@@ -77,6 +79,9 @@ def test_upper_crossing_uses_equal_prior_close_and_strict_current_close():
     )
     assert len(events) == 1
     assert events[0]["direction"] == "UPPER"
+    assert events[0]["signal_time_ms"] == SNAPSHOT_MS + 2 * FIFTEEN_MIN_MS
+    assert events[0]["signal_available_at_ts_ms"] == events[0]["signal_time_ms"]
+    assert events[0]["signal_candle_open_ts_ms"] + FIFTEEN_MIN_MS == events[0]["signal_time_ms"]
     assert events[0]["causal_cohort_label"] == "STRICT_P25"
     assert events[0]["execution_mode"] == "NONE"
     assert events[0]["source_sha256_manifest_id"] == "a" * 64
@@ -144,12 +149,23 @@ def test_expanding_prior_warmup_emits_no_crossing():
 
 def test_future_or_unproven_context_is_rejected():
     observer = BreakoutContinuationObserver("BTC")
-    with pytest.raises(ValueError, match="future-dated"):
+    with pytest.raises(ValueError, match="half-open validity interval"):
         observer.observe(bar(SNAPSHOT_MS, close=100), context(SNAPSHOT_MS + FOUR_HOUR_MS))
+    expired = context(SNAPSHOT_MS - FOUR_HOUR_MS)
+    with pytest.raises(ValueError, match="half-open validity interval"):
+        observer.observe(bar(SNAPSHOT_MS, close=100), expired)
     bad = context(SNAPSHOT_MS)
     bad["source_sha256_manifest_id"] = "not-a-hash"
     with pytest.raises(ValueError, match="manifest identity"):
         observer.observe(bar(SNAPSHOT_MS, close=100), bad)
+
+
+def test_source_signal_time_must_equal_completed_close_availability():
+    observer = FailedBreakoutObserver("BTC")
+    invalid = source()
+    invalid["signal_time_ms"] -= FIFTEEN_MIN_MS
+    with pytest.raises(ValueError, match="same completed 15m close"):
+        observer.add_source_breakout(invalid)
 
 
 def test_failed_upper_breakout_uses_original_boundary_and_first_return_only():
@@ -161,6 +177,8 @@ def test_failed_upper_breakout_uses_original_boundary_and_first_return_only():
     )
     assert len(first) == 1
     assert first[0]["confirmation_status"] == "CONFIRMED"
+    assert first[0]["signal_time_ms"] == src["signal_time_ms"]
+    assert first[0]["horizon_end_ts_ms"] == src["signal_time_ms"] + FAILURE_HORIZON_MS
     assert first[0]["side"] == "SHORT"
     assert first[0]["original_boundary"] == 110.0
     assert set(first[0]["ambiguity_flags"]) == {
