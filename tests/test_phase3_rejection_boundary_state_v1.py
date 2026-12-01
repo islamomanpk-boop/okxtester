@@ -98,6 +98,15 @@ class RejectionBoundaryStateTests(unittest.TestCase):
         self.assertEqual(split_emitted, all_emitted)
         self.assertEqual(split_closed, all_closed)
 
+    def test_first_snapshot_bar_is_suppressed_when_contract_requires_it(self):
+        s = state()
+        with self.assertRaises(ValueError):
+            s.observe_bar({
+                "ts": SNAPSHOT, "open": 105, "high": 106,
+                "low": 104, "close": 105,
+            })
+        self.assertEqual(s.processed_bars, 0)
+
     def test_half_open_snapshot_interval_and_ordering_fail_closed(self):
         s = state()
         with self.assertRaises(ValueError):
