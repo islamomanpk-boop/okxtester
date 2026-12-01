@@ -1,7 +1,7 @@
 # Causal Signal Adapter V1 — Full Snapshot Bootstrap Closeout
 
 **Date:** 2026-12-01  
-**Status:** FULL SNAPSHOT BOOTSTRAP PASSED; INDEPENDENT ARTIFACT AUDIT PASSED; DETERMINISTIC REPLAY STILL PENDING  
+**Status:** STAGE C ENGINEERING VALIDATION PASSED; DETERMINISTIC REPLAY PASSED; FORMAL CLOSEOUT RECORDED  
 **Branch:** `paper-evidence-v1`  
 **Workflow run:** [46620010589](https://github.com/islamomanpk-boop/okxtester/actions/runs/46620010589)
 
@@ -64,7 +64,7 @@ All checks passed with zero detected errors. The independently recomputed ledger
 
 ## 5. Remaining validation before Stage C close
 
-A second full bootstrap has not yet been run. Deterministic replay should compare ordered event identity and payload projections across two executions, excluding receipt-time fields and chain hashes that necessarily depend on receipt timestamps. This is the remaining reproducibility check before Stage C can be closed.
+A second full bootstrap completed successfully in workflow [46621379428](https://github.com/islamomanpk-boop/okxtester/actions/runs/46621379428). The workflow compared 576,664 ordered event projections. `DETERMINISTIC_REPLAY_PASS`; signal counts matched; ordered event IDs and payloads matched; receipt timestamps and hash chains were correctly excluded because they depend on processing time. The source-manifest SHA-256 matched the first run.
 
 The existing detector definitions have not been modified. This bootstrap is reconstructed historical signal evidence, not prospective live-observed signals. It does not validate breakout lifecycle logic, candidate eligibility, paper order rules, execution, profitability or Phase 3 Gate 0–7.
 
@@ -74,7 +74,21 @@ The existing detector definitions have not been modified. This bootstrap is reco
 - UTC 15m/4h/1d aggregation and signal reconstruction: PASS.
 - Full ledger hash-chain integrity: PASS.
 - Independent artifact semantic/integrity audit: PASS.
-- Deterministic replay: PENDING.
-- Stage C formal closeout: HOLD until deterministic replay and review.
+- Deterministic replay: PASS — 576,664 events compared; ordered event IDs and payloads matched.
+- Stage C engineering closeout: PASS for the frozen adapter scope. This closes only the adapter build/reproducibility task, not Phase 3 execution gates or paper-order validation.
 - Stage D paper-order protocol: NOT STARTED; no orders/fills permitted.
 - Stage E continuous capture: DISABLED.
+
+
+## 7. Deterministic replay evidence
+
+- Workflow: [46621379428](https://github.com/islamomanpk-boop/okxtester/actions/runs/46621379428)
+- Result: `DETERMINISTIC_REPLAY_PASS`
+- Compared events: 576,664
+- Source manifest SHA-256: `b62d32446febbc7ffdd4a5ff00e0206b748cff0fad6b4f6412316c7fe16ab738`
+- Signal counts match: true
+- Ordered event IDs and payloads match: true
+- Receipt times and hash chains excluded from projection comparison: true
+- All nine workflow steps completed successfully; independent ledger verification and artifact upload succeeded.
+
+Stage C is therefore engineering-complete within its frozen scope. The next stage is a separate paper-order protocol design and review. No simulated orders/fills are authorized by this closeout.
