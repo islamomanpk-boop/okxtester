@@ -110,6 +110,13 @@ class UnifiedCandleAggregator:
             "low": min(row["low"] for row in rows),
             "close": rows[-1]["close"],
             "vol": sum(row["vol"] for row in rows),
+            "vol_ccy": sum(row["vol_ccy"] for row in rows),
+            "vol_ccy_quote": sum(row["vol_ccy_quote"] for row in rows),
+            "volume_semantics": {
+                "vol": "OKX contract volume",
+                "vol_ccy": "OKX base-currency volume",
+                "vol_ccy_quote": "OKX quote-currency volume",
+            },
             "component_minute_count": expected_count,
             "source_minute_event_ids": source_ids,
             "source_minute_event_hashes": source_hashes,
@@ -123,6 +130,15 @@ class UnifiedCandleAggregator:
 
     def observe_record(self, record: dict) -> dict:
         minute = _minute_row_from_record(record, self.asset)
+        # Preserve all three OKX volume units. Phase 3 legacy vol is
+        # contract volume (row[5]); historical canonical vol mapped to
+        # volCcy (row[6]). Never conflate these units.
+        raw_row = record["payload"]["candle_row"]
+        try:
+            minute["vol_ccy"] = float(raw_row[6])
+            minute["vol_ccy_quote"] = float(raw_row[7])
+        except (TypeError, ValueError, IndexError) as exc:
+            raise CandleAggregationError("OKX volume-unit fields are invalid") from exc
         ts = minute["ts"]
         if self.last_minute_open_ms is not None and ts <= self.last_minute_open_ms:
             raise CandleAggregationError("duplicate or out-of-order 1m candle")
