@@ -238,6 +238,9 @@ def _finish_candidate_state(
             expected_first_minute_open_ts_ms if state == "ELIGIBLE" else None
         ),
     })
+    event["candidate_source_observed_event_id"] = candidate_ledger_event_id(
+        event["candidate_id"], "candidate_source_observed", event["event_observed_at_ts_ms"]
+    )
     event["candidate_available_event_id"] = candidate_ledger_event_id(
         event["candidate_id"], "candidate_available", event["event_observed_at_ts_ms"]
     ) if state == "ELIGIBLE" else None
@@ -519,6 +522,8 @@ def build_breakout_candidate_event(
         "signal_candle_open_ms",
     )
     signal_close = _int(raw_event.get("signal_time_ms"), "signal_time_ms")
+    if raw_event.get("signal_available_at_ts_ms") != signal_close:
+        raise CandidateEventError("raw breakout availability timestamp mismatch")
     validate_availability(signal_open, signal_close, signal_close, FIFTEEN_MIN_MS)
     snapshot_ms = _int(raw_event.get("context_snapshot_ms"), "context_snapshot_ms")
     snapshot_end = snapshot_ms + 14_400_000
@@ -593,6 +598,8 @@ def build_failed_breakout_candidate_event(
         raise CandidateEventError("failed-breakout reversal must link an eligible prospective breakout")
     if failure_result.get("source_breakout_candidate_id") != source_breakout.get("candidate_id"):
         raise CandidateEventError("failed-breakout source candidate link mismatch")
+    if failure_result.get("source_breakout_source_event_id") != source_breakout.get("source_event_id"):
+        raise CandidateEventError("failed-breakout source event link mismatch")
     if (failure_result.get("asset") != source_breakout.get("asset")
             or failure_result.get("source_direction") != source_breakout.get("boundary_side")
             or failure_result.get("repeated_signal_group_id") != source_breakout.get("repeated_signal_group_id")):
