@@ -1,0 +1,68 @@
+import unittest
+import numpy as np
+import pandas as pd
+from research.phase4_choppy_high_vol_causal_structure_v1 import BAR_MS,MINUTE_MS,regime_metrics,structure_labels
+from research.phase5_transition_expansion_causal_structure_v1 import label_expansions,ER_EXPANSION_MIN
+
+class Phase5Tests(unittest.TestCase):
+    def test_expansion_exact_er_boundary(self):
+        changes=np.r_[np.ones(18),-np.ones(6)]
+        closes=100+np.r_[0,np.cumsum(changes)]
+        bars=pd.DataFrame({"close":closes})
+        structure=pd.DataFrame({"structure_state":["NEUTRAL_STRUCTURE"]*len(closes)})
+        x=label_expansions(bars,structure)
+        self.assertAlmostEqual(x.iloc[24].er,0.5)
+        self.assertEqual(x.iloc[24].regime_label,"UPWARD_EXPANSION")
+    def test_below_threshold_is_not_expansion(self):
+        changes=np.r_[np.ones(14),-np.ones(10)]
+        closes=100+np.r_[0,np.cumsum(changes)]
+        x=regime_metrics(closes)
+        self.assertLess(x.iloc[24].er,ER_EXPANSION_MIN)
+    def test_direction_uses_24_bar_displacement(self):
+        up=100+np.r_[0,np.ones(24)]
+        down=200-np.r_[0,np.ones(24)]
+        structure=pd.DataFrame({"structure_state":["INSUFFICIENT_STRUCTURE"]*25})
+        a=label_expansions(pd.DataFrame({"close":up}),structure)
+        b=label_expansions(pd.DataFrame({"close":down}),structure)
+        self.assertEqual(a.iloc[24].regime_label,"UPWARD_EXPANSION")
+        self.assertEqual(b.iloc[24].regime_label,"DOWNWARD_EXPANSION")
+        self.assertEqual(a.iloc[24].structure_state,"INSUFFICIENT_STRUCTURE")
+    def test_insufficient_prior_rv_history_blocks_expansion(self):
+        closes=100*np.exp(np.cumsum(np.r_[0,np.tile([.01,-.01],100)]))
+        x=label_expansions(pd.DataFrame({"close":closes}),
+            pd.DataFrame({"structure_state":["NEUTRAL_STRUCTURE"]*len(closes)}))
+        self.assertTrue((x.regime_label=="INSUFFICIENT_HISTORY").all())
+    def test_prior_540_threshold_excludes_current(self):
+        r=np.tile([.001,-.001],282); c=100*np.exp(np.r_[0,np.cumsum(r)])
+        x=regime_metrics(c)
+        self.assertTrue(np.isnan(x.iloc[563].rv_threshold))
+        self.assertTrue(np.isfinite(x.iloc[564].rv_threshold))
+        self.assertAlmostEqual(x.iloc[564].rv_threshold,
+            np.quantile(x.rv.iloc[24:564].to_numpy(),.75,method="linear"))
+    def test_future_withholding_preserves_past_transition_label(self):
+        c=100*np.exp(np.cumsum(np.r_[0,np.tile([.001,-.001],300)]))
+        a=regime_metrics(c); b=regime_metrics(c[:565])
+        self.assertEqual(a.iloc[564].er,b.iloc[564].er)
+        self.assertEqual(a.iloc[564].rv_threshold,b.iloc[564].rv_threshold)
+    def test_structure_context_does_not_filter_expansion(self):
+        c=100+np.r_[0,np.ones(24)]
+        s=pd.DataFrame({"structure_state":["INSUFFICIENT_STRUCTURE"]*25})
+        x=label_expansions(pd.DataFrame({"close":c}),s)
+        self.assertEqual(x.iloc[24].regime_label,"UPWARD_EXPANSION")
+    def test_direction_change_creates_new_episode(self):
+        labels=["NOT_EXPANSION","UPWARD_EXPANSION","UPWARD_EXPANSION",
+                "DOWNWARD_EXPANSION","DOWNWARD_EXPANSION","INSUFFICIENT_HISTORY"]
+        starts=[i for i,v in enumerate(labels) if v in ("UPWARD_EXPANSION","DOWNWARD_EXPANSION") and (i==0 or labels[i-1]!=v)]
+        self.assertEqual(starts,[1,3])
+    def test_strict_structure_pivots_are_causal_and_ties_excluded(self):
+        ts=np.arange(9,dtype=np.int64)*BAR_MS
+        hi=np.array([5,6,10,6,5,6,7,6,5],float)
+        lo=np.array([8,7,6,7,8,7,6,7,8],float)
+        a=structure_labels(hi,lo,ts,BAR_MS)
+        self.assertTrue(pd.isna(a.iloc[3].high_pivot_2_ts_ms))
+        self.assertEqual(a.iloc[4].high_pivot_2_ts_ms,int(ts[2]))
+        hi[3]=10
+        b=structure_labels(hi,lo,ts,BAR_MS)
+        self.assertTrue(pd.isna(b.iloc[4].high_pivot_2_ts_ms))
+
+if __name__=="__main__": unittest.main()
