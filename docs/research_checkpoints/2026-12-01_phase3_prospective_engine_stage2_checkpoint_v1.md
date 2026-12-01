@@ -58,7 +58,7 @@ This is an artifact-to-artifact historical reference reconciliation. It did not 
 
 ## 4. Stage 2 acceptance result
 
-<badge>TECHNICAL PASS</badge>
+**TECHNICAL PASS**
 
 - Exact-head prospective workflow [46677457318](https://github.com/islamomanpk-boop/okxtester/actions/runs/46677457318) — SUCCESS. Its 18 completed steps include the frozen G0-04/G0-05 reference download/reconciliation, rejection equivalence, threshold policy, breakout/failure observers, range context, candle aggregation, candidate adapters, evidence ledger, prospective engine, replay runner, checkpoint safety and four-family observation adapter.
 - Paper candle / evidence-ledger workflow [46673661274](https://github.com/islamomanpk-boop/okxtester/actions/runs/46673661274) — SUCCESS, including exact source-manifest and candidate-ledger validation.
