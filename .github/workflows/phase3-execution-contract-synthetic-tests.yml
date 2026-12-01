@@ -1,0 +1,27 @@
+name: Phase 3 Execution Contract Synthetic Tests
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - "research/phase3_execution_contract_primitives_v1.py"
+      - "tests/test_phase3_execution_contract_primitives_v1.py"
+      - ".github/workflows/phase3-execution-contract-synthetic-tests.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase3-execution-contract-synthetic-tests
+  cancel-in-progress: false
+jobs:
+  synthetic-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: price-action-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate execution-contract primitives
+        run: python -m unittest discover -s tests -p "test_phase3_execution_contract_primitives_v1.py" -v
