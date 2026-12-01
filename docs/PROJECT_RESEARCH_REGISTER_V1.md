@@ -1588,3 +1588,17 @@ The owner explicitly authorized a separately versioned bounded reopening. The or
 The scenario rates are descriptive proxy-entry bounds only. OHLC stop/target events do not prove fills. The E2 conditional path has a material invalid-geometry share; unresolved execution facts include queue priority, partial fills, actual stop trigger source, intrabar order and market impact. No PnL, profitability, strategy selection or live-readiness claim is made.
 
 **Disposition:** bounded frozen-artifact reconciliation and evidence classification are complete; execution-grade validity is not established. Gate 0 remains CONDITIONAL HOLD / NOT PASSED; Gate 1 COMPLETE; Gates 2–7 remain formally unclosed. Do not repeat fees/funding/L2 audits or market-data scans absent a material defect or genuinely new evidence.
+
+
+### 12.90 PR #5 merge and bounded Phase 3 execution-scenario disposition — 2026-12-01
+
+PR [#5](https://github.com/islamomanpk-boop/okxtester/pull/5) was merged into canonical `price-action-v1`; merge commit `735c49bfb545e36361f67ab2ce74218d91be4174`. This supersedes the earlier draft-PR/in-progress wording in Section 12.89 and the initial Section 29 snapshot of the control center.
+
+- Reconciliation workflow [46597779206](https://github.com/islamomanpk-boop/okxtester/actions/runs/46597779206): SUCCESS, 8/8 tests, 149,514 rows reconciled from frozen E0/E3 and E1/E2 artifacts, 2,856 candidate identities per source layer, 270 summary cells.
+- Independent deterministic audit [46598128678](https://github.com/islamomanpk-boop/okxtester/actions/runs/46598128678): SUCCESS, 6/6 tests; exact source/output key coverage, no missing/extra/duplicate keys, candidate identity and raw-state preservation.
+- Stage C coverage report: `docs/research_checkpoints/2026-12-01_phase3_execution_scenario_coverage_stage_c_v1.md`. Corrected E2 stop-event counts are 1,290 touch-upper-bound and 942 penetration-proxy; four expired-no-barrier rows per scenario are excluded from stop-event totals.
+- Disposition: bounded frozen-artifact reconciliation and independent implementation audit are complete. OHLC touch/penetration and barrier contacts remain scenario proxies, not exchange fills. Stop further OHLC-only variant/simulator expansion absent a specific material defect or genuinely new execution evidence.
+
+The five-phase descriptive research sequence and cross-phase synthesis are complete. The full Phase 3 execution-validated trading-system roadmap remains incomplete: Gate 0 CONDITIONAL HOLD / NOT PASSED; Gate 1 COMPLETE; Gate 2 NOT FORMALLY COMPLETE; Gates 3–4 PARTIAL; Gate 5 NOT COMPLETE; Gates 6–7 NOT RUN. G0-03/G0-08 retain their documented funding-mark and historical fee/instrument limitations; G0-07/G0-09 remain accepted limitations for restricted research, not technical passes. No verified fills, execution-grade replay, realized PnL, profitability or live readiness is established.
+
+**Next project-control action:** do not open another exploratory audit. Maintain the completed descriptive programme as closed. If the owner chooses to pursue an execution-validated trading system later, first produce one feasibility decision identifying which remaining gate requirements can actually be evidenced from available data and which are impossible without historical account/order/fill records. Only then scope new work.
