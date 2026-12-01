@@ -233,6 +233,8 @@ def _base_event(
         "regime_definition_version": context.get("context_kind"),
         "source_pipeline_version": "G0_04_CAUSAL_RECONSTRUCTION_V1",
         "source_sha256_manifest_id": context.get("source_sha256_manifest_id"),
+        "context_source_manifest_sha256": context.get("context_source_manifest_sha256"),
+        "context_source_bar_timestamps_ms": list(context.get("context_source_bar_timestamps_ms") or []),
         "source_file_paths": list(context.get("source_file_paths") or []),
         "source_git_blob_ids": [feature_blob],
         "repeated_signal_group_id": repeated_group_id,
@@ -335,6 +337,22 @@ def validate_candidate_event(event: dict) -> None:
     if (not isinstance(manifest_id, str) or len(manifest_id) != 64
             or any(ch not in "0123456789abcdef" for ch in manifest_id)):
         raise CandidateEventError("candidate source manifest identity is malformed")
+    context_source_manifest = event.get("context_source_manifest_sha256")
+    context_source_times = event.get("context_source_bar_timestamps_ms")
+    if (not isinstance(context_source_manifest, str) or len(context_source_manifest) != 64
+            or any(ch not in "0123456789abcdef" for ch in context_source_manifest)
+            or not isinstance(context_source_times, list) or len(context_source_times) != 13):
+        raise CandidateEventError("candidate 4H context source manifest is incomplete")
+    context_source_times = [_int(x, "context_source_bar_timestamp") for x in context_source_times]
+    if any(b - a != 14_400_000 for a, b in zip(context_source_times, context_source_times[1:])):
+        raise CandidateEventError("candidate 4H context source timestamps are not consecutive")
+    expected_context_end = (
+        _int(event["snapshot_available_at_ts_ms"], "snapshot_available_at_ts_ms")
+        if family in {"SUPPORT_REJECTION", "RESISTANCE_REJECTION"}
+        else _int(event["snapshot_available_at_ts_ms"], "snapshot_available_at_ts_ms") - 14_400_000
+    )
+    if context_source_times[-1] != expected_context_end:
+        raise CandidateEventError("candidate context source window does not match family lag contract")
     if (not isinstance(event.get("source_file_paths"), list) or not event["source_file_paths"]
             or any(not isinstance(x, str) or not x for x in event["source_file_paths"])):
         raise CandidateEventError("candidate source provenance paths are missing")
@@ -547,6 +565,8 @@ def build_breakout_candidate_event(
         "threshold_calibration_start_ts_ms": raw_event.get("threshold_calibration_start_ts_ms"),
         "threshold_calibration_end_ts_ms": raw_event.get("threshold_calibration_end_ts_ms"),
         "source_sha256_manifest_id": raw_event.get("source_sha256_manifest_id"),
+        "context_source_manifest_sha256": raw_event.get("context_source_manifest_sha256"),
+        "context_source_bar_timestamps_ms": raw_event.get("context_source_bar_timestamps_ms"),
         "source_file_paths": raw_event.get("source_file_paths"),
         "context_kind": "HISTORICAL_BREAKOUT_CONTEXT_V1",
     }
@@ -692,6 +712,8 @@ def build_failed_breakout_candidate_event(
         "threshold_calibration_start_ts_ms": source_breakout["threshold_calibration_start_ts_ms"],
         "threshold_calibration_end_ts_ms": source_breakout["threshold_calibration_end_ts_ms"],
         "source_sha256_manifest_id": source_breakout["source_sha256_manifest_id"],
+        "context_source_manifest_sha256": source_breakout["context_source_manifest_sha256"],
+        "context_source_bar_timestamps_ms": source_breakout["context_source_bar_timestamps_ms"],
         "source_file_paths": source_breakout["source_file_paths"],
         "context_kind": "HISTORICAL_BREAKOUT_CONTEXT_V1",
     }
