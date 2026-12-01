@@ -1,3 +1,4 @@
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,6 +19,35 @@ def payload(state="PENDING_FIRST_MINUTE"):
         "execution_mode": "NONE",
         "candidate_state": state,
         "candidate_status": None,
+        "source_file_paths": ["data/paper_evidence/events_20261201.jsonl"],
+        "context_source_manifest_sha256": "b" * 64,
+        "context_source_bar_timestamps_ms": [
+            1796112000000 - (12 - i) * 14_400_000 for i in range(13)
+        ],
+        "signal_available_at_ts_ms": 1796112000000,
+        "signal_15m_bar_open_ts_ms": 1796111100000,
+        "signal_15m_source_minute_event_ids": [
+            hashlib.sha256(f"signal-id-{i}".encode()).hexdigest() for i in range(15)
+        ],
+        "signal_15m_source_minute_event_hashes": [
+            hashlib.sha256(f"signal-hash-{i}".encode()).hexdigest() for i in range(15)
+        ],
+        "signal_15m_source_minute_event_manifest_sha256": "c" * 64,
+        "signal_15m_source_minute_event_count": 15,
+        "observation_15m_bar_open_ts_ms": 1796111100000,
+        "observation_15m_bar_available_at_ts_ms": 1796112000000,
+        "observation_15m_source_minute_event_ids": [
+            hashlib.sha256(f"obs-id-{i}".encode()).hexdigest() for i in range(15)
+        ],
+        "observation_15m_source_minute_event_hashes": [
+            hashlib.sha256(f"obs-hash-{i}".encode()).hexdigest() for i in range(15)
+        ],
+        "observation_15m_source_minute_event_manifest_sha256": "d" * 64,
+        "observation_15m_source_minute_event_count": 15,
+        "first_eligible_minute_open_ts_ms": 1796112000000,
+        "first_eligible_minute_status": "PENDING",
+        "first_eligible_minute_observed_at_ts_ms": None,
+        "first_eligible_execution_bar_open_ts_ms": None,
     }
     event["candidate_source_observed_event_id"] = candidate_ledger_event_id(
         CANDIDATE, "candidate_source_observed", 1796112000000
@@ -47,6 +77,9 @@ class CandidateEvidenceLedgerTests(unittest.TestCase):
             ledger = PaperEvidenceLedger(Path(temp) / "candidate_events.jsonl")
             event = payload("ELIGIBLE")
             event["candidate_status"] = "ELIGIBLE_FOR_FURTHER_VALIDATION"
+            event["first_eligible_minute_status"] = "PRESENT"
+            event["first_eligible_minute_source_event_id"] = hashlib.sha256(b"first-minute-id").hexdigest()
+            event["first_eligible_minute_source_event_hash"] = hashlib.sha256(b"first-minute-hash").hexdigest()
             event["candidate_available_event_id"] = candidate_ledger_event_id(
                 CANDIDATE, "candidate_available", 1796112060000
             )
@@ -71,6 +104,8 @@ class CandidateEvidenceLedgerTests(unittest.TestCase):
             ledger = PaperEvidenceLedger(Path(temp) / "candidate_events.jsonl")
             event = payload("CENSORED")
             event["candidate_status"] = "CENSORED"
+            event["signal_available_at_ts_ms"] = None
+            event["first_eligible_minute_status"] = "NOT_APPLICABLE"
             event["candidate_disposition_event_id"] = candidate_ledger_event_id(
                 CANDIDATE, "candidate_disposition", 1796112120000
             )
@@ -94,6 +129,10 @@ class CandidateEvidenceLedgerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             ledger = PaperEvidenceLedger(Path(temp) / "candidate_events.jsonl")
             event = payload("ELIGIBLE")
+            event["candidate_status"] = "ELIGIBLE_FOR_FURTHER_VALIDATION"
+            event["first_eligible_minute_status"] = "PRESENT"
+            event["first_eligible_minute_source_event_id"] = hashlib.sha256(b"first-minute-id").hexdigest()
+            event["first_eligible_minute_source_event_hash"] = hashlib.sha256(b"first-minute-hash").hexdigest()
             event.update({
                 "overlap_cluster_status": "FINALIZED",
                 "candidate_cluster_finalized_event_id": candidate_ledger_event_id(
