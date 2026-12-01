@@ -215,7 +215,8 @@ class ProspectiveCandidateEngineTests(unittest.TestCase):
         engine.process_record(make_market_candle_record(signal_close))
         failure_close = signal_close + FIFTEEN_MIN
         failure_events = []
-        for minute in range(15):
+        # The exact first minute at signal_close was already processed above.
+        for minute in range(1, 15):
             ts = signal_close + minute * 60_000
             failure_events.extend(engine.process_record(
                 make_market_candle_record(ts, close=100.0),
