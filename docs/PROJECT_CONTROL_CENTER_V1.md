@@ -602,3 +602,13 @@ Decision-ready synthesis: `docs/research_checkpoints/2026-12-01_phase3_research_
 The user has accepted G0-07/G0-09 as limitations for research-only work. G0-03 exact funding assessment mark/time and G0-08 historical effective-dated fee/instrument metadata remain unresolved. For a restricted research-only closeout, the recommendation is to retain G0-03/G0-08 as explicit limitations rather than repeat audits; they remain material to executable costs, quantity, funding attribution and any PnL claim.
 
 **No phase handoff is authorized by this assessment.** Explicit user approval is required to accept G0-03/G0-08 as limitations for the restricted scope and close Phase 3 as research-only before Phase 1 begins. Gate 0 remains CONDITIONAL HOLD; no technical gate pass or strategy-performance claim.
+
+## 9. Phase 3 Strategy Discovery — 2026-12-01
+
+**Status: STARTED — exploratory discovery protocol frozen; no family has been selected.**
+
+The pre-analysis contract is `docs/research_checkpoints/2026-12-01_phase3_strategy_discovery_protocol_v1.md` (commit `d84280bb9f4247163c0603713168b757d887c248`). It defines a bounded, family-by-family review using only existing frozen evidence and the 2,856 eligible G0-05 candidate IDs across BTC, ETH, SOL, DOGE and AVAX.
+
+Families are evaluated separately: breakout continuation, failed-breakout reversal, resistance rejection and support rejection. The discovery screen will assess candidate/cluster/asset/side coverage, concentration, existing entry scenarios and existing OHLC path states. It will not regenerate candidates, add entry variants, repeat broad fee/funding/L2 audits, optimize parameters, or claim PnL/profitability. Unverified touch/penetration remains a scenario assumption, not a fill.
+
+**Next action:** implement a reproducible family × asset × side × overlap-cluster synthesis from the already-frozen outputs, archive machine-readable results and a plain-language disposition for each family. Gate 0 remains CONDITIONAL HOLD; Gates 2–7 are not thereby passed. No Phase 1 handoff is authorized by starting this discovery work.
