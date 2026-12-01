@@ -40,6 +40,10 @@ def _decimal_text(value: Decimal) -> str:
     return format(value, "f")
 
 
+class CompactionLimitReached(RuntimeError):
+    """Raised rather than silently dropping data when memory bounds are reached."""
+
+
 class MarketEventCompactor:
     """Buffer ticker/trade events into deterministic one-second evidence.
 
@@ -48,7 +52,14 @@ class MarketEventCompactor:
     order or sort them by event_time_utc and event_type before appending.
     """
 
-    def __init__(self) -> None:
+    def __init__(
+        self, *, max_pending_buckets: int = 50_000,
+        max_tracked_trade_ids: int = 250_000,
+    ) -> None:
+        if max_pending_buckets < 1 or max_tracked_trade_ids < 1:
+            raise ValueError("compactor limits must be positive")
+        self.max_pending_buckets = max_pending_buckets
+        self.max_tracked_trade_ids = max_tracked_trade_ids
         self._tickers: dict[tuple[str, int], dict[str, Any]] = {}
         self._trades: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
         self._trade_ids: set[tuple[str, str]] = set()
@@ -132,6 +143,11 @@ class MarketEventCompactor:
                     "received_at_utc": received_at_utc,
                 }
                 previous = self._tickers.get(key)
+                if previous is None and (
+                    len(self._tickers) + len(self._trades)
+                    >= self.max_pending_buckets
+                ):
+                    raise CompactionLimitReached("pending bucket limit reached")
                 # Highest exchange timestamp wins; hash provides stable tie-break.
                 if previous is None or (
                     candidate["ts_ms"], candidate["source_hash"]
@@ -154,8 +170,16 @@ class MarketEventCompactor:
                     self.counts["invalid_rows"] += 1
                     continue
                 if identity:
+                    if len(self._trade_ids) >= self.max_tracked_trade_ids:
+                        raise CompactionLimitReached("tracked trade-ID limit reached")
                     self._trade_ids.add(identity)
-                self._trades[(inst, second)].append({
+                trade_key = (inst, second)
+                if trade_key not in self._trades and (
+                    len(self._tickers) + len(self._trades)
+                    >= self.max_pending_buckets
+                ):
+                    raise CompactionLimitReached("pending bucket limit reached")
+                self._trades[trade_key].append({
                     "ts_ms": ts_ms,
                     "trade_id": trade_id,
                     "price": px,
