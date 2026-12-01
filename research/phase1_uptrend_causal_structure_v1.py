@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -420,6 +421,8 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
         )
         episodes, paths, meta = process_asset(asset, minute)
         meta["source_sha256"] = expected_by_asset[asset]["sha256"]
+        meta["source_first_ts_ms"] = int(minute["ts"].iloc[0])
+        meta["source_last_ts_ms"] = int(minute["ts"].iloc[-1])
         asset_metadata.append(meta)
         all_episodes.extend(episodes)
         all_paths.extend(paths)
@@ -443,6 +446,15 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
     metadata = {
         "study": "Phase 1 causal uptrend price-structure descriptive study V1",
         "protocol": "docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md",
+        "protocol_commit_sha": "39123a9de6093e2aa89cc2ea9ee6572fca0dd37d",
+        "code_commit_sha": os.environ.get("GITHUB_SHA"),
+        "preflight_metadata_sha256": sha256_file(preflight_metadata),
+        "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
+        "workflow_run_url": (
+            f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/"
+            f"{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/{os.environ.get('GITHUB_RUN_ID', '')}"
+            if os.environ.get("GITHUB_RUN_ID") else None
+        ),
         "assets": list(ASSETS),
         "primary_label": "4H confirmed higher-high AND higher-low; two completed bars on each side of pivot",
         "daily_context": "same confirmed-pivot rule on complete 1D bars; descriptive only",
