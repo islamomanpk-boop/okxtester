@@ -584,3 +584,12 @@ The user explicitly approved a **research-only Phase 3 route**, accepting G0-07 
 **Gate status:** Gate 0 remains CONDITIONAL HOLD / not technically passed; Gate 1 remains COMPLETE. This user-approved research-only route is not a Gate 0 pass. It permits bounded, assumption-labelled OHLC scenario research using the frozen five-asset cohort and existing artifacts. It does not permit claims of historical fills, execution-grade replay, realized PnL, profitability, or live readiness. Do not begin Phases 1, 2, 4 or 5 before Phase 3 is formally closed.
 
 **Next action:** close out the already predeclared execution-contract scenario accounting on the frozen cohort; do not add entry variants or repeat fee/funding/L2/trigger-provenance searches. Keep proxy fills, unfilled bounds, gaps, ambiguity, expiry, missing-data censoring and cluster dependence explicit.
+
+
+## 12. Phase 3 research-only scenario accounting closeout — 2026-12-01
+
+The frozen-cohort scenario accounting is consolidated in `docs/research_checkpoints/2026-12-01_phase3_research_only_scenario_accounting_closeout_v1.md`. It reuses the already verified entry, path, target-unfilled, E1/E2 conditional-path, execution-state-ledger and cluster-review artifacts; no candidate regeneration or new entry/path variant expansion was performed.
+
+The synthesis retains separate E0/E3 market-reference and E1/E2 conditional limit-fill denominators, stop/target path states, target-unfilled counterfactuals and overlap-cluster dependence. E1/E2 touch/penetration remain unverified fill proxies. Multiple geometry rows per candidate are dependent variants. No method or asset is selected or excluded.
+
+**Disposition:** research-only scenario accounting is sufficiently consolidated; stop expanding entry/stop/target variants absent a material defect. Next prepare the Phase 3 evidence synthesis and completion-scope decision. Gate 0 remains CONDITIONAL HOLD (G0-07/G0-09 accepted as limitations, G0-03/G0-08 still unresolved); Gate 1 COMPLETE; Gates 2+ not formally closed. No verified fills, execution-grade replay, PnL, profitability or live-readiness claims.
