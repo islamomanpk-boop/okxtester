@@ -117,6 +117,54 @@ def _first_minute_state(
     return "ELIGIBLE", "ELIGIBLE_FOR_FURTHER_VALIDATION", "NONE", observed
 
 
+def resolve_first_minute_candidate(
+    event: dict,
+    *,
+    status: str,
+    observed_at_ts_ms: int,
+) -> dict:
+    """Resolve the exact first 1m bar after a candidate signal became available."""
+    validate_candidate_event(event)
+    if event.get("candidate_state") != "PENDING_FIRST_MINUTE":
+        raise CandidateEventError("only pending candidates can resolve their first eligible minute")
+    if status not in {"PRESENT", "MISSING"}:
+        raise CandidateEventError("first-minute resolution must be PRESENT or MISSING")
+    observed = _int(observed_at_ts_ms, "observed_at_ts_ms")
+    expected = _int(event.get("first_eligible_minute_open_ts_ms"), "first_eligible_minute_open_ts_ms")
+    updated = dict(event)
+    updated["event_observed_at_ts_ms"] = observed
+    updated["first_eligible_minute_status"] = status
+    updated["first_eligible_minute_observed_at_ts_ms"] = observed
+    if status == "PRESENT":
+        if observed < expected + MINUTE_MS:
+            raise CandidateEventError("first eligible 1m candle cannot be confirmed before its close")
+        updated.update({
+            "candidate_state": "ELIGIBLE",
+            "candidate_status": "ELIGIBLE_FOR_FURTHER_VALIDATION",
+            "exclusion_reason": None,
+            "censoring_reason": None,
+            "first_eligible_execution_bar_open_ts_ms": expected,
+            "candidate_available_event_id": candidate_ledger_event_id(
+                updated["candidate_id"], "candidate_available", observed
+            ),
+            "candidate_disposition_event_id": None,
+        })
+    else:
+        updated.update({
+            "candidate_state": "CENSORED",
+            "candidate_status": "CENSORED",
+            "exclusion_reason": None,
+            "censoring_reason": "MISSING_OR_GAPPED_FIRST_ELIGIBLE_MINUTE",
+            "first_eligible_execution_bar_open_ts_ms": None,
+            "candidate_available_event_id": None,
+            "candidate_disposition_event_id": candidate_ledger_event_id(
+                updated["candidate_id"], "candidate_disposition", observed
+            ),
+        })
+    validate_candidate_event(updated)
+    return updated
+
+
 def _base_event(
     *,
     asset: str,
