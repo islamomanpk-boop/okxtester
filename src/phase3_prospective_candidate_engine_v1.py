@@ -93,7 +93,9 @@ class Phase3ProspectiveCandidateEngine:
                 event_time = candidate["event_observed_at_ts_ms"]
         elif event_type == "candidate_available":
             event_id = candidate["candidate_available_event_id"]
-            event_time = candidate["signal_available_at_ts_ms"]
+            # Availability is observed when the exact first 1m bar is confirmed.
+            # Its event ID is keyed to this observation timestamp, not signal close.
+            event_time = candidate["event_observed_at_ts_ms"]
         elif event_type == "candidate_disposition":
             event_id = candidate["candidate_disposition_event_id"]
             event_time = candidate["event_observed_at_ts_ms"]
