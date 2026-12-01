@@ -130,9 +130,13 @@ def attach_observation_bar_provenance(
     manifest = bar.get("source_minute_event_manifest_sha256")
     if (not isinstance(ids, list) or len(ids) != 15
             or not isinstance(hashes, list) or len(hashes) != 15
+            or any(not isinstance(x, str) or not x.startswith("okx-candle1m-")
+                   or len(x.removeprefix("okx-candle1m-")) != 64
+                   or any(ch not in "0123456789abcdef" for ch in x.removeprefix("okx-candle1m-"))
+                   for x in ids)
             or any(not isinstance(x, str) or len(x) != 64
                    or any(ch not in "0123456789abcdef" for ch in x)
-                   for x in ids + hashes)
+                   for x in hashes)
             or not isinstance(manifest, str) or len(manifest) != 64
             or any(ch not in "0123456789abcdef" for ch in manifest)):
         raise CandidateEventError("observation bar lacks exact 15-minute source provenance")
@@ -176,8 +180,9 @@ def attach_first_minute_source_provenance(
         raise CandidateEventError("first-minute provenance status must be PRESENT or MISSING")
     event_id = minute_record.get("event_id")
     event_hash = minute_record.get("event_hash")
-    if (not isinstance(event_id, str) or len(event_id) != 64
-            or any(ch not in "0123456789abcdef" for ch in event_id)
+    if (not isinstance(event_id, str) or not event_id.startswith("okx-candle1m-")
+            or len(event_id.removeprefix("okx-candle1m-")) != 64
+            or any(ch not in "0123456789abcdef" for ch in event_id.removeprefix("okx-candle1m-"))
             or not isinstance(event_hash, str) or len(event_hash) != 64
             or any(ch not in "0123456789abcdef" for ch in event_hash)):
         raise CandidateEventError("first-minute ledger event ID/hash is missing")
