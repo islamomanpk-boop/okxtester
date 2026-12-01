@@ -1,0 +1,303 @@
+"""Independent historical parity audit for the unified candle aggregator.
+
+Reads the same hash-pinned VPS CSV + public REST bridge as the historical
+replay. A separate streaming batch-style oracle builds 15M/4H/1D bars from
+minute constituents. A second 4H cascade reproduces Phase 3's 1M->15M->4H
+construction. No source files are changed and no trading events are created.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import tempfile
+from pathlib import Path
+
+from src.paper_evidence_ledger_v1 import canonical_bytes
+from src.unified_candle_aggregator_v1 import UnifiedCandleAggregator, TIMEFRAMES
+from src.unified_historical_replay_v1 import (
+    ASSETS, _safe_extract_bridge, _validate_bridge_manifest, _sha256_bytes,
+)
+from src.unified_historical_source_adapter_v1 import iter_verified_confirmed_csv
+
+MINUTE_MS = 60_000
+WIDTHS = {"15m": 15, "4h": 240, "1d": 1440}
+
+
+def _summary(open_ts: int, rows: list[dict], timeframe: str) -> dict:
+    width = WIDTHS[timeframe]
+    return {
+        "bar_open_ts_ms": open_ts,
+        "available_ts_ms": open_ts + width * MINUTE_MS,
+        "open": rows[0]["open"],
+        "high": max(row["high"] for row in rows),
+        "low": min(row["low"] for row in rows),
+        "close": rows[-1]["close"],
+        "vol": sum(row["vol"] for row in rows),
+        "vol_ccy": sum(row["vol_ccy"] for row in rows),
+        "vol_ccy_quote": sum(row["vol_ccy_quote"] for row in rows),
+        "component_minute_count": width,
+    }
+
+
+def _bar_summary(bar: dict) -> dict:
+    return {
+        key: bar[key] for key in (
+            "bar_open_ts_ms", "available_ts_ms", "open", "high", "low",
+            "close", "vol", "vol_ccy", "vol_ccy_quote",
+            "component_minute_count",
+        )
+    }
+
+
+class _Bucket:
+    """Independent fixed-width accumulator; never repairs missing constituents."""
+
+    def __init__(self, timeframe: str, step_ms: int):
+        self.timeframe = timeframe
+        self.step_ms = step_ms
+        self.width_ms = WIDTHS[timeframe] * MINUTE_MS
+        self.expected = self.width_ms // step_ms
+        self.open_ts = None
+        self.rows: list[dict] = []
+        self.discarded = 0
+
+    def push(self, ts: int, row: dict) -> dict | None:
+        bucket_open = (ts // self.width_ms) * self.width_ms
+        if self.open_ts is None:
+            if ts != bucket_open:
+                self.discarded += 1
+                return None
+            self.open_ts = bucket_open
+            self.rows = []
+        expected_ts = self.open_ts + len(self.rows) * self.step_ms
+        if ts != expected_ts:
+            self.open_ts = None
+            self.rows = []
+            if ts != bucket_open:
+                self.discarded += 1
+                return None
+            self.open_ts = bucket_open
+        self.rows.append(row)
+        if len(self.rows) < self.expected:
+            return None
+        if len(self.rows) != self.expected:
+            raise ValueError(f"{self.timeframe} oracle constituent overflow")
+        if [self.open_ts + i * self.step_ms for i in range(self.expected)][-1] != ts:
+            raise ValueError(f"{self.timeframe} oracle timestamp sequence mismatch")
+        if self.step_ms == MINUTE_MS:
+            result = _summary(self.open_ts, self.rows, self.timeframe)
+        else:
+            # The 4H cascade receives complete 15M bars; sum their volume
+            # fields and preserve first/last OHLC exactly.
+            result = {
+                "bar_open_ts_ms": self.open_ts,
+                "available_ts_ms": self.open_ts + self.width_ms,
+                "open": self.rows[0]["open"],
+                "high": max(item["high"] for item in self.rows),
+                "low": min(item["low"] for item in self.rows),
+                "close": self.rows[-1]["close"],
+                "vol": sum(item["vol"] for item in self.rows),
+                "vol_ccy": sum(item["vol_ccy"] for item in self.rows),
+                "vol_ccy_quote": sum(item["vol_ccy_quote"] for item in self.rows),
+                "component_minute_count": WIDTHS[self.timeframe],
+            }
+        self.open_ts = None
+        self.rows = []
+        return result
+
+
+class _Digest:
+    def __init__(self):
+        self.count = 0
+        self.first = None
+        self.last = None
+        self.sha = hashlib.sha256()
+
+    def add(self, bar: dict):
+        compact = _bar_summary(bar)
+        self.sha.update(canonical_bytes(compact) + b"\n")
+        self.count += 1
+        if self.first is None:
+            self.first = compact["bar_open_ts_ms"]
+        self.last = compact["bar_open_ts_ms"]
+
+
+def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
+                pins: dict, common_end: int) -> dict:
+    vp = pins["vps_snapshot"]["assets"][asset]
+    bp = pins["bridge"]["assets"][asset]
+    agg = UnifiedCandleAggregator(asset)
+    oracle = {
+        "15m": _Bucket("15m", MINUTE_MS),
+        "4h": _Bucket("4h", MINUTE_MS),
+        "1d": _Bucket("1d", MINUTE_MS),
+    }
+    phase3_cascade_4h = _Bucket("4h", 15 * MINUTE_MS)
+    digests = {
+        name: {"unified": _Digest(), "independent": _Digest()}
+        for name in TIMEFRAMES
+    }
+    cascade_digest = _Digest()
+    mismatch = {name: 0 for name in TIMEFRAMES}
+    cascade_mismatch = 0
+    source_rows = {"vps": 0, "rest": 0}
+    last_ts = None
+
+    def consume(minute: dict):
+        nonlocal cascade_mismatch, last_ts
+        last_ts = minute["ts"]
+        actual = agg.observe_minute(minute)
+        oracle_bars = {
+            name: oracle[name].push(minute["ts"], minute)
+            for name in TIMEFRAMES
+        }
+        for name in TIMEFRAMES:
+            new_bar = actual["completed_bars"][name]
+            expected_bar = oracle_bars[name]
+            if (new_bar is None) != (expected_bar is None):
+                mismatch[name] += 1
+            elif new_bar is not None:
+                actual_compact = _bar_summary(new_bar)
+                if actual_compact != expected_bar:
+                    mismatch[name] += 1
+                digests[name]["unified"].add(new_bar)
+                digests[name]["independent"].add(expected_bar)
+
+        # Independently reproduce Phase 3's two-stage 1M->15M->4H path.
+        completed_15m = oracle_bars["15m"]
+        if completed_15m is not None:
+            phase3_4h = phase3_cascade_4h.push(
+                completed_15m["bar_open_ts_ms"], completed_15m
+            )
+            if phase3_4h is not None:
+                cascade_digest.add(phase3_4h)
+                direct_4h = oracle_bars["4h"]
+                if direct_4h is None or _bar_summary(phase3_4h) != direct_4h:
+                    cascade_mismatch += 1
+        return
+
+    for source_name, path, pin, source_type in (
+        ("vps", vps_dir / vp["file"], vp, "OKX_VPS_CONFIRMED_CSV"),
+        ("rest", bridge_dir / bp["file"], bp, "OKX_REST_HISTORY_CANDLES"),
+    ):
+        iterator = iter_verified_confirmed_csv(
+            path, asset=asset, expected_file_sha256=pin["sha256"],
+            source_type=source_type,
+        )
+        for minute in iterator:
+            source_rows[source_name] += 1
+            if source_name == "rest" and minute["ts"] <= vp["last_ts_ms"]:
+                raise ValueError(f"{asset} REST bridge overlaps VPS confirmed tail")
+            if minute["ts"] <= common_end:
+                consume(minute)
+
+    if last_ts != common_end:
+        raise ValueError(f"{asset} did not end at the common replay timestamp")
+    for name in TIMEFRAMES:
+        left = digests[name]["unified"]
+        right = digests[name]["independent"]
+        if (left.count, left.first, left.last, left.sha.hexdigest()) != (
+            right.count, right.first, right.last, right.sha.hexdigest()
+        ):
+            mismatch[name] += 1
+    if source_rows != {"vps": vp["rows"], "rest": bp["rows"]}:
+        raise ValueError(f"{asset} source row counts differ from pins")
+
+    return {
+        "asset": asset,
+        "source_rows_verified": source_rows,
+        "common_endpoint_ts_ms": last_ts,
+        "gap_count": agg.gap_count,
+        "timeframes": {
+            name: {
+                "bar_count": digests[name]["unified"].count,
+                "first_open_ts_ms": digests[name]["unified"].first,
+                "last_open_ts_ms": digests[name]["unified"].last,
+                "unified_stream_sha256": digests[name]["unified"].sha.hexdigest(),
+                "independent_stream_sha256": digests[name]["independent"].sha.hexdigest(),
+                "mismatch_count": mismatch[name],
+                "discarded_incomplete_minutes": oracle[name].discarded,
+            }
+            for name in TIMEFRAMES
+        },
+        "phase3_two_stage_4h": {
+            "bar_count": cascade_digest.count,
+            "stream_sha256": cascade_digest.sha.hexdigest(),
+            "mismatch_count_vs_direct_4h": cascade_mismatch,
+        },
+        "pass": all(value == 0 for value in mismatch.values()) and cascade_mismatch == 0,
+    }
+
+
+def run(vps_dir: Path, artifact_zip: Path, pins_path: Path, output_path: Path) -> dict:
+    pins_bytes = pins_path.read_bytes()
+    pins = json.loads(pins_bytes)
+    if pins.get("schema") != "UNIFIED_HISTORICAL_SOURCE_PINS_V1":
+        raise ValueError("historical source pin schema mismatch")
+    bridge_pin = pins["bridge"]
+    digest = hashlib.sha256(artifact_zip.read_bytes()).hexdigest()
+    if digest != bridge_pin["artifact_zip_sha256"]:
+        raise ValueError("bridge artifact ZIP SHA-256 mismatch")
+    names = {bridge_pin["assets"][a]["file"] for a in ASSETS}
+    with tempfile.TemporaryDirectory(prefix="unified-parity-") as temp:
+        root = Path(temp)
+        _safe_extract_bridge(artifact_zip, root, names)
+        manifest_path = root / "public_history_bridge_manifest.json"
+        if _sha256_bytes(manifest_path.read_bytes()) != bridge_pin["manifest_sha256"]:
+            raise ValueError("bridge manifest SHA-256 mismatch")
+        _validate_bridge_manifest(json.loads(manifest_path.read_bytes()), pins)
+        results = [
+            audit_asset(
+                asset, vps_dir, root / "bridge", pins,
+                pins["replay_policy"]["common_end_ts_ms"],
+            )
+            for asset in ASSETS
+        ]
+    report = {
+        "schema": "UNIFIED_HISTORICAL_PARITY_AUDIT_V1",
+        "source_pins_sha256": _sha256_bytes(pins_bytes),
+        "bridge_artifact_sha256": digest,
+        "common_endpoint_utc": pins["replay_policy"]["common_end_utc"],
+        "assets": results,
+        "all_five_assets_pass": len(results) == 5 and all(item["pass"] for item in results),
+        "source_data_modified": False,
+        "orders_or_fills_created": False,
+        "live_runtime_started": False,
+        "scope_note": (
+            "Independent OHLCV/time-boundary aggregation parity only. The 4H "
+            "cascade reproduces Phase 3's two-stage construction; it is not a "
+            "historical execution of the legacy WebSocket receipt validator. "
+            "No detector-state, strategy-performance, or paper-readiness claim."
+        ),
+    }
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "all_five_assets_pass": report["all_five_assets_pass"],
+        "assets": {
+            item["asset"]: {
+                name: item["timeframes"][name]["mismatch_count"]
+                for name in TIMEFRAMES
+            } | {"phase3_4h_mismatches": item["phase3_two_stage_4h"]["mismatch_count_vs_direct_4h"]}
+            for item in results
+        },
+        "output": str(output_path),
+    }, indent=2))
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--vps-dir", type=Path, required=True)
+    parser.add_argument("--bridge-artifact-zip", type=Path, required=True)
+    parser.add_argument("--pins", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    report = run(args.vps_dir, args.bridge_artifact_zip, args.pins, args.output)
+    if not report["all_five_assets_pass"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
