@@ -1,6 +1,7 @@
 import hashlib
 import json
 import unittest
+from datetime import datetime, timezone
 
 from src.expanding_prior_threshold_v1 import ExpandingPriorThresholdState
 from src.okx_confirmed_candle_collector_v1 import (
@@ -9,6 +10,7 @@ from src.okx_confirmed_candle_collector_v1 import (
     event_identity,
     timestamp_ms_to_utc,
 )
+from src.paper_evidence_ledger_v1 import canonical_bytes
 from src.phase3_candidate_event_adapter_v1 import (
     attach_observation_bar_provenance,
     build_breakout_candidate_event,
@@ -35,31 +37,36 @@ def make_market_candle_record(ts, *, close=100.0):
         "arg": {"channel": CHANNEL, "instId": instrument},
         "data": [row],
     }
-    raw = json.dumps(message, sort_keys=True, separators=(",", ":"))
+    raw = json.dumps(message, separators=(",", ":"))
     payload = {
         "source": "OKX business WebSocket",
         "source_url": BUSINESS_WS_URL,
         "channel": CHANNEL,
-        "raw_payload": raw,
-        "raw_sha256": hashlib.sha256(raw.encode()).hexdigest(),
-        "candle_row": row,
         "bar_open_ts_ms": str(ts),
         "confirmed": True,
         "confirmation_flag": "1",
+        "candle_row": row,
+        "candle_sha256": hashlib.sha256(canonical_bytes({"row": row})).hexdigest(),
+        "raw_message_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+        "raw_message": raw,
     }
     event_id = event_identity(instrument, str(ts))
-    return {
+    received_at = datetime.fromtimestamp(
+        (ts + 65_000) / 1000, tz=timezone.utc
+    ).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    record = {
         "schema_version": "paper-evidence-ledger-v1",
         "sequence": 1,
         "event_id": event_id,
         "event_type": "market_candle",
         "event_time_utc": timestamp_ms_to_utc(str(ts)),
-        "received_at_utc": timestamp_ms_to_utc(str(ts + 65_000)),
+        "received_at_utc": received_at,
         "instrument": instrument,
         "payload": payload,
         "previous_hash": "0" * 64,
-        "event_hash": hashlib.sha256(f"ledger:{event_id}".encode()).hexdigest(),
     }
+    record["event_hash"] = hashlib.sha256(canonical_bytes(record)).hexdigest()
+    return record
 
 
 def breakout_context():
