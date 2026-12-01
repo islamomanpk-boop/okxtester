@@ -44,7 +44,10 @@ def structure_labels(high, low, ts, interval_ms):
             elif lh and ll: state = "BEARISH_STRUCTURE"
             else: state = "NEUTRAL_STRUCTURE"
         def fields(ix):
-            if len(ix) < 2: return (None, None, None, None)
+            if len(ix) == 0: return (None, None, None, None)
+            if len(ix) == 1:
+                b = ix[-1]
+                return (None, int(ts[b]), None, int(ts[b+2]+interval_ms))
             a, b = ix[-2], ix[-1]
             return (int(ts[a]), int(ts[b]), int(ts[a+2]+interval_ms), int(ts[b+2]+interval_ms))
         a, b = fields(hp), fields(lp)
