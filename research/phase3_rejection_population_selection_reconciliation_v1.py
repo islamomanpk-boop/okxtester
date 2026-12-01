@@ -11,11 +11,16 @@ import argparse
 import hashlib
 import json
 import math
+import sys
 from bisect import bisect_left
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+PROJECT_ROOT = str(Path(__file__).resolve().parents[1])
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
 from research.sideways_boundary_events_historical_v1 import process_snapshot
 
