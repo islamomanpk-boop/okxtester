@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/phase2-downtrend-independent-detector-audit.yml
       - research/phase2_downtrend_independent_detector_audit_v1.py
+      - research/phase2_downtrend_independent_rollup_audit_v1.py
       - reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_episode_ledger_v1.csv
 
 permissions:
@@ -39,11 +40,20 @@ jobs:
             --ledger reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_episode_ledger_v1.csv \
             --output reports/phase2_downtrend_research_v1/independent_detector_audit_v1/reconstruction_report_v1.json
 
+      - name: Independently recompute 168h summaries and first-passage rates
+        run: |
+          python -m py_compile research/phase2_downtrend_independent_rollup_audit_v1.py
+          python research/phase2_downtrend_independent_rollup_audit_v1.py \
+            --paths reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_forward_paths_v1.csv \
+            --summary reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_forward_summary_v1.csv \
+            --daily-summary reports/phase2_downtrend_research_v1/causal_structure_v1/phase2_downtrend_daily_context_forward_summary_v1.csv \
+            --output reports/phase2_downtrend_research_v1/independent_rollup_audit_v1/rollup_report_v1.json
+
       - name: Archive independent audit report
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/phase2_downtrend_research_v1/independent_detector_audit_v1/reconstruction_report_v1.json
+          git add reports/phase2_downtrend_research_v1/independent_detector_audit_v1/reconstruction_report_v1.json reports/phase2_downtrend_research_v1/independent_rollup_audit_v1/rollup_report_v1.json
           if ! git diff --cached --quiet; then
             git commit -m "Archive Phase 2 independent detector reconstruction"
             for attempt in 1 2 3; do
@@ -58,6 +68,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: phase2-independent-downtrend-detector-audit-v1
-          path: reports/phase2_downtrend_research_v1/independent_detector_audit_v1/reconstruction_report_v1.json
+          path: reports/phase2_downtrend_research_v1/independent_detector_audit_v1/ reports/phase2_downtrend_research_v1/independent_rollup_audit_v1/
           if-no-files-found: error
           retention-days: 90
