@@ -124,6 +124,7 @@ def raw_breakout(signal_open, signal_close):
 
 
 class ProspectiveCandidateEngineTests(unittest.TestCase):
+    """Synthetic-only lifecycle tests; no exchange connectivity or orders."""
     def make_engine(self):
         return Phase3ProspectiveCandidateEngine(
             "BTC",
