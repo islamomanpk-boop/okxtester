@@ -174,9 +174,13 @@ class PaperEvidenceLedger:
             if (payload.get("observation_15m_source_minute_event_count") != 15
                     or not isinstance(observation_ids, list) or len(observation_ids) != 15
                     or not isinstance(observation_hashes, list) or len(observation_hashes) != 15
+                    or any(not isinstance(x, str) or not x.startswith("okx-candle1m-")
+                           or len(x.removeprefix("okx-candle1m-")) != 64
+                           or any(ch not in "0123456789abcdef" for ch in x.removeprefix("okx-candle1m-"))
+                           for x in observation_ids)
                     or any(not isinstance(x, str) or len(x) != 64
                            or any(ch not in "0123456789abcdef" for ch in x)
-                           for x in observation_ids + observation_hashes)
+                           for x in observation_hashes)
                     or not isinstance(observation_manifest, str) or len(observation_manifest) != 64
                     or any(ch not in "0123456789abcdef" for ch in observation_manifest)):
                 raise ValueError("Candidate evidence requires exact 15-minute source candle provenance")
@@ -193,6 +197,10 @@ class PaperEvidenceLedger:
                 if (payload.get("signal_15m_source_minute_event_count") != 15
                         or not isinstance(signal_ids, list) or len(signal_ids) != 15
                         or not isinstance(signal_hashes, list) or len(signal_hashes) != 15
+                        or any(not isinstance(x, str) or not x.startswith("okx-candle1m-")
+                               or len(x.removeprefix("okx-candle1m-")) != 64
+                               for x in signal_ids)
+                        or any(not isinstance(x, str) or len(x) != 64 for x in signal_hashes)
                         or not isinstance(signal_manifest, str) or len(signal_manifest) != 64):
                     raise ValueError("Candidate signal requires exact 15-minute source candle provenance")
             if event_type == "candidate_available":
