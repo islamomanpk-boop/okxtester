@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from okx_paper_market_capture_v1 import (
@@ -25,16 +26,18 @@ def _canonical_hash(value: Any) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-def _number(value: Any, field: str) -> float:
+def _decimal(value: Any, field: str) -> Decimal:
     try:
-        result = float(value)
-    except (TypeError, ValueError) as exc:
+        result = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError) as exc:
         raise ValueError(f"invalid {field}") from exc
-    if not (result >= 0 or result < 0):  # rejects NaN
-        raise ValueError(f"invalid {field}")
-    if result in (float("inf"), float("-inf")):
+    if not result.is_finite():
         raise ValueError(f"invalid {field}")
     return result
+
+
+def _decimal_text(value: Decimal) -> str:
+    return format(value, "f")
 
 
 class MarketEventCompactor:
@@ -142,8 +145,8 @@ class MarketEventCompactor:
                     self.counts["duplicate_trade_rows"] += 1
                     continue
                 try:
-                    px = _number(row["px"], "trade price")
-                    sz = _number(row["sz"], "trade size")
+                    px = _decimal(row["px"], "trade price")
+                    sz = _decimal(row["sz"], "trade size")
                     side = str(row["side"]).lower()
                     if px <= 0 or sz < 0 or side not in {"buy", "sell"}:
                         raise ValueError
@@ -202,14 +205,14 @@ class MarketEventCompactor:
                 "trade_count": len(ordered),
                 "buy_count": len(buy),
                 "sell_count": len(sell),
-                "buy_size": sum(x["size"] for x in buy),
-                "sell_size": sum(x["size"] for x in sell),
-                "total_size": total_size,
-                "vwap": notional / total_size if total_size else None,
-                "high_price": max(x["price"] for x in ordered),
-                "low_price": min(x["price"] for x in ordered),
-                "first_trade_price": first["price"],
-                "last_trade_price": last["price"],
+                "buy_size": _decimal_text(sum((x["size"] for x in buy), Decimal("0"))),
+                "sell_size": _decimal_text(sum((x["size"] for x in sell), Decimal("0"))),
+                "total_size": _decimal_text(total_size),
+                "vwap": _decimal_text(notional / total_size) if total_size else None,
+                "high_price": _decimal_text(max(x["price"] for x in ordered)),
+                "low_price": _decimal_text(min(x["price"] for x in ordered)),
+                "first_trade_price": _decimal_text(first["price"]),
+                "last_trade_price": _decimal_text(last["price"]),
                 "first_trade_ts_ms": first["ts_ms"],
                 "last_trade_ts_ms": last["ts_ms"],
                 "source_message_hashes_ordered": source_hashes,
