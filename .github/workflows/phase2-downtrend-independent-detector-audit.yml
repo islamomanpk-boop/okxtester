@@ -1,4 +1,5 @@
 name: Phase 2 Independent Downtrend Detector Audit V1
+# Audit workflow revision: trigger independent reconstruction of the frozen bearish ledger.
 
 on:
   workflow_dispatch:
