@@ -10,6 +10,8 @@ from typing import Any
 MINUTE_MS = 60_000
 REJECTION_WINDOW_MS = 24 * 60 * MINUTE_MS
 BREAKOUT_WINDOW_MS = 12 * 60 * MINUTE_MS
+FOUR_HOURS_MS = 4 * 60 * 60 * 1000
+ASSETS = ("BTC", "ETH", "SOL", "DOGE", "AVAX")
 DECLUSTER_POLICY_ID = "G0_05_INTERVAL_GRAPH_METADATA_V1"
 
 
@@ -20,7 +22,7 @@ class DependenceMetadataError(ValueError):
 def rejection_repeated_signal_group_id(
     asset: str, direction: str, snapshot_index: int, segment_id: int,
 ) -> str:
-    if not asset or direction not in {"UPPER", "LOWER"}:
+    if asset not in ASSETS or direction not in {"UPPER", "LOWER"}:
         raise DependenceMetadataError("rejection repeated-group identity is incomplete")
     if isinstance(snapshot_index, bool) or isinstance(segment_id, bool):
         raise DependenceMetadataError("snapshot_index and segment_id must be integers")
@@ -38,7 +40,7 @@ def rejection_repeated_signal_group_id(
 def breakout_repeated_signal_group_id(
     asset: str, direction: str, snapshot_ms: int,
 ) -> str:
-    if not asset or direction not in {"UPPER", "LOWER"}:
+    if asset not in ASSETS or direction not in {"UPPER", "LOWER"}:
         raise DependenceMetadataError("breakout repeated-group identity is incomplete")
     if isinstance(snapshot_ms, bool):
         raise DependenceMetadataError("snapshot_ms must be an integer")
@@ -46,8 +48,8 @@ def breakout_repeated_signal_group_id(
         snapshot_ms = int(snapshot_ms)
     except (TypeError, ValueError, OverflowError) as exc:
         raise DependenceMetadataError("snapshot_ms must be an integer") from exc
-    if snapshot_ms <= 0:
-        raise DependenceMetadataError("snapshot_ms must be positive")
+    if snapshot_ms <= 0 or snapshot_ms % FOUR_HOURS_MS:
+        raise DependenceMetadataError("snapshot_ms must be a positive 4H-aligned timestamp")
     return f"{asset}|breakout|{direction}|snapshot_{snapshot_ms}"
 
 
@@ -84,8 +86,8 @@ def assign_interval_graph_clusters(
             raise DependenceMetadataError("cluster event must be an object")
         asset = event.get("asset")
         event_id = event.get("event_id")
-        if not isinstance(asset, str) or not asset.strip():
-            raise DependenceMetadataError("cluster event asset is missing")
+        if asset not in ASSETS:
+            raise DependenceMetadataError("cluster event asset is outside the frozen five-asset universe")
         if not isinstance(event_id, str) or not event_id.strip():
             raise DependenceMetadataError("cluster event_id is missing")
         if event_id in seen_ids:
@@ -94,8 +96,8 @@ def assign_interval_graph_clusters(
         start = _exact_int(event.get(start_field), start_field)
         observed = _exact_int(event.get(observed_bars_field), observed_bars_field)
         interval = _exact_int(event.get(interval_ms_field), interval_ms_field)
-        if start <= 0 or observed <= 0 or interval != MINUTE_MS:
-            raise DependenceMetadataError("overlap window must have a positive start and observed 1m bars")
+        if start <= 0 or start % MINUTE_MS or observed <= 0 or observed > 1440 or interval != MINUTE_MS:
+            raise DependenceMetadataError("overlap window must have a minute-aligned start and 1–1440 observed 1m bars")
         by_asset[asset].append({
             "asset": asset, "event_id": event_id,
             "start": start, "end": start + observed * interval,
