@@ -4,6 +4,8 @@ from pathlib import Path
 
 from src.paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger
 from src.phase3_candidate_event_adapter_v1 import (
+    attach_first_minute_source_provenance,
+    attach_observation_bar_provenance,
     build_breakout_candidate_event,
     candidate_ledger_event_id,
 )
@@ -19,19 +21,49 @@ RECEIVED = "2026-12-01T14:00:00.000Z"
 
 
 def build(state="PENDING"):
+    import hashlib
+
     raw = breakout_raw_event()
     if state == "PENDING":
-        return build_breakout_candidate_event(raw)
-    if state == "ELIGIBLE":
-        return build_breakout_candidate_event(
+        event = build_breakout_candidate_event(raw)
+    elif state == "ELIGIBLE":
+        event = build_breakout_candidate_event(
             raw, first_minute_status="PRESENT",
             first_minute_observed_at_ts_ms=raw["signal_time_ms"] + 60_000,
         )
-    if state == "REJECTED":
+    elif state == "REJECTED":
         raw["causal_cohort_label"] = "ABOVE_BROAD_THRESHOLD"
         raw["channel_width_pct"] = 3.0
-        return build_breakout_candidate_event(raw)
-    raise AssertionError(state)
+        event = build_breakout_candidate_event(raw)
+    else:
+        raise AssertionError(state)
+
+    signal_open = raw["signal_candle_open_ms"]
+    signal_close = raw["signal_time_ms"]
+    bar = {
+        "ts": signal_open,
+        "available_at_ts_ms": signal_close,
+        "source_minute_event_ids": [
+            hashlib.sha256(f"observation-id-{i}".encode()).hexdigest()
+            for i in range(15)
+        ],
+        "source_minute_event_hashes": [
+            hashlib.sha256(f"observation-hash-{i}".encode()).hexdigest()
+            for i in range(15)
+        ],
+        "source_minute_event_manifest_sha256": "d" * 64,
+    }
+    event = attach_observation_bar_provenance(event, bar)
+    if state == "ELIGIBLE":
+        event = attach_first_minute_source_provenance(
+            event,
+            {
+                "event_id": hashlib.sha256(b"first-minute-event").hexdigest(),
+                "event_hash": hashlib.sha256(b"first-minute-hash").hexdigest(),
+            },
+            status="PRESENT",
+        )
+    return event
 
 
 class CandidateEventRecorderTests(unittest.TestCase):
