@@ -8,7 +8,7 @@
 
 The first unified aggregator, `src/unified_candle_aggregator_v1.py`, currently accepts verified OKX business-WebSocket `market_candle` ledger records by calling the existing Phase 3 WebSocket validator. That is correct for prospective live candle evidence, but the verified warm-start sources are:
 - the existing confirmed VPS CSV snapshot, ending 2026-11-25 with per-asset tails;
-- a separately captured public REST history-candles bridge artifact, ending at the common 2026-12-01 17:28 UTC timestamp in the latest verified snapshot.
+- a separately captured public REST history-candles bridge artifact, ending at the common 2026-12-01 17:29 UTC timestamp in the latest verified snapshot.
 
 REST rows and historical CSV rows are not WebSocket ledger records. They must not be forged into WebSocket evidence or passed through the WebSocket-only validator.
 
@@ -120,8 +120,33 @@ The known SOL gap must be represented explicitly. It is acceptable for the first
 
 ## 7. Warm-start readiness boundary
 
-The latest verified bridge contains 45,239 confirmed 1M candles across the five assets through a common 2026-12-01 17:28 UTC endpoint. Starting from the first complete 4H bucket after the known SOL gap (2026-08-28 12:00 UTC), there are 571 consecutive complete 4H bars through the latest complete 4H bar (2026-12-01 12:00 UTC). This exceeds the 565-bar Phase 4/5 warm-up requirement by six bars.
+The latest verified bridge contains 45,247 confirmed 1M candles across the five assets through a common 2026-12-01 17:28 UTC endpoint. Starting from the first complete 4H bucket after the known SOL gap (2026-08-28 12:00 UTC), there are 571 consecutive complete 4H bars through the latest complete 4H bar (2026-12-01 12:00 UTC). This exceeds the 565-bar Phase 4/5 warm-up requirement by six bars.
 
 This is a raw-history sufficiency calculation only. It is not a completed warm-start build, does not prove historical detector parity and does not create detector state snapshots. Those remain separate acceptance requirements.
 
 No live collector, continuous runtime, order intent, paper fill, PnL or live trading is authorized by this contract.
+
+
+## 8. Implementation progress — normalized aggregation boundary
+
+On 2026-12-01, commit `3b1f1769ddfd5d4cf78123499f14ac4397091c8b` added
+`UnifiedCandleAggregator.observe_minute(normalized_minute)`. The existing
+`observe_record()` WebSocket path still invokes the strict Phase 3 record
+validator first, then maps the verified record into the normalized interface.
+The common interface independently checks asset/instrument, confirmed status,
+source type, timestamp alignment, finite OHLC/volume values, OHLC geometry,
+and source hash/identity shape. Each completed bar now commits ordered source
+types and source identities alongside event IDs and hashes, so a mixed-source
+bar can retain its provenance.
+
+Commit `992ab29cff12e085aec0e9949b3305fa9e5f3851` adds synthetic tests for a
+single 4H bar containing both VPS-CSV and REST-history minute sources, plus
+fail-closed unconfirmed and invalid-geometry cases. The matching GitHub Actions
+run is `46706656291`; its result must be checked before marking this change
+CI-accepted.
+
+**Still open:** the dedicated file/REST artifact adapters, exact source-byte
+hash verification, overlap/boundary reconciliation in the replay harness,
+historical 15M/4H/1D parity, five-phase detector warm-start snapshots, and
+replay/restart parity. The normalized interface is not a historical adapter
+and does not by itself authorize replay or runtime.
