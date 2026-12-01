@@ -37,7 +37,19 @@ def context(snapshot, upper=110.0, lower=90.0, width=10.0, p25=10.0, p40=12.0):
 def bar(ts, open_=100.0, high=None, low=None, close=100.0):
     high = max(105.0, open_, close) if high is None else high
     low = min(95.0, open_, close) if low is None else low
-    return {"ts": ts, "open": open_, "high": high, "low": low, "close": close}
+    return {
+        "ts": ts, "open": open_, "high": high, "low": low, "close": close,
+        "available_at_ts_ms": ts + FIFTEEN_MIN_MS,
+        "component_minute_count": 15,
+    }
+
+
+def minute_rows(start, open_=100.0, high=105.0, low=95.0, close=100.0):
+    return [
+        {"ts": start + i * MINUTE_MS, "open": open_, "high": high,
+         "low": low, "close": close, "vol": 1.0}
+        for i in range(15)
+    ]
 
 
 def source(direction="UPPER", available=FIFTEEN_MIN_MS):
@@ -68,6 +80,24 @@ def test_complete_15m_requires_exact_consecutive_component_minutes():
     rows[7]["ts"] += MINUTE_MS
     with pytest.raises(ValueError, match="15 consecutive"):
         complete_15m_bar(rows, 0)
+
+
+def test_observer_requires_exact_minute_aggregation_metadata():
+    observer = BreakoutContinuationObserver("BTC")
+    ctx = context(SNAPSHOT_MS)
+    invalid = bar(SNAPSHOT_MS)
+    invalid["component_minute_count"] = 14
+    with pytest.raises(ValueError, match="exact 15-minute component"):
+        observer.observe(invalid, ctx)
+
+
+def test_observe_minutes_aggregates_exact_15_components():
+    observer = BreakoutContinuationObserver("BTC")
+    ctx = context(SNAPSHOT_MS)
+    rows = minute_rows(SNAPSHOT_MS)
+    assert observer.observe_minutes(rows, SNAPSHOT_MS, ctx) == []
+    with pytest.raises(ValueError, match="15 consecutive"):
+        observer.observe_minutes(rows[:-1], SNAPSHOT_MS + FIFTEEN_MIN_MS, ctx)
 
 
 def test_upper_crossing_uses_equal_prior_close_and_strict_current_close():
@@ -186,6 +216,17 @@ def test_failed_upper_breakout_uses_original_boundary_and_first_return_only():
         "CONFIRMATION_CANDLE_WICK_OUTSIDE_CLOSE_INSIDE",
     }
     assert observer.observe(bar(2 * FIFTEEN_MIN_MS, close=108)) == []
+
+
+def test_failed_observe_minutes_aggregates_exact_confirmation_candle():
+    observer = FailedBreakoutObserver("BTC")
+    observer.add_source_breakout(source("UPPER"))
+    rows = minute_rows(FIFTEEN_MIN_MS, open_=111, high=113, low=109, close=109.5)
+    result = observer.observe_minutes(rows, FIFTEEN_MIN_MS)
+    assert len(result) == 1
+    assert result[0]["confirmation_status"] == "CONFIRMED"
+    with pytest.raises(ValueError, match="15 consecutive"):
+        observer.observe_minutes(rows[:-1], 2 * FIFTEEN_MIN_MS)
 
 
 def test_failed_lower_breakout_maps_to_long():
