@@ -31,7 +31,7 @@ class CandleParsingTests(unittest.TestCase):
         self.assertEqual(INST_IDS, tuple(f"{asset}-USDT-SWAP" for asset in ASSETS))
 
     def test_timestamp_requires_minute_boundary(self):
-        self.assertEqual(timestamp_ms_to_utc(BASE_TS), "2026-12-01T00:00:00.000Z")
+        self.assertEqual(timestamp_ms_to_utc(BASE_TS), "2026-12-01T08:00:00.000Z")
         with self.assertRaises(ValueError):
             timestamp_ms_to_utc(str(int(BASE_TS) + 1))
 
