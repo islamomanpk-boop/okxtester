@@ -125,3 +125,8 @@ The frozen protocol records daily structure separately rather than using it as a
 **Interpretation:** daily alignment does not produce a consistent improvement across all five assets. DOGE shows a notably stronger favourable path distribution when 1D structure is bullish, while BTC/ETH/AVAX do not show the same pattern; SOL is comparatively similar between contexts. These are small, overlapping descriptive subgroups, not proof that a daily filter works. Keep daily context as a reporting dimension, not a universal entry filter or strategy rule.
 
 The additional output is `phase1_uptrend_daily_context_forward_summary_v1.csv` (75 asset × context × horizon rows). Latest automated run: [46588700003](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588700003), 10/10 synthetic tests passed.
+
+
+## 11. Independent check of daily-context forward summaries
+
+A separate read-only aggregation of the archived 168-hour forward-path rows was grouped by asset and daily context. It reproduced all 15 context-group complete-horizon denominators and the +5% and +10% first-passage rates in the context-stratified summary. This verifies the subgroup summary arithmetic against the event-level path file. It is not a second implementation of the pivot detector or a second generation of the raw price paths.
