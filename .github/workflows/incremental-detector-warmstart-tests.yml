@@ -23,10 +23,13 @@ on:
       - "src/incremental_er_rv_state_v1.py"
       - "src/incremental_phase_labels_v1.py"
       - "src/incremental_phase_context_v1.py"
+      - "src/unified_historical_replay_v1.py"
+      - "src/unified_detector_warmstart_replay_v1.py"
       - "tests/test_incremental_structure_state_v1.py"
       - "tests/test_incremental_er_rv_state_v1.py"
       - "tests/test_incremental_phase_labels_v1.py"
       - "tests/test_incremental_phase_context_v1.py"
+      - "tests/test_unified_detector_warmstart_replay_v1.py"
       - ".github/workflows/incremental-detector-warmstart-tests.yml"
   workflow_dispatch:
 
