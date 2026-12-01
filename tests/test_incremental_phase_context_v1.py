@@ -47,7 +47,7 @@ class IncrementalPhaseContextTests(unittest.TestCase):
             engine.observe_bundle(matching_4h_bar(d), d)
         previous_daily_available = 11 * DAY_MS
         next_daily = daily_bar(11)
-        next_4h_ts = 10 * DAY_MS
+        next_4h_ts = 11 * DAY_MS
         next_4h = {
             "bar_ts_ms": next_4h_ts, "available_ts_ms": next_4h_ts + BAR_MS,
             "high": 106.0, "low": 102.0, "close": 104.0,
@@ -75,7 +75,7 @@ class IncrementalPhaseContextTests(unittest.TestCase):
         # A later daily context must not rewrite an already emitted 4H observation.
         d2 = daily_bar(2)
         engine.observe_bundle(matching_4h_bar(d2), d2)
-        replay = engine.observe_bundle(matching_4h_bar(d), d)["four_hour"]
+        replay = engine.observe_bundle(matching_4h_bar(d), None)["four_hour"]
         self.assertEqual(first, replay)
 
     def test_corrupt_combined_checkpoint_is_rejected(self):
