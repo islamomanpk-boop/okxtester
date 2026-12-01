@@ -251,8 +251,9 @@ class Phase3RangeContextBuilder:
             raise ValueError("source_manifest_id must be a SHA-256 hex identity")
         if any(ch not in "0123456789abcdef" for ch in source_manifest_id):
             raise ValueError("source_manifest_id must be lowercase SHA-256 hex")
-        if not isinstance(source_file_paths, list) or not source_file_paths:
-            raise ValueError("source_file_paths are required")
+        if (not isinstance(source_file_paths, list) or not source_file_paths
+                or any(not isinstance(item, str) or not item.strip() for item in source_file_paths)):
+            raise ValueError("source_file_paths are required and must be non-empty strings")
         self.asset = asset
         self.threshold_state = threshold_state
         if threshold_state.asset != asset:
@@ -314,7 +315,8 @@ class Phase3RangeContextBuilder:
             width = pending["calibration_width_pct"]
             if snapshot > (self.threshold_state._last_observed_snapshot_ms or 0):
                 self.threshold_state.observe_context(
-                    snapshot, 0.0 if width is None else width, 16
+                    snapshot, 0.0 if width is None else width,
+                    0 if width is None else 16,
                 )
             self.pending_context = None
 
@@ -330,6 +332,8 @@ class Phase3RangeContextBuilder:
         if lower <= 0 or upper < lower:
             raise RangeContextError("invalid 12-bar channel geometry")
         width_pct = (upper / lower - 1.0) * 100.0
+        if not math.isfinite(width_pct) or width_pct <= 0:
+            raise RangeContextError("12-bar channel width must be positive and finite")
         path = sum(abs(b - a) for a, b in zip(closes, closes[1:]))
         efficiency = 0.0 if path == 0 else abs(closes[-1] - closes[0]) / path
         overlaps = [
@@ -337,9 +341,13 @@ class Phase3RangeContextBuilder:
             if (ratio := _pair_overlap(a["high"], a["low"], b["high"], b["low"])) is not None
         ]
         overlap = None if not overlaps else sum(overlaps) / len(overlaps)
+        calibration_width = self.previous_feature_width
+        self.pending_context = {
+            "snapshot_ms": ts,
+            "calibration_width_pct": calibration_width,
+        }
+        self.previous_feature_width = width_pct
         if overlap is None or not math.isfinite(overlap):
-            self.previous_feature_width = None
-            self.pending_context = None
             return None
 
         threshold = self.threshold_state.threshold_for(ts)
@@ -373,12 +381,6 @@ class Phase3RangeContextBuilder:
             "context_available_at_ts_ms": ts,
             "execution_mode": "NONE",
         }
-        calibration_width = self.previous_feature_width
-        self.pending_context = {
-            "snapshot_ms": ts,
-            "calibration_width_pct": calibration_width,
-        }
-        self.previous_feature_width = width_pct
         self.context_count += 1
         return context
 
