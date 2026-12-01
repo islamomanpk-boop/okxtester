@@ -118,7 +118,13 @@ def verify(canonical_root: Path, artifact_dir: Path) -> dict:
         # The historical breakout calibration series is exactly one 4H bar
         # behind the detector feature series. Its next 4H window must contain
         # 16 joined 15m bars before it may enter the expanding prior sample.
-        context_times = sorted(available + FOUR_HOURS_MS for available in feature_by_available)
+        # G0-04's legacy context is indexed at the current detector
+        # snapshot timestamp, while its calibration width comes from the
+        # detector feature exactly one 4H bar earlier.
+        context_times = sorted(
+            available for available in feature_by_available
+            if available - FOUR_HOURS_MS in feature_by_available
+        )
         state = ExpandingPriorThresholdState(asset)
         compared = 0
         observed_contexts = 0
