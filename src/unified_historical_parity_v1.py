@@ -238,6 +238,27 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
         # Independently reproduce Phase 3's two-stage 1M->15M->4H path.
         completed_15m = oracle_bars["15m"]
         if completed_15m is not None:
+            independent_4h = phase3_cascade_4h.push(
+                completed_15m["bar_open_ts_ms"], completed_15m
+            )
+            if independent_4h is not None:
+                cascade_digest.add(independent_4h)
+                direct_4h_for_cascade = oracle_bars["4h"]
+                if direct_4h_for_cascade is None or not _cascade_equal(
+                    _bar_summary(independent_4h), direct_4h_for_cascade
+                ):
+                    cascade_mismatch += 1
+                else:
+                    independent_summary = _bar_summary(independent_4h)
+                    for field in _VOLUME_FIELDS:
+                        delta = abs(float(independent_summary[field]) - float(direct_4h_for_cascade[field]))
+                        scale = max(abs(float(independent_summary[field])), abs(float(direct_4h_for_cascade[field])), 1e-300)
+                        cascade_max_abs_volume_diff[field] = max(
+                            cascade_max_abs_volume_diff[field], delta
+                        )
+                        cascade_max_rel_volume_diff[field] = max(
+                            cascade_max_rel_volume_diff[field], delta / scale
+                        )
             component_rows = oracle["15m"].last_completed_rows
             phase3_minute_rows = [
                 {key: row[key] for key in ("ts", "open", "high", "low", "close", "vol")}
