@@ -78,7 +78,9 @@ class RejectionBoundarySnapshotState:
         if self.lower <= 0 or self.upper <= self.lower:
             raise ValueError("snapshot boundaries are invalid")
         self.width = self.upper - self.lower
-        self.first_bar_suppressed = bool(first_bar_suppressed)
+        if not isinstance(first_bar_suppressed, bool):
+            raise ValueError("first_bar_suppressed must be boolean")
+        self.first_bar_suppressed = first_bar_suppressed
         self.active = {"upper": None, "lower": None}
         self.rank = {"upper": 0, "lower": 0}
         self.segment_id = 1
@@ -107,6 +109,8 @@ class RejectionBoundarySnapshotState:
             raise ValueError("15m timestamp is not epoch-grid aligned")
         if ts < self.available or ts >= self.next_available:
             raise ValueError("bar open is outside the frozen snapshot validity interval")
+        if self.processed_bars == 0 and self.first_bar_suppressed and ts < self.available + FIFTEEN_MIN_MS:
+            raise ValueError("first snapshot 15m candle must be suppressed before processing")
         values = {key: _finite(bar.get(key), f"bar.{key}") for key in ("open", "high", "low", "close")}
         o, high, low, close = values["open"], values["high"], values["low"], values["close"]
         if min(o, high, low, close) <= 0 or high < max(o, low, close) or low > min(o, high, close):
