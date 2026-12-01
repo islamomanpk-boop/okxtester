@@ -1,5 +1,6 @@
 """Pure Phase 3 execution-contract primitives; no exchange-fill claims."""
 from bisect import bisect_left
+from decimal import Decimal
 
 MINUTE_MS = 60_000
 LIMIT_SCENARIOS = {"UNFILLED_LOWER_BOUND", "TOUCH_UPPER_BOUND", "PENETRATION_PROXY"}
@@ -31,17 +32,23 @@ def classify_limit_entry(side, limit_price, open_price, high, low,
         raise ValueError("side must be LONG or SHORT")
     if scenario not in LIMIT_SCENARIOS:
         raise ValueError("unknown limit fill scenario")
-    touched = low <= limit_price if side == "LONG" else high >= limit_price
+    limit_d = Decimal(str(limit_price))
+    open_d = Decimal(str(open_price))
+    high_d = Decimal(str(high))
+    low_d = Decimal(str(low))
+    # Numerical-noise tolerance only; not a tick-size or execution buffer.
+    tolerance = Decimal("1e-12") * max(abs(limit_d), Decimal("1"))
+    touched = (low_d <= limit_d + tolerance) if side == "LONG" else (high_d >= limit_d - tolerance)
     if not touched:
         return "INVALIDATED" if invalidated_same_bar else "NO_TOUCH"
     if invalidated_same_bar:
         return "AMBIGUOUS_ENTRY"
-    open_through = open_price < limit_price if side == "LONG" else open_price > limit_price
+    open_through = (open_d < limit_d - tolerance) if side == "LONG" else (open_d > limit_d + tolerance)
     if open_through:
         return "OPEN_THROUGH_LIMIT_UNVERIFIED"
     if scenario == "UNFILLED_LOWER_BOUND":
         return "UNFILLED_LIMIT"
-    penetrated = low < limit_price if side == "LONG" else high > limit_price
+    penetrated = (low_d < limit_d - tolerance) if side == "LONG" else (high_d > limit_d + tolerance)
     if scenario == "PENETRATION_PROXY":
         return "LIMIT_PENETRATION_PROXY" if penetrated else "UNFILLED_LIMIT"
     return "LIMIT_TOUCH_UPPER_BOUND"
