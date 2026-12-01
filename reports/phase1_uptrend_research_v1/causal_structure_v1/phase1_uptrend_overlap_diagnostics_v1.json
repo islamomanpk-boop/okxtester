@@ -6,4 +6,4 @@
   "utc_iso_weeks_with_multiple_assets_starting_episodes": 55,
   "overlap_definition": "Half-open [episode_start_available, first_nonbullish_close); censored episodes end at final complete 4H close. Pairs counted only across different assets.",
   "dependence_warning": "Overlapping episodes and common-calendar weeks are dependent observations, not independent trades."
-}\n
+}
