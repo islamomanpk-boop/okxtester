@@ -27,7 +27,7 @@ class ContractTests(unittest.TestCase):
     def test_target_first_source_contract(self):
         self.assertEqual(m.TARGET_FIRST, {"TARGET_TOUCHED_FILL_UNRESOLVED"})
     def test_separate_observation_layers(self):
-        self.assertEqual(set(m.ENTRY_STATES) & set(m.PATH_STATES), set())
+        self.assertEqual(set(m.ENTRY_STATES.values()) & set(m.PATH_STATES.values()), set())
 
 if __name__ == "__main__":
     unittest.main()
