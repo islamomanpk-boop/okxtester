@@ -67,7 +67,7 @@ class HistoricalSourceAdapterTests(unittest.TestCase):
             with self.assertRaises(CandleAggregationError):
                 list(iter_verified_confirmed_csv(
                     path, asset="SOL", expected_file_sha256=digest,
-                    source_type="OKX_VPS_CONFIRMED_CSV",
+                    source_type="OKX_REST_HISTORY_CANDLES",
                 ))
             rows = list(iter_verified_confirmed_csv(
                 path, asset="SOL", expected_file_sha256=digest,
