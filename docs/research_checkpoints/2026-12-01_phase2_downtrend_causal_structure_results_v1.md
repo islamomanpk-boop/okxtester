@@ -91,3 +91,16 @@ Accept this as the first frozen-definition Phase 2 descriptive pass only. Do not
 **Next required check:** independently reconstruct the 443 bearish episode labels from the frozen raw 1M inputs with a separate implementation and compare the complete event ledger. Independently reproduce the 168-hour summary/first-passage roll-ups. Phase 2 remains OPEN until these checks and the formal descriptive closeout are complete.
 
 No strategy entries, stop/target rules, fees/funding re-audits, execution replay, PnL, profitability or live-readiness claims are supported.
+
+## 9. Independent verification and completion of frozen reporting
+
+- Final descriptive workflow: [46592172892](https://github.com/islamomanpk-boop/okxtester/actions/runs/46592172892) SUCCESS; **12/12 synthetic tests passed**; five-asset run and archival succeeded.
+- Independent detector workflow: [46592421821](https://github.com/islamomanpk-boop/okxtester/actions/runs/46592421821) SUCCESS. A separate Python-standard-library implementation rebuilt epoch-aligned 4H/1D bars and bearish pivots from all five frozen 1M inputs without importing the production detector. It reproduced **443/443 episodes** and all **24 event-ledger fields**: zero missing episodes, zero extra episodes, zero field mismatches. Report: `reports/phase2_downtrend_research_v1/independent_detector_audit_v1/reconstruction_report_v1.json`.
+- Independent 168h roll-up audit used a separate standard-library CSV implementation, including the pooled secondary rows. It exactly reproduced all six asset/pool groups (324 fields) and all 18 asset/pool × daily-context groups (972 fields), including complete/incomplete denominators, medians, p75 values, partial medians, first-passage counts and hit rates. Zero mismatches. Report: `reports/phase2_downtrend_research_v1/independent_rollup_audit_v1/rollup_report_v1.json`.
+- Final outputs include 30 primary/secondary forward-summary rows and 90 daily-context rows. Insufficient-structure runs are recorded per asset (one initial contiguous 4H insufficient run and one daily insufficient run per asset) alongside the 4H/daily insufficient-bar counts.
+
+The independent checks establish reproducibility of the frozen labels and summary arithmetic. They do not independently regenerate every raw 1M forward-path observation, and they do not establish tradability or strategy performance.
+
+## 10. Final Phase 2 descriptive disposition
+
+The frozen Phase 2 descriptive deliverables are complete and reproducible. This supports a restricted descriptive closeout only; no strategy, execution or profitability conclusion follows. See the formal closeout decision record `docs/research_checkpoints/2026-12-01_phase2_downtrend_research_only_closeout_v1.md`.
