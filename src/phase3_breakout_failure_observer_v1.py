@@ -304,6 +304,7 @@ class FailedBreakoutObserver:
             raise ValueError("source breakout must be an object")
         source_id = source.get("candidate_id")
         source_event_id = source.get("source_event_id")
+        direction = source.get("direction")
         if not isinstance(source_id, str) or len(source_id) != 64 or any(ch not in "0123456789abcdef" for ch in source_id):
             raise ValueError("eligible source breakout candidate_id must be a SHA-256 identity")
         if not isinstance(source_event_id, str) or not source_event_id:
@@ -316,10 +317,12 @@ class FailedBreakoutObserver:
         if candidate_rule_version != "G0_05_CANDIDATE_RULE_V1":
             raise ValueError("unsupported G0-05 source candidate rule version")
         expected_candidate_id = hashlib.sha256(
-            "\\x1f".join((source_event_id, "BREAKOUT_CONTINUATION", candidate_rule_version)).encode("utf-8")
+            "\x1f".join((source_event_id, "BREAKOUT_CONTINUATION", candidate_rule_version)).encode("utf-8")
         ).hexdigest()
         if source_id != expected_candidate_id:
             raise ValueError("source breakout candidate_id does not match its canonical identity")
+        if direction not in ("UPPER", "LOWER"):
+            raise ValueError("source breakout direction must be UPPER or LOWER")
         expected_side = "LONG" if direction == "UPPER" else "SHORT"
         if source.get("boundary_side") != direction or source.get("side") != expected_side:
             raise ValueError("source breakout candidate direction/side mapping mismatch")
@@ -327,9 +330,6 @@ class FailedBreakoutObserver:
             raise ValueError("duplicate source breakout candidate identity")
         if source.get("asset") != self.asset:
             raise ValueError("source breakout asset mismatch")
-        direction = source.get("direction")
-        if direction not in ("UPPER", "LOWER"):
-            raise ValueError("source breakout direction must be UPPER or LOWER")
         signal_time = _integer(source.get("signal_time_ms"), "source.signal_time_ms")
         available = _integer(source.get("signal_available_at_ts_ms"), "source.signal_available_at_ts_ms")
         if signal_time <= 0 or signal_time % FIFTEEN_MIN_MS or available != signal_time:
