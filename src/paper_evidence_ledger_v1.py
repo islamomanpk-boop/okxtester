@@ -184,6 +184,14 @@ class PaperEvidenceLedger:
                     or not isinstance(observation_manifest, str) or len(observation_manifest) != 64
                     or any(ch not in "0123456789abcdef" for ch in observation_manifest)):
                 raise ValueError("Candidate evidence requires exact 15-minute source candle provenance")
+            expected_observation_manifest = hashlib.sha256(canonical_bytes({
+                "schema": "PHASE3_15M_SOURCE_MANIFEST_V1",
+                "bar_open_ts_ms": payload.get("observation_15m_bar_open_ts_ms"),
+                "source_event_ids": observation_ids,
+                "source_event_hashes": observation_hashes,
+            })).hexdigest()
+            if expected_observation_manifest != observation_manifest:
+                raise ValueError("Candidate observation source manifest does not match its 1m ledger rows")
             context_manifest = payload.get("context_source_manifest_sha256")
             context_times = payload.get("context_source_bar_timestamps_ms")
             if (not isinstance(context_manifest, str) or len(context_manifest) != 64
@@ -205,6 +213,11 @@ class PaperEvidenceLedger:
                         or not isinstance(signal_manifest, str) or len(signal_manifest) != 64
                         or any(ch not in "0123456789abcdef" for ch in signal_manifest)):
                     raise ValueError("Candidate signal requires exact 15-minute source candle provenance")
+                if (signal_ids != observation_ids or signal_hashes != observation_hashes
+                        or signal_manifest != observation_manifest
+                        or payload.get("signal_15m_bar_open_ts_ms") != payload.get("observation_15m_bar_open_ts_ms")
+                        or payload.get("signal_available_at_ts_ms") != payload.get("observation_15m_bar_available_at_ts_ms")):
+                    raise ValueError("Candidate signal and observation 15m provenance do not match")
             if event_type == "candidate_available":
                 first_id = payload.get("first_eligible_minute_source_event_id")
                 first_hash = payload.get("first_eligible_minute_source_event_hash")
