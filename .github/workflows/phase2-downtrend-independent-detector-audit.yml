@@ -1,5 +1,5 @@
 name: Phase 2 Independent Downtrend Detector Audit V1
-# Audit workflow revision: run after the final pooled summary archive is committed.
+# Audit workflow revision: include independently recomputed pooled path rows in roll-up checks.
 
 on:
   workflow_dispatch:
