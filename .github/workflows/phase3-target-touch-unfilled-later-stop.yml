@@ -1,0 +1,60 @@
+name: Phase 3 Target Touch Unfilled Later Stop
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - "research/phase3_target_touch_unfilled_later_stop_v1.py"
+      - "tests/test_phase3_target_touch_unfilled_later_stop_v1.py"
+      - ".github/workflows/phase3-target-touch-unfilled-later-stop.yml"
+      - "data/market_1m/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase3-target-touch-unfilled-later-stop
+  cancel-in-progress: false
+jobs:
+  target-followup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: price-action-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run synthetic follow-up contract tests
+        run: python -m unittest discover -s tests -p "test_phase3_target_touch_unfilled_later_stop_v1.py" -v
+      - name: Download and verify frozen source artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/path /tmp/g005 /tmp/followup-output
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15412151006/zip" -o /tmp/path/path.zip
+          echo "8dc592fab14c1510fa178ee102d9441c4a1109d7f95b539f04c751735ee0939a  /tmp/path/path.zip" | sha256sum --check
+          unzip -q /tmp/path/path.zip -d /tmp/path/unpacked
+          PATH_CSV="$(find /tmp/path/unpacked -type f -name "phase3_stop_target_path_by_candidate_v1.csv" -print -quit)"
+          test -n "${PATH_CSV}"
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15265023491/zip" -o /tmp/g005/canonical.zip
+          echo "0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935  /tmp/g005/canonical.zip" | sha256sum --check
+          unzip -q /tmp/g005/canonical.zip -d /tmp/g005/unpacked
+          LEDGER="$(find /tmp/g005/unpacked -type f -name "g0_05_canonical_candidate_ledger.csv" -print -quit)"
+          test -n "${LEDGER}"
+          echo "PATH_CSV=${PATH_CSV}" >> "${GITHUB_ENV}"
+          echo "LEDGER_PATH=${LEDGER}" >> "${GITHUB_ENV}"
+      - name: Audit later stop touch if target was not filled
+        run: |
+          python research/phase3_target_touch_unfilled_later_stop_v1.py \
+            --path-csv "${PATH_CSV}" \
+            --ledger "${LEDGER_PATH}" \
+            --data-dir data/market_1m \
+            --out-dir /tmp/followup-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-target-touch-unfilled-later-stop-${{ github.run_id }}
+          path: /tmp/followup-output/
+          if-no-files-found: error
+          retention-days: 30
