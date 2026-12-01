@@ -198,8 +198,8 @@ def resolve_first_minute_candidate(
     validate_candidate_event(event)
     if event.get("candidate_state") != "PENDING_FIRST_MINUTE":
         raise CandidateEventError("only pending candidates can resolve their first eligible minute")
-    if status not in {"PRESENT", "MISSING"}:
-        raise CandidateEventError("first-minute resolution must be PRESENT or MISSING")
+    if status not in {"PRESENT", "MISSING", "SOURCE_END"}:
+        raise CandidateEventError("first-minute resolution must be PRESENT, MISSING or SOURCE_END")
     observed = _int(observed_at_ts_ms, "observed_at_ts_ms")
     expected = _int(event.get("first_eligible_minute_open_ts_ms"), "first_eligible_minute_open_ts_ms")
     updated = dict(event)
@@ -221,11 +221,17 @@ def resolve_first_minute_candidate(
             "candidate_disposition_event_id": None,
         })
     else:
+        censor_reason = (
+            "SOURCE_END_BEFORE_FIRST_ELIGIBLE_MINUTE"
+            if status == "SOURCE_END"
+            else "MISSING_OR_GAPPED_FIRST_ELIGIBLE_MINUTE"
+        )
         updated.update({
             "candidate_state": "CENSORED",
             "candidate_status": "CENSORED",
             "exclusion_reason": None,
-            "censoring_reason": "MISSING_OR_GAPPED_FIRST_ELIGIBLE_MINUTE",
+            "censoring_reason": censor_reason,
+            "first_eligible_minute_status": "SOURCE_END" if status == "SOURCE_END" else "MISSING",
             "first_eligible_execution_bar_open_ts_ms": None,
             "candidate_available_event_id": None,
             "candidate_disposition_event_id": candidate_ledger_event_id(
@@ -485,8 +491,8 @@ def validate_candidate_event(event: dict) -> None:
         if event.get("candidate_status") != "CENSORED" or not event.get("censoring_reason"):
             raise CandidateEventError("censored candidate requires a censoring reason")
         if event.get("signal_available_at_ts_ms") is not None:
-            if event.get("first_eligible_minute_status") != "MISSING":
-                raise CandidateEventError("censored first-minute candidate must record the missing minute")
+            if event.get("first_eligible_minute_status") not in {"MISSING", "SOURCE_END"}:
+                raise CandidateEventError("censored first-minute candidate must record the missing minute or source end")
         elif event.get("first_eligible_minute_status") != "NOT_APPLICABLE":
             raise CandidateEventError("non-confirmed failed breakout must not invent a first minute")
     if not isinstance(event.get("source_sha256_manifest_id"), str) or len(event["source_sha256_manifest_id"]) != 64:
