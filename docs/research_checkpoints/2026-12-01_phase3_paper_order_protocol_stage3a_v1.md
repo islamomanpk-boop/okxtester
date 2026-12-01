@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-01  
 **Branch:** `paper-trading-v1`  
-**Status:** IMPLEMENTED FOR SYNTHETIC VALIDATION; ORDER EMISSION DISABLED
+**Status:** STAGE 3A TECHNICAL PASS — 17/17 SYNTHETIC TESTS; ORDER EMISSION DISABLED
 
 ## 1. Purpose and boundary
 
@@ -68,10 +68,12 @@ The test suite covers:
 - strict timestamp validation;
 - order-emission fail-closed behaviour.
 
-A passing synthetic run validates these code semantics only. It does not validate historical exchange execution, paper fills, profitability, risk policy, or formal Gate 0–7 acceptance.
+Dedicated GitHub Actions workflow [46685088080](https://github.com/islamomanpk-boop/okxtester/actions/runs/46685088080) completed successfully on 2026-12-01. Compile and isolated unit-test steps passed; **17/17 synthetic tests passed**. The tested code/workflow head was `cb2b2b8cc96b7c176b5ad731b2f6256e4b95c35e`.
+
+This validates these code semantics only. It does not validate historical exchange execution, paper fills, profitability, risk policy, or formal Gate 0–7 acceptance.
 
 ## 7. Stage 3A disposition and next blockers
 
-Stage 3A can be marked technically validated only after its dedicated CI workflow passes on the exact branch head. Stage 3 as a whole remains **BLOCKED / NOT ACCEPTED** until a defensible, separately reviewed risk-sizing and concurrency policy exists and the fill/exit ambiguities are addressed without inventing evidence.
+Stage 3A is **TECHNICALLY VALIDATED** at the tested code head. The branch subsequently advanced with its checkpoint documentation commit; no protocol code changed after the passing run. Stage 3 as a whole remains **BLOCKED / NOT ACCEPTED** until a defensible, separately reviewed risk-sizing and concurrency policy exists and the fill/exit ambiguities are addressed without inventing evidence.
 
 Only after Stage 3 is formally accepted may Stage 4 bounded public candle-only runtime pilot be considered. Stage 4 itself still requires an explicitly bounded run approval and measured resource/recovery checks. No continuous or scheduled capture is authorized by this checkpoint.
