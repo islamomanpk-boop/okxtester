@@ -4,10 +4,17 @@ import unittest
 from pathlib import Path
 
 from scripts.replay_phase3_prospective_candidate_engine_v1 import (
+    append_candidate_events,
     atomic_write_json,
     ledger_prefix_head,
     load_verified_records,
 )
+from src.phase3_candidate_event_adapter_v1 import (
+    attach_first_minute_source_provenance,
+    resolve_first_minute_candidate,
+)
+from src.phase3_prospective_candidate_engine_v1 import Phase3ProspectiveCandidateEngine
+from tests.test_phase3_candidate_event_recorder_v1 import build as build_candidate_event
 from src.paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger
 
 
@@ -45,6 +52,52 @@ class ProspectiveReplayRunnerTests(unittest.TestCase):
             self.assertEqual(ledger_prefix_head(path, 2), verify_ledger(path)["head_hash"])
             with self.assertRaises(ValueError):
                 ledger_prefix_head(path, 3)
+
+    def test_candidate_event_ledger_replay_is_idempotent_and_time_aligned(self):
+        from datetime import datetime, timezone
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "candidate.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            pending = build_candidate_event("PENDING")
+            signal_close = pending["signal_available_at_ts_ms"]
+            observed_at = signal_close + 65_000
+            eligible = resolve_first_minute_candidate(
+                pending, status="PRESENT", observed_at_ts_ms=observed_at
+            )
+            eligible = attach_first_minute_source_provenance(
+                eligible,
+                {
+                    "event_id": "okx-candle1m-" + hashlib.sha256(b"first-minute").hexdigest(),
+                    "event_hash": hashlib.sha256(b"first-minute-hash").hexdigest(),
+                },
+                status="PRESENT",
+            )
+            received_at = datetime.fromtimestamp(
+                observed_at / 1000, tz=timezone.utc
+            ).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            source_record = Phase3ProspectiveCandidateEngine._ledger_event(
+                pending, "candidate_source_observed", received_at
+            )
+            available_record = Phase3ProspectiveCandidateEngine._ledger_event(
+                eligible, "candidate_available", received_at
+            )
+            events = [source_record, available_record]
+
+            append_candidate_events(ledger, events)
+            first = verify_ledger(path)
+            self.assertEqual(first["rows"], 2)
+            self.assertEqual(
+                available_record["event_time_utc"],
+                received_at,
+                "candidate_available time must be the exact first-minute observation time",
+            )
+
+            append_candidate_events(ledger, events)
+            replay = verify_ledger(path)
+            self.assertEqual(replay["rows"], 2)
+            self.assertEqual(replay["head_hash"], first["head_hash"])
 
     def test_verified_record_loader_preserves_order(self):
         with tempfile.TemporaryDirectory() as temp:
