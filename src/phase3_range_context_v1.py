@@ -315,6 +315,14 @@ class Phase3RangeContextBuilder:
         if (not isinstance(source_manifest, str) or len(source_manifest) != 64
                 or any(ch not in "0123456789abcdef" for ch in source_manifest)):
             raise ValueError("4H source minute manifest SHA-256 is missing")
+        expected_source_manifest = sha256_hex(canonical_json_bytes({
+            "schema": "PHASE3_4H_SOURCE_MANIFEST_V1",
+            "four_hour_open_ts_ms": ts - FOUR_HOURS_MS,
+            "source_15m_manifest_ids": manifests,
+            "source_minute_event_count": 240,
+        }))
+        if source_manifest != expected_source_manifest:
+            raise ValueError("4H source minute manifest does not match its 15M source manifests")
         return {
             "ts": ts, **values, "component_15m_count": count,
             "source_minute_event_count": minute_count,
