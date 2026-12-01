@@ -227,3 +227,40 @@ latest checkpoint, the full five-asset aggregation replay step was still
 in progress; no completion or parity claim is made yet. The job has a
 60-minute hard timeout and uploads only the compact derived report, not raw
 market data. It does not modify VPS source CSVs or start any trading runtime.
+
+
+## 12. Full five-asset historical replay — completed
+
+Private operations workflow
+[46708810834](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46708810834)
+completed SUCCESS on 2026-12-01. The report artifact
+[15520662604](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46708810834/artifacts/15520662604)
+was downloaded and independently inspected. Its ZIP SHA-256 is
+`cb3bcdf05c6972ee87dbe4caaa32c9c99d90b00005b82d14cf829e6c7bb3d46a`.
+
+The report confirms:
+- all five assets replayed through the common 2026-12-01 17:29 UTC endpoint;
+- included minute counts: BTC 587,130; ETH 587,130; SOL 587,129;
+  DOGE 587,130; AVAX 587,130;
+- all VPS and REST rows verified against pinned hashes, row counts and
+  timestamp bounds;
+- source boundary was joined without duplicating the VPS tail;
+- zero gaps for BTC/ETH/DOGE/AVAX and exactly one known gap for SOL;
+- no forward-filled or synthetic minute was introduced;
+- source files were not modified; no runtime, orders or fills were created.
+
+SOL correctly has 14 discarded minutes for the interrupted 15M interval,
+209 for the interrupted 4H interval, and 929 for the interrupted daily
+interval. These are incomplete intervals after the known 2026-08-28
+08:30 UTC missing minute; they are not repaired or counted as complete.
+The report records 39,141 complete 15M bars, 2,445 complete 4H bars and
+406 complete 1D bars for SOL, versus 39,142 / 2,446 / 407 for the other
+assets over the common endpoint.
+
+**Disposition:** hash-pinned five-asset historical aggregation replay
+ACCEPTED as a successful execution of the replay contract. This is not
+yet 15M/4H parity against the accepted Phase 3 engine, not 1D parity
+against the frozen batch reference, and not detector warm-start parity.
+Those remain explicit next gates. The next work is an independent,
+read-only parity harness using the same pinned sources; no detector
+snapshots or prospective collector/runtime are to start until parity passes.
