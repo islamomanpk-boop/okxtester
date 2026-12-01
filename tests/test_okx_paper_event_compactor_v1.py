@@ -2,6 +2,9 @@ import json
 import unittest
 
 from okx_paper_event_compactor_v1 import MarketEventCompactor
+from paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger
+import tempfile
+from pathlib import Path
 
 
 def message(channel, rows, inst_id=None):
@@ -99,6 +102,49 @@ class MarketEventCompactorTests(unittest.TestCase):
             c.ingest(msg, raw, "2026-12-01T08:00:01Z")
             return c.flush()
         self.assertEqual(build(), build())
+
+    def test_compacted_events_append_to_hash_chained_ledger(self):
+        c = MarketEventCompactor()
+        msg, raw = message("trades", [{
+            "instId": "BTC-USDT-SWAP", "tradeId": "ledger-1",
+            "ts": "1796112000100", "px": "100", "sz": "0.5",
+            "side": "buy",
+        }])
+        c.ingest(msg, raw, "2026-12-01T08:00:01Z")
+        compacted = c.flush()
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events_20261201.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            for event in compacted:
+                ledger.append(
+                    event["event_type"], event["payload"],
+                    event_time_utc=event["event_time_utc"],
+                    received_at_utc=event["received_at_utc"],
+                    instrument=event["instrument"],
+                )
+            verified = verify_ledger(path)
+        self.assertTrue(verified["valid"])
+        self.assertEqual(verified["rows"], 1)
+        self.assertEqual(verified["event_types"]["market_snapshot"], 1)
+
+    def test_invalid_trade_does_not_poison_valid_duplicate_id(self):
+        c = MarketEventCompactor()
+        invalid, raw1 = message("trades", [{
+            "instId": "BTC-USDT-SWAP", "tradeId": "same",
+            "ts": "1796112000100", "px": "not-a-price", "sz": "1",
+            "side": "buy",
+        }])
+        valid, raw2 = message("trades", [{
+            "instId": "BTC-USDT-SWAP", "tradeId": "same",
+            "ts": "1796112000100", "px": "10", "sz": "1",
+            "side": "buy",
+        }])
+        c.ingest(invalid, raw1, "2026-12-01T08:00:01Z")
+        c.ingest(valid, raw2, "2026-12-01T08:00:02Z")
+        rows = c.flush()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["payload"]["trade_count"], 1)
+        self.assertEqual(c.counts["invalid_rows"], 1)
 
 
 if __name__ == "__main__":
