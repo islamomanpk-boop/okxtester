@@ -86,3 +86,28 @@ The replay-checkpoint test initially failed because the test called the engine's
 - The earlier collector/evidence-ledger workflow [46673661274](https://github.com/islamomanpk-boop/okxtester/actions/runs/46673661274) remains green on its tested source revision; no collector production source changed in this validation refresh.
 
 **Interpretation:** This closes the current synthetic CI validation defect only. It does not complete the bounded historical-reference parity harness in Section 4. Stage 2 remains **NOT FORMALLY ACCEPTED**; no live capture, paper orders, fills, PnL, Gate 0 promotion, or trading authorization is implied.
+
+## 7. Frozen historical reference reconciliation — 2026-12-01
+
+A separate read-only reference audit was added and run against the exact G0-04 and G0-05 workflow artifacts. It intentionally does **not** invoke the prospective candidate engine or assign historical rows a prospective origin.
+
+- Audit script: `scripts/reconcile_phase3_g0_05_historical_reference_v1.py`.
+- Workflow: [46677457318](https://github.com/islamomanpk-boop/okxtester/actions/runs/46677457318) — **SUCCESS** on `1225f21115dd3a4f441899668b291ca9e9795f6e`.
+- The workflow downloaded the frozen G0-04 artifact from run `45756061179` and G0-05 canonical artifact from run `46150045661`, then verified the pinned G0-04 threshold CSV, G0-04 raw-crossing CSV, G0-05 canonical CSV and canonical JSONL hashes before reconciliation.
+- All **4,947 / 4,947** canonical candidate IDs recomputed correctly; family totals and all disposition totals matched.
+- Source-to-canonical exact matches: **1,154 rejection**, **2,861 breakout**, **932 failed-breakout**.
+- G0-04 to G0-05 raw breakout crossing joins: **2,861 / 2,861**.
+- Expanding-prior threshold values checked: **2,599** mature contexts; the remaining 262 are warm-up rows with no threshold.
+- Exact first-eligible minute timestamps: **2,856 / 2,856** eligible candidates; all 2,091 non-eligible rows had blank first-eligible fields.
+- Failed-breakout source candidate links and repeated-signal group inheritance: **932 / 932**.
+- No prospective candidate events were emitted and no paper evidence ledger was written.
+
+### 7.1 Provenance limitation retained
+
+The G0-04/G0-05 reference artifacts do not contain the prospective candle-ledger event IDs and event hashes required to compare the exact 15-minute source manifests emitted by the new collector/aggregator. The audit reports this as **NOT PRESENT / NOT CLAIMED**; it does not fabricate historical ledger hashes. The existing synthetic candidate-engine and aggregator tests do validate the manifest construction and fail-closed behavior, but they are not a historical hash-for-hash replay.
+
+The mapping guard also explicitly rejects non-`PROSPECTIVE_MARKET_OBSERVATION` origins in the prospective candidate flow. Historical rows must therefore remain in this separate reference-only audit rather than being passed through the prospective candidate path under a false origin label.
+
+**Stage 2 disposition remains NOT FORMALLY ACCEPTED.** The historical source-to-canonical reconciliation is now complete and green, but full historical engine replay and exact historical 15-minute event-hash manifest parity are not established by the available frozen artifacts. Do not relax the origin guard or synthesize purported original event hashes to force acceptance.
+
+The frozen source artifacts used by this workflow currently have finite GitHub retention: G0-04 expires 2026-12-10 and G0-05 expires 2026-12-28. Refresh or preserve the reference snapshot before those dates if repeatable CI is still required.
