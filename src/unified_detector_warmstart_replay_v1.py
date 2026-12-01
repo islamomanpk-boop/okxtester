@@ -85,6 +85,8 @@ def _segments(bars, interval_ms):
 def _value(value):
     if value is None:
         return None
+    if isinstance(value, np.generic):
+        value = value.item()
     try:
         if pd.isna(value):
             return None
