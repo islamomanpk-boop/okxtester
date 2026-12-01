@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Causal Phase 4 choppy/high-volatility descriptive study V1."""
 from __future__ import annotations
-import argparse, json, os
+import argparse, json, os, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 
