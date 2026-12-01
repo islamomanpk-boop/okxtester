@@ -54,7 +54,10 @@ def minute_rows(start, open_=100.0, high=105.0, low=95.0, close=100.0):
 
 def source(direction="UPPER", available=FIFTEEN_MIN_MS):
     return {
-        "event_id": "source-event-1",
+        "candidate_id": "b" * 64,
+        "source_event_id": "source-event-1",
+        "family": "BREAKOUT_CONTINUATION",
+        "candidate_status": "ELIGIBLE_FOR_FURTHER_VALIDATION",
         "asset": "BTC",
         "direction": direction,
         "signal_time_ms": available,
@@ -255,7 +258,8 @@ def test_failure_checkpoint_restart_preserves_source_and_boundary():
     result = restored.observe(
         bar(FIFTEEN_MIN_MS, open_=111, high=112, low=109, close=109)
     )
-    assert result[0]["source_breakout_event_id"] == "source-event-1"
+    assert result[0]["source_breakout_candidate_id"] == "b" * 64
+    assert result[0]["source_breakout_source_event_id"] == "source-event-1"
     assert result[0]["original_boundary"] == 110.0
 
 
@@ -300,5 +304,9 @@ def test_source_identity_and_asset_are_mandatory():
     observer = FailedBreakoutObserver("BTC")
     with pytest.raises(ValueError, match="asset mismatch"):
         observer.add_source_breakout({**source(), "asset": "ETH"})
-    with pytest.raises(ValueError, match="event_id"):
-        observer.add_source_breakout({**source(), "event_id": ""})
+    with pytest.raises(ValueError, match="source_event_id"):
+        observer.add_source_breakout({**source(), "source_event_id": ""})
+    with pytest.raises(ValueError, match="not eligible"):
+        observer.add_source_breakout({**source(), "candidate_status": "REJECTED"})
+    with pytest.raises(ValueError, match="BREAKOUT_CONTINUATION"):
+        observer.add_source_breakout({**source(), "family": "FAILED_BREAKOUT_REVERSAL"})
