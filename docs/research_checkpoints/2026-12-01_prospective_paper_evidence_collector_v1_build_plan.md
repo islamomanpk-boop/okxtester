@@ -131,9 +131,19 @@ The existing historical work does not select a profitable strategy or a unique p
 
 - Stage A ledger foundation: implemented and covered by tests.
 - Stage B V1 public WebSocket capture: bounded five-minute pilot passed; the hash-chained evidence artifact was uploaded and verified.
-- Stage B V2 compaction and opt-in capture integration: implemented; 12/12 focused tests and GitHub-hosted ledger CI passed. The bounded 30-minute VPS pilot is running; its ledger integrity, resource usage and measured storage rate remain pending. Continuous or scheduled capture remains blocked.
+- Stage B V2 compaction and opt-in capture integration: implemented; 12/12 focused tests and GitHub-hosted ledger CI passed. The bounded 30-minute VPS pilot passed, including ledger integrity and resource checks. Measured storage remains approximately 1.08 GiB/day, so continuous or scheduled capture remains blocked pending further reduction and retention/rotation policy.
 - Stage C causal signal adapter: not started.
 - Stage D frozen paper-order protocol: not started; no simulated orders or fills are authorized yet.
 - Stage E persistent service: not started; do not install a continuous service at this stage.
 
 The pilot is valid evidence of a working public-data capture path, not proof of a production-ready collector or trading system. Existing completed five-phase descriptive research remains closed.
+
+
+## V2 pilot disposition — 2026-12-01
+
+- Successful 30-minute VPS capture; 15,894 ledger records; 0 capture errors and 0 reported connection gaps.
+- Independent full-file hash-chain verification passed.
+- 82.8% lower byte rate than the V1 pilot, but estimated 1.08 GiB/day remains unsuitable for unattended continuous collection on the current VPS.
+- V2 bounded capture is validated as a one-shot research evidence mechanism. No recurring service is enabled.
+- Next engineering priority: assess research value versus storage cost for ticker/trade capture; add explicit retention/rotation and restart/recovery design before considering any persistent collector.
+- Paper trading has not started: no causal signal adapter, frozen paper-order protocol, simulated orders or modelled fills are present yet.
