@@ -207,8 +207,8 @@ def verify_threshold_seed(seed: dict[str, Any]) -> dict[str, ExpandingPriorThres
     if not isinstance(seed, dict) or seed.get("schema_version") != THRESHOLD_SEED_SCHEMA:
         raise RangeContextError("unsupported Phase 3 threshold seed schema")
     manifest = seed.get("source_manifest")
-    if not isinstance(manifest, dict):
-        raise RangeContextError("threshold seed source manifest is missing")
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != THRESHOLD_SEED_SCHEMA:
+        raise RangeContextError("threshold seed source manifest is missing or unsupported")
     expected_id = sha256_hex(canonical_json_bytes(manifest))
     if seed.get("source_manifest_id") != expected_id:
         raise RangeContextError("threshold seed source manifest hash mismatch")
@@ -233,8 +233,15 @@ def verify_threshold_seed(seed: dict[str, Any]) -> dict[str, ExpandingPriorThres
         for asset in ASSETS
     }
     for asset, state in states.items():
+        if state.asset != asset:
+            raise RangeContextError(f"{asset}: threshold seed asset identity mismatch")
         if state.prior_context_count != MATURED_PRIOR_CONTEXTS_PER_ASSET:
             raise RangeContextError(f"{asset}: unexpected seeded prior count")
+        summary = manifest.get("assets", {}).get(asset, {})
+        if summary.get("matured_prior_contexts") != MATURED_PRIOR_CONTEXTS_PER_ASSET:
+            raise RangeContextError(f"{asset}: threshold seed manifest prior count mismatch")
+        if summary.get("last_observed_snapshot_ms") != state._last_observed_snapshot_ms:
+            raise RangeContextError(f"{asset}: threshold seed manifest snapshot mismatch")
     return states
 
 
