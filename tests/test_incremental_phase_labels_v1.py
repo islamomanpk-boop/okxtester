@@ -70,13 +70,14 @@ class IncrementalPhaseProjectionTests(unittest.TestCase):
             ts = (i + 1) * BAR_MS
             if i >= 15:
                 ts += BAR_MS
+            close = 100.0 + i * 0.1
             so = structure.observe({
                 "bar_ts_ms": ts, "available_ts_ms": ts + BAR_MS,
-                "high": 102.0 + (i % 3), "low": 98.0 - (i % 2), "close": 100.0 + i * 0.1,
+                "high": close + 2.0, "low": close - 2.0, "close": close,
             })
             mo = metrics.observe({
                 "bar_ts_ms": ts, "available_ts_ms": ts + BAR_MS,
-                "close": 100.0 + i * 0.1,
+                "close": close,
             })
             outputs.append(project_observation(so, mo))
         reset = outputs[15]
