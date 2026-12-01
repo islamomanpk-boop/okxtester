@@ -126,6 +126,7 @@ Stop and preserve the evidence if source hashes/identity cannot be verified, a c
 - Programme authorized by the user.
 - Isolated implementation branch created from the canonical research head.
 - No code has been merged from PR #6 or PR #7.
-- No collector has been started by this programme.
+- Stage 1 candle-only collector and hash-chain ledger implemented; exact-head CI passed 18 tests (run 46660114563).
+- No live OKX capture or VPS runtime test has been performed.
 - No paper orders, modelled fills, PnL or strategy conclusions exist.
 - Existing project gate statuses remain unchanged.
