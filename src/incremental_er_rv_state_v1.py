@@ -81,13 +81,14 @@ class IncrementalERVState:
             self.returns.append(math.log(bar["close"] / previous))
         self.closes.append((bar["bar_ts_ms"], bar["close"]))
 
-        er = rv = threshold = rank = None
+        er = rv = threshold = rank = displacement = None
         prior_count = len(self.prior_rv)
         if len(self.closes) == ER_WINDOW + 1:
             close_values = [x[1] for x in self.closes]
             denominator = math.fsum(abs(close_values[i] - close_values[i-1])
                                     for i in range(1, len(close_values)))
             er = 0.0 if denominator == 0 else abs(close_values[-1] - close_values[0]) / denominator
+            displacement = (close_values[-1] / close_values[0] - 1.0) * 100.0
         if len(self.returns) == RV_WINDOW:
             mean = math.fsum(self.returns) / RV_WINDOW
             variance = math.fsum((x - mean) ** 2 for x in self.returns) / RV_WINDOW
@@ -101,6 +102,7 @@ class IncrementalERVState:
             "schema_version": SCHEMA, "asset": self.asset,
             "bar_ts_ms": bar["bar_ts_ms"], "available_ts_ms": bar["available_ts_ms"],
             "er": er, "rv": rv, "rv_threshold": threshold,
+            "displacement_24bar_pct": displacement,
             "rv_percentile_rank": rank, "prior_rv_count": prior_count,
             "regime": "READY" if ready else "INSUFFICIENT_HISTORY",
             "observation_status": "GAP_RESET" if gap else "OK",
