@@ -1,0 +1,69 @@
+{
+  "archived_episode_count": 443,
+  "asset_stats": {
+    "AVAX": {
+      "bearish_episodes": 93,
+      "complete_1d_bars": 394,
+      "complete_4h_bars": 2370,
+      "source_rows": 569127
+    },
+    "BTC": {
+      "bearish_episodes": 83,
+      "complete_1d_bars": 394,
+      "complete_4h_bars": 2370,
+      "source_rows": 569125
+    },
+    "DOGE": {
+      "bearish_episodes": 91,
+      "complete_1d_bars": 394,
+      "complete_4h_bars": 2370,
+      "source_rows": 569126
+    },
+    "ETH": {
+      "bearish_episodes": 88,
+      "complete_1d_bars": 394,
+      "complete_4h_bars": 2370,
+      "source_rows": 569125
+    },
+    "SOL": {
+      "bearish_episodes": 88,
+      "complete_1d_bars": 394,
+      "complete_4h_bars": 2370,
+      "source_rows": 569126
+    }
+  },
+  "audit": "PHASE2_DOWNTREND_INDEPENDENT_DETECTOR_RECONSTRUCTION_V1",
+  "compared_fields": [
+    "asset",
+    "episode_id",
+    "start_utc_date",
+    "start_utc_month",
+    "start_utc_quarter",
+    "start_utc_week",
+    "start_4h_bar_ts_ms",
+    "start_available_ts_ms",
+    "end_available_ts_ms",
+    "episode_end_censored",
+    "duration_4h_bars",
+    "reference_1m_ts_ms",
+    "reference_open",
+    "reference_missing",
+    "high_pivot_1_ts_ms",
+    "high_pivot_2_ts_ms",
+    "high_pivot_1_confirmed_ts_ms",
+    "high_pivot_2_confirmed_ts_ms",
+    "low_pivot_1_ts_ms",
+    "low_pivot_2_ts_ms",
+    "low_pivot_1_confirmed_ts_ms",
+    "low_pivot_2_confirmed_ts_ms",
+    "daily_context",
+    "daily_context_available_ts_ms"
+  ],
+  "field_mismatch_count": 0,
+  "field_mismatches": [],
+  "independent_episode_count": 443,
+  "method": "Python standard-library implementation; integer epoch bucket aggregation and explicit five-candle pivot comparisons; no import from production detector",
+  "missing_from_independent": [],
+  "status": "PASS_EXACT_EPISODE_LEDGER_MATCH",
+  "unexpected_in_independent": []
+}
