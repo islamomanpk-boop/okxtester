@@ -49,7 +49,7 @@ Keep this project separate from older adaptive-bot, EMA-pullback, and unrelated 
 
 ### Current phase status: Five-phase descriptive sequence complete
 
-Phases 1, 2, 4 and 5 are closed at restricted descriptive regime-research scope. Phase 3 is closed at restricted descriptive/OHLC scenario scope; its full execution-validated trading-system programme remains deferred. The five-phase descriptive sequence is complete. There is no active regime phase. The next optional task is a separately scoped cross-phase synthesis; it must not be treated as strategy selection or execution validation.
+Phases 1, 2, 4 and 5 are closed at restricted descriptive regime-research scope. Phase 3 is closed at restricted descriptive/OHLC scenario scope; its full execution-validated trading-system programme remains deferred. The five-phase descriptive sequence and the cross-phase synthesis are complete. There is no active regime phase. Any further work requires a separately scoped decision; the deferred Phase 3 execution-validated programme is not automatically reopened.
 
 The five-asset 1M source preflight and 1M-to-15M/4H aggregation checks are already archived and reused across the descriptive phases. Do not repeat those audits absent a source hash change or concrete contradiction.
 
@@ -736,3 +736,12 @@ The five-phase restricted descriptive regime-research sequence is complete. No s
 - Direction counts: 41 upward and 74 downward episodes. Cross-asset dependence: 131 overlapping pairs; peak concurrency five. Seven-day horizons: 104 complete and 11 incomplete.
 - All five restricted descriptive regime phases are now closed. The next bounded project task is cross-phase synthesis and research handoff, not a sixth regime phase or automatic strategy selection.
 - Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED; its full execution-validated trading-system programme remains deferred. No strategy, execution, PnL, profitability or live-readiness claim is made.
+
+
+## 25. Five-phase cross-phase synthesis — 2026-12-01
+
+Synthesis: `docs/research_checkpoints/2026-12-01_five_phase_cross_phase_descriptive_synthesis_v1.md`. The synthesis uses only the frozen Phase 1, 2, 3 restricted-scope, 4 and 5 reports; no new data, thresholds, candidates or backtests were introduced.
+
+Core conclusion: the five descriptive regimes produce asset-specific and overlapping forward paths; no universal daily filter or strategy is established. The five-phase descriptive sequence is complete. Phase 3's full execution-validated programme remains deferred; Gate 0 remains CONDITIONAL HOLD / NOT PASSED and Gates 2–7 retain their incomplete statuses.
+
+**No active phase remains.** Further strategy/execution work requires a separately scoped decision. Do not infer that descriptive completion authorizes trading, profitability claims or live deployment.
