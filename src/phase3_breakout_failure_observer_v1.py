@@ -170,13 +170,22 @@ class BreakoutContinuationObserver:
         ts = _integer(bar.get("ts"), "bar.ts")
         if ts % FIFTEEN_MIN_MS:
             raise ValueError("15m bar open is not epoch-grid aligned")
+        component_count = _integer(bar.get("component_minute_count"), "bar.component_minute_count")
+        available = _integer(bar.get("available_at_ts_ms"), "bar.available_at_ts_ms")
+        if component_count != 15 or available != ts + FIFTEEN_MIN_MS:
+            raise ValueError("15m bar must carry exact 15-minute component and close-availability metadata")
         values = {k: _finite(bar.get(k), f"bar.{k}") for k in ("open", "high", "low", "close")}
         o, h, l, c = (values[k] for k in ("open", "high", "low", "close"))
         if min(o, h, l, c) <= 0 or h < max(o, l, c) or l > min(o, h, c):
             raise ValueError("invalid 15m OHLC geometry")
         return {"ts": ts, **values, "available_at_ts_ms": ts + FIFTEEN_MIN_MS}
 
+    def observe_minutes(self, minute_rows: list[dict], bar_open_ms: int, context: dict) -> list[dict]:
+        """Build the exact completed 15m bar from its 15 source minutes before observing."""
+        return self.observe(complete_15m_bar(minute_rows, bar_open_ms), context)
+
     def observe(self, bar: dict, context: dict) -> list[dict]:
+        """Observe a completed bar carrying the exact-minute aggregation metadata."""
         current = self._bar(bar)
         ctx = self._context(context, current["available_at_ts_ms"])
         ts = current["ts"]
@@ -323,7 +332,12 @@ class FailedBreakoutObserver:
             "status": "PENDING",
         }
 
+    def observe_minutes(self, minute_rows: list[dict], bar_open_ms: int) -> list[dict]:
+        """Build the exact completed 15m bar from its 15 source minutes before observing."""
+        return self.observe(complete_15m_bar(minute_rows, bar_open_ms))
+
     def observe(self, bar: dict) -> list[dict]:
+        """Observe a completed bar carrying the exact-minute aggregation metadata."""
         current = BreakoutContinuationObserver._bar(bar)
         ts = current["ts"]
         if self.last_bar_open_ms is not None and ts <= self.last_bar_open_ms:
