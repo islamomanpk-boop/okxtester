@@ -466,7 +466,7 @@ Next: post-reference adverse path by family, asset, side and overlap cluster, wi
 
 ### 2026-11-30 Post-reference adverse-path audit completed
 
-GitHub Actions [run 46485273539](https://github.com/islamomanpk-boop/okxtester/actions/runs/46485273539) succeeded; 9/9 synthetic tests passed. The same 2,856 eligible candidates were retained. The artifact now includes 292 method/family/asset/side/boundary/status groups and 150 overlap-cluster adverse-path groups. See `docs/research_checkpoints/2026-11-30_phase3_post_reference_adverse_path_v1.md`.
+GitHub Actions [run 46485273539](https://github.com/islamomanpk-boop/okxtester/actions/runs/46485273539) succeeded; 10/10 synthetic tests passed. The same 2,856 eligible candidates were retained. The artifact now includes 292 method/family/asset/side/boundary/status groups and 150 overlap-cluster adverse-path groups. See `docs/research_checkpoints/2026-11-30_phase3_post_reference_adverse_path_v1.md`.
 
 Interpretation remains descriptive: E1/E2 adverse windows begin after the touch candle and are not post-fill; E0/E3 use bar-open references with different confirmation denominators. Overlap-cluster summaries are retained. Next: review material family/asset/side/cluster outliers, then decide whether entry work is sufficient for a separate stop/target hypothesis protocol. No PnL or profitability claims; Gate 0 remains CONDITIONAL HOLD.
 
@@ -674,7 +674,7 @@ The frozen Phase 1 protocol is `docs/research_checkpoints/2026-12-01_phase1_uptr
 
 ## 18. Phase 1 causal structure V1 first descriptive pass — 2026-12-01
 
-Results checkpoint: `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_structure_results_v1.md`. GitHub Actions [run 46588313620](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588313620) succeeded; 9/9 synthetic tests passed. The run revalidated the frozen five-asset source hashes and produced 408 causal 4H bullish-structure episodes (BTC 83, ETH 91, SOL 78, DOGE 81, AVAX 75), 2,040 forward-path rows, 342 calendar-coverage rows and per-asset daily-context/overlap summaries.
+Results checkpoint: `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_structure_results_v1.md`. GitHub Actions [run 46588313620](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588313620) succeeded; 9/9 synthetic tests passed. The run revalidated the frozen five-asset source hashes and produced 408 causal 4H bullish-structure episodes (BTC 83, ETH 91, SOL 78, DOGE 81, AVAX 75), 2,040 forward-path rows, 342 calendar-coverage rows and per-asset daily-context/overlap summaries and 75 daily-context-stratified forward-summary rows.
 
 This is the first descriptive pass under the frozen two-left/two-right 4H pivot definition, not a Phase 1 closeout or strategy test. Median episode duration was 20–24 hours. Most episodes began while daily structure was not bullish. Seven-day +5%/+7%/+10% first-passage rates and adverse excursions are reported separately by asset; median seven-day close returns were negative across all five assets. Cross-asset overlap is material (566 overlapping episode pairs; peak concurrent episodes five).
 
