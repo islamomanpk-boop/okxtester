@@ -1433,3 +1433,14 @@ Checkpoint: `docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_ro
 - Four eligible UTC quarters met the predeclared descriptive direction rule: 2026-Q1 (56 valid), Q2 (172), Q3 (160), and partial Q4 (56). 2025-Q4 is coverage-only (19 cohort clusters, below 20 minimum; only three assets met valid-outcome coverage). Do not treat partial Q4 as a complete quarter.
 - 219 valid-path overlap-cluster groups: 55 STOP_FIRST, 34 TARGET_FIRST, 42 NO_BARRIER, 88 MIXED (40.2%). Stop-first remained more common than target-first in every eligible quarter. Cluster dependence and mixed outcomes remain material.
 - Disposition: resistance rejection remains FOLLOW-UP RESEARCH CANDIDATE ONLY; no strategy selected. Stop adding variants. Next decision: whether to accept G0-03/G0-08 as limitations and formally close Phase 3 at restricted research-only scope, or keep Phase 3 open. G0-07/G0-09 remain accepted only as research limitations; Gate 0 CONDITIONAL HOLD; no Phase 1 handoff or profitability claim.
+
+
+## 12.92 Phase 3 restricted research-only closeout decision — 2026-12-01
+
+Decision record: `docs/research_checkpoints/2026-12-01_phase3_research_only_closeout_decision_v1.md`.
+
+The user delegated the decision after the recommendation to close the bounded research scope. Phase 3 is now **CLOSED AT RESTRICTED DESCRIPTIVE/OHLC SCENARIO RESEARCH SCOPE**. G0-03 and G0-08 are accepted as limitations for this scope; G0-07 and G0-09 were already accepted as research limitations. None of these items is technically passed by this decision.
+
+Gate 0 remains CONDITIONAL HOLD / NOT PASSED; Gate 1 COMPLETE; Gate 2 NOT FORMALLY COMPLETE; Gate 3 PARTIAL; Gate 4 PARTIAL; Gate 5 NOT COMPLETE; Gates 6–7 NOT RUN. No verified fills, execution-grade replay, realized PnL, expectancy, profitability, live readiness, or selected strategy is established. Resistance rejection remains FOLLOW-UP RESEARCH CANDIDATE ONLY.
+
+The full trading-system Phase 3 scope is deferred, not deleted. Stop broad repeated fee/funding/L2/trigger-provenance and entry/stop/target variant searches absent concrete material new evidence. Phase 1 is next in the agreed sequence but has not been started by this closeout; it requires a separate protocol kickoff.
