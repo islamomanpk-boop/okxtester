@@ -179,6 +179,10 @@ class ProspectiveCandidateEngineTests(unittest.TestCase):
         self.assertEqual(available["candidate_state"], "ELIGIBLE")
         self.assertEqual(available["first_eligible_minute_status"], "PRESENT")
         self.assertTrue(available["first_eligible_minute_source_event_id"].startswith("okx-candle1m-"))
+        expected_event_time = datetime.fromtimestamp(
+            available["event_observed_at_ts_ms"] / 1000, tz=timezone.utc
+        ).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        self.assertEqual(events[0]["event_time_utc"], expected_event_time)
         self.assertEqual(available["candidate_id"], pending["candidate_id"])
         self.assertIn(available["candidate_id"], engine.breakout_candidates)
         self.assertIn(available["candidate_id"], engine.failed_breakout_observer.sources)
