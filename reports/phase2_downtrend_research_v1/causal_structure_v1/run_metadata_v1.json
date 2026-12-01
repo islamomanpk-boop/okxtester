@@ -1,0 +1,127 @@
+{
+  "study": "Phase 2 causal downtrend price-structure descriptive study V1",
+  "protocol": "docs/research_checkpoints/2026-12-01_phase2_downtrend_causal_price_structure_protocol_v1.md",
+  "protocol_commit_sha": "ef37500b51005c26b388b7d49dc2308ce80ba525",
+  "code_commit_sha": "5527714077225525b71ed129000689713586e814",
+  "preflight_metadata_sha256": "aa72e75f4b3a770e8595ba46277d3f897e034370b972b3b408d20060a0423049",
+  "workflow_run_id": "46591595857",
+  "workflow_run_url": "https://github.com/islamomanpk-boop/okxtester/actions/runs/46591595857",
+  "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "DOGE",
+    "AVAX"
+  ],
+  "primary_label": "4H confirmed lower-high AND lower-low; two completed bars on each side of pivot",
+  "daily_context": "same confirmed-pivot rule on complete 1D bars; descriptive only",
+  "outcome_horizons_hours": [
+    4,
+    12,
+    24,
+    72,
+    168
+  ],
+  "favourable_downward_first_passage_pct": [
+    1,
+    2,
+    5,
+    7,
+    10
+  ],
+  "adverse_upward_first_passage_pct": [
+    1,
+    2,
+    5,
+    10
+  ],
+  "directional_sign_convention": "positive close_return_pct and mfe_pct represent favourable downward movement; positive mae_pct represents adverse upward movement",
+  "fees_funding_execution_and_strategy_tests": "not included or authorized",
+  "asset_results": [
+    {
+      "asset": "BTC",
+      "one_minute_rows": 569125,
+      "complete_4h_bars": 2370,
+      "complete_1d_bars": 394,
+      "4h_bearish_bars": 682,
+      "4h_insufficient_structure_bars": 14,
+      "bearish_episodes": 83,
+      "daily_bearish_bars": 149,
+      "data_end_available_ts_ms": 1795089600000,
+      "source_sha256": "3afab3d60387c87fc4b96f54911538fea6bbb7682b2e18001537bc4359da6633",
+      "source_first_ts_ms": 1760950200000,
+      "source_last_ts_ms": 1795097640000
+    },
+    {
+      "asset": "ETH",
+      "one_minute_rows": 569125,
+      "complete_4h_bars": 2370,
+      "complete_1d_bars": 394,
+      "4h_bearish_bars": 692,
+      "4h_insufficient_structure_bars": 21,
+      "bearish_episodes": 88,
+      "daily_bearish_bars": 137,
+      "data_end_available_ts_ms": 1795089600000,
+      "source_sha256": "8a2924bcb23bd5963cd1c46b8871475ff7ff4a3c8d8bed6325dbd406ec0552d2",
+      "source_first_ts_ms": 1760950200000,
+      "source_last_ts_ms": 1795097640000
+    },
+    {
+      "asset": "SOL",
+      "one_minute_rows": 569126,
+      "complete_4h_bars": 2370,
+      "complete_1d_bars": 394,
+      "4h_bearish_bars": 808,
+      "4h_insufficient_structure_bars": 15,
+      "bearish_episodes": 88,
+      "daily_bearish_bars": 162,
+      "data_end_available_ts_ms": 1795089600000,
+      "source_sha256": "8ed0a2efade22a11aa50f4511cdab3d32f438759f7acd7819ccbe41ab92ac0b3",
+      "source_first_ts_ms": 1760950200000,
+      "source_last_ts_ms": 1795097700000
+    },
+    {
+      "asset": "DOGE",
+      "one_minute_rows": 569126,
+      "complete_4h_bars": 2370,
+      "complete_1d_bars": 394,
+      "4h_bearish_bars": 828,
+      "4h_insufficient_structure_bars": 21,
+      "bearish_episodes": 91,
+      "daily_bearish_bars": 188,
+      "data_end_available_ts_ms": 1795089600000,
+      "source_sha256": "eabf087b1a782d316fa1560b10fc4ee7adfc0adb426ef3d1158dc18c248c40f4",
+      "source_first_ts_ms": 1760950200000,
+      "source_last_ts_ms": 1795097700000
+    },
+    {
+      "asset": "AVAX",
+      "one_minute_rows": 569127,
+      "complete_4h_bars": 2370,
+      "complete_1d_bars": 394,
+      "4h_bearish_bars": 787,
+      "4h_insufficient_structure_bars": 16,
+      "bearish_episodes": 93,
+      "daily_bearish_bars": 110,
+      "data_end_available_ts_ms": 1795089600000,
+      "source_sha256": "44ac7db951247a374aecba845336517b82b2655489920d62ec70f9b02fccdfd5",
+      "source_first_ts_ms": 1760950200000,
+      "source_last_ts_ms": 1795097760000
+    }
+  ],
+  "episode_count": 443,
+  "path_row_count": 2215,
+  "summary_row_count": 25,
+  "daily_context_forward_summary_row_count": 75,
+  "calendar_coverage_row_count": 366,
+  "daily_context_summary_row_count": 15,
+  "overlap_diagnostics": {
+    "episode_intervals_compared": 443,
+    "cross_asset_overlapping_episode_pairs": 641,
+    "peak_concurrent_bearish_episodes_across_assets": 5,
+    "utc_iso_weeks_with_episode_starts": 57,
+    "utc_iso_weeks_with_multiple_assets_starting_episodes": 57,
+    "overlap_definition": "Half-open [episode_start_available, first_nonbearish_close); censored episodes end at final complete 4H close. Pairs counted only across different assets.",
+    "dependence_warning": "Overlapping episodes and common-calendar weeks are dependent observations, not independent trades."
+  }
+}

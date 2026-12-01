@@ -1,0 +1,9 @@
+{
+  "episode_intervals_compared": 443,
+  "cross_asset_overlapping_episode_pairs": 641,
+  "peak_concurrent_bearish_episodes_across_assets": 5,
+  "utc_iso_weeks_with_episode_starts": 57,
+  "utc_iso_weeks_with_multiple_assets_starting_episodes": 57,
+  "overlap_definition": "Half-open [episode_start_available, first_nonbearish_close); censored episodes end at final complete 4H close. Pairs counted only across different assets.",
+  "dependence_warning": "Overlapping episodes and common-calendar weeks are dependent observations, not independent trades."
+}
