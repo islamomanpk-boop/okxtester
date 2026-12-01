@@ -1,0 +1,49 @@
+name: Unified Five-Phase Candle Aggregator Tests
+
+on:
+  pull_request:
+    paths:
+      - "src/unified_candle_aggregator_v1.py"
+      - "src/phase3_candle_aggregator_v1.py"
+      - "src/okx_confirmed_candle_collector_v1.py"
+      - "src/paper_evidence_ledger_v1.py"
+      - "tests/test_unified_candle_aggregator_v1.py"
+      - "requirements-paper-capture.txt"
+      - ".github/workflows/unified-candle-aggregator-tests.yml"
+  push:
+    branches: [paper-trading-v1]
+    paths:
+      - "src/unified_candle_aggregator_v1.py"
+      - "src/phase3_candle_aggregator_v1.py"
+      - "src/okx_confirmed_candle_collector_v1.py"
+      - "src/paper_evidence_ledger_v1.py"
+      - "tests/test_unified_candle_aggregator_v1.py"
+      - "requirements-paper-capture.txt"
+      - ".github/workflows/unified-candle-aggregator-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unified-candle-aggregator-v1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned capture dependencies
+        run: python -m pip install -r requirements-paper-capture.txt
+      - name: Compile
+        run: |
+          python -m py_compile src/unified_candle_aggregator_v1.py
+          python -m py_compile tests/test_unified_candle_aggregator_v1.py
+      - name: Run isolated tests
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s tests -p "test_unified_candle_aggregator_v1.py" -v
