@@ -195,19 +195,19 @@ Private read-only audit [46702631793](https://github.com/islamomanpk-boop/okxtes
 Latest confirmed coverage remains BTC 2026-11-25 09:41 UTC, ETH 10:10, SOL 10:40, DOGE 11:10, AVAX 11:40. The common confirmed five-asset tail is BTC 09:41 UTC. A public historical-candle bridge is required for the interval after those per-asset endpoints; the existing VPS database cannot fill it.
 ## 11. Public historical bridge result (2026-12-01)
 
-Private runner workflow [46703384565](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46703384565) used the public OKX `GET /api/v5/market/history-candles` endpoint for 1M bars, with no credentials. The endpoint supports up to 300 candles per request and returns the 9-field candle row including the `confirm` flag. Only `confirm=1` rows were retained; one unconfirmed current row per asset was excluded. The API request was rate-limited and paginated backwards until it overlapped the VPS snapshot.
+Private runner workflow [46703442334](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46703442334) used the public OKX `GET /api/v5/market/history-candles` endpoint for 1M bars, with no credentials. The endpoint supports up to 300 candles per request and returns the 9-field candle row including the `confirm` flag. Only `confirm=1` rows were retained; one unconfirmed current row per asset was excluded. The API request was rate-limited and paginated backwards until it overlapped the VPS snapshot.
 
 All five bridge streams passed:
-- BTC: 9,105 confirmed bridge rows, 2026-11-25 09:42 UTC through 2026-12-01 17:26 UTC.
-- ETH: 9,077 rows, 2026-11-25 10:11 UTC through 2026-12-01 17:27 UTC.
-- SOL: 9,047 rows, 2026-11-25 10:41 UTC through 2026-12-01 17:27 UTC.
-- DOGE: 9,017 rows, 2026-11-25 11:11 UTC through 2026-12-01 17:27 UTC.
-- AVAX: 8,987 rows, 2026-11-25 11:41 UTC through 2026-12-01 17:27 UTC.
-- Common five-asset confirmed endpoint: **2026-12-01 17:26 UTC**.
-- API/VPS overlap comparisons: 12–282 rows per asset; zero OHLC mismatches and zero `volCcy` mismatches.
+- BTC: 9,107 confirmed bridge rows, 2026-11-25 09:42 UTC through 2026-12-01 17:28 UTC.
+- ETH: 9,078 rows, 2026-11-25 10:11 UTC through 2026-12-01 17:28 UTC.
+- SOL: 9,048 rows, 2026-11-25 10:41 UTC through 2026-12-01 17:28 UTC.
+- DOGE: 9,018 rows, 2026-11-25 11:11 UTC through 2026-12-01 17:28 UTC.
+- AVAX: 8,988 rows, 2026-11-25 11:41 UTC through 2026-12-01 17:28 UTC.
+- Common five-asset confirmed endpoint: **2026-12-01 17:28 UTC**.
+- API/VPS overlap comparisons: 11–281 rows per asset; zero OHLC mismatches and zero `volCcy` mismatches.
 - Each asset had one unconfirmed current row excluded. Every confirmed bridge sequence was contiguous from the first missing minute after its VPS CSV endpoint.
 
-The private artifact `five-phase-public-history-bridge` (artifact ID `15517097683`, SHA-256 `55ad23913da19b8775610e3135dab5fb9045d99c1a1094c88f8b7033cee24feb`) contains five bridge CSVs plus the manifest. It is private and expires 2027-03-01. No VPS CSV or SQLite data was changed; the bridge was stored only as a GitHub Actions artifact.
+The private artifact `five-phase-public-history-bridge` (artifact ID `15515389377`, SHA-256 `005e4551ddef00cc84a2ca52871431c88e04e0cd3c2cf1ff102819aed5eb37d0`) contains five bridge CSVs plus the manifest. It is private and expires 2027-03-01. No VPS CSV or SQLite data was changed; the bridge was stored only as a GitHub Actions artifact.
 
 ### Warm-up sufficiency calculation
 
