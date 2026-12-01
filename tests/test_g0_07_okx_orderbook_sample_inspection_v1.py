@@ -24,7 +24,7 @@ class SampleInspectionTests(unittest.TestCase):
             {"instId":"AVAX-USDT-SWAP","action":"update","ts":"110","asks":[],"bids":[["10","0","0"]]},
             {"instId":"AVAX-USDT-SWAP","action":"update","ts":"120","asks":[["11","0","0"]],"bids":[]},
         ]
-        data="".join(__import__("json").dumps(x)+"\\n" for x in lines).encode()
+        data="".join(__import__("json").dumps(x)+"\n" for x in lines).encode()
         r=m.inspect_ndjson_stream(io.BytesIO(data),"book.data")
         self.assertEqual(r["snapshot_count"],1)
         self.assertEqual(r["update_count"],2)
