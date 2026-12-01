@@ -218,6 +218,8 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
             right.count, right.first, right.last, right.sha.hexdigest()
         ):
             mismatch[name] += 1
+        if oracle[name].discarded != agg.discarded_minutes[name]:
+            mismatch[name] += 1
     direct_4h_digest = digests["4h"]["independent"]
     if (
         cascade_digest.count != direct_4h_digest.count
@@ -237,7 +239,7 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
                 "unified_stream_sha256": digests[name]["unified"].sha.hexdigest(),
                 "independent_stream_sha256": digests[name]["independent"].sha.hexdigest(),
                 "mismatch_count": mismatch[name],
-                "discarded_incomplete_minutes": oracle[name].discarded,
+                "discarded_incomplete_minutes": oracle[name].discarded,\n                "unified_discarded_minutes": agg.discarded_minutes[name],
             }
             for name in TIMEFRAMES
         },
