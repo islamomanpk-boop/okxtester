@@ -67,3 +67,19 @@ Therefore this agreement records the target architecture only. It does not autho
 ## Acceptance principle
 
 The goal is one five-phase system and one common observation window, not five sequential week-long pilots. Stage gates still apply: simultaneous scope does not bypass execution validation, resource validation or separate runtime approval.
+
+## User-agreed observation duration ceiling
+
+On 2026-12-01, the user agreed to the staged duration recommendation with **seven calendar days as the hard maximum for the unified paper-observation period**. The programme must not automatically extend beyond that ceiling.
+
+Proposed progression, subject to the relevant gates and separate runtime approvals:
+
+1. **Initial technical pilot: 30–60 minutes.** All five phase routes operate against the same market-data window; this checks basic end-to-end operation and resource behaviour.
+2. **Extended stability test: 6–12 hours.** All five phase routes continue observing together; this checks stability, recovery, data integrity and resource bounds.
+3. **Unified paper observation: no more than seven calendar days.** All five phases share the same prospective observation window, with phase-level reports and a combined portfolio-risk view.
+
+The pilot and stability test are prerequisites, not sequential strategy trials and not a reason to collect different phase samples in separate weeks. The seven-day ceiling applies to the eventual unified paper-observation period; it is not authorization to start any stage now.
+
+Before any run, freeze its start/end boundary, sample-sufficiency criteria, health thresholds, disk/resource ceilings, recovery behaviour and stop conditions. Stop early on integrity or safety failure. Do not extend the observation beyond seven days by default or infer strategy validity solely from elapsed time.
+
+This duration agreement does not change the existing authorization boundary: no runtime, capture, order lifecycle, modeled fills, PnL, Stage 4 pilot or Stage 5 observation is authorized by this document.
