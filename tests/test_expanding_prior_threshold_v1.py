@@ -82,8 +82,8 @@ class ExpandingPriorThresholdTests(unittest.TestCase):
         state = ExpandingPriorThresholdState("BTC")
         payload = state.to_dict()
         payload["prior_contexts"] = [
-            {"snapshot_ms": 2 * FOUR_HOURS_MS, "channel_width_pct": 2.0},
-            {"snapshot_ms": FOUR_HOURS_MS, "channel_width_pct": 1.0},
+            {"snapshot_ms": 2 * FOUR_HOURS_MS, "calibration_width_pct": 2.0},
+            {"snapshot_ms": FOUR_HOURS_MS, "calibration_width_pct": 1.0},
         ]
         payload["last_observed_snapshot_ms"] = 2 * FOUR_HOURS_MS
         with self.assertRaises(ValueError):
