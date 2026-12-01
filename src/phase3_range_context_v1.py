@@ -257,7 +257,7 @@ def _pair_overlap(high_a: float, low_a: float, high_b: float, low_b: float) -> f
 
 
 class Phase3RangeContextBuilder:
-    """Incrementally reconstruct exact original 4H detector contexts per asset."""
+    """Incrementally reconstruct distinct current and one-bar-lagged 4H contexts."""
 
     def __init__(
         self,
@@ -283,7 +283,7 @@ class Phase3RangeContextBuilder:
         self.source_file_paths = list(source_file_paths)
         self.bars: deque[dict] = deque(maxlen=13)
         self.last_bar_ts_ms: int | None = None
-        self.previous_feature_width: float | None = None
+        self.previous_feature_snapshot: dict | None = None
         self.pending_context: dict | None = None
         self.gap_count = 0
         self.context_count = 0
@@ -316,6 +316,55 @@ class Phase3RangeContextBuilder:
             )
         self.pending_context = None
 
+    def _commit_pending_complete(self) -> None:
+        if self.pending_context is None:
+            return
+        snapshot = self.pending_context["snapshot_ms"]
+        width = self.pending_context["calibration_width_pct"]
+        if snapshot > (self.threshold_state._last_observed_snapshot_ms or 0):
+            self.threshold_state.observe_context(
+                snapshot, 0.0 if width is None else width,
+                0 if width is None else 16,
+            )
+        self.pending_context = None
+
+    def _serialize_context(
+        self, ts: int, feature: dict, threshold: dict | None,
+        prior_count: int, context_kind: str,
+    ) -> dict:
+        return {
+            "asset": self.asset,
+            "snapshot_id": f"{self.asset}|{ts}",
+            "snapshot_index": ts // FOUR_HOURS_MS,
+            "snapshot_ms": ts,
+            "snapshot_available_at_ts_ms": ts,
+            "snapshot_next_available_ts_ms": ts + FOUR_HOURS_MS,
+            "snapshot_valid_from_ts_ms": ts,
+            "snapshot_valid_until_ts_ms": ts + FOUR_HOURS_MS,
+            "upper": feature["upper"],
+            "lower": feature["lower"],
+            "channel_width_pct": feature["channel_width_pct"],
+            "efficiency": feature["efficiency"],
+            "overlap": feature["overlap"],
+            "threshold_p25": None if threshold is None else threshold["p25"],
+            "threshold_p40": None if threshold is None else threshold["p40"],
+            "threshold_policy_id": POLICY_ID,
+            "threshold_population_id": POPULATION_ID,
+            "threshold_prior_observation_count": prior_count,
+            "threshold_calibration_start_ts_ms": (
+                None if threshold is None else threshold["first_prior_context_ms"]
+            ),
+            "threshold_calibration_end_ts_ms": (
+                None if threshold is None else threshold["last_prior_context_ms"]
+            ),
+            "source_sha256_manifest_id": self.source_manifest_id,
+            "source_file_paths": list(self.source_file_paths),
+            "context_feature_version": context_kind,
+            "context_kind": context_kind,
+            "context_available_at_ts_ms": ts,
+            "execution_mode": "NONE",
+        }
+
     def observe_4h_bar(self, bar: dict) -> dict | None:
         current = self._validate_4h_bar(bar)
         ts = current["ts"]
@@ -328,18 +377,10 @@ class Phase3RangeContextBuilder:
         if self.last_bar_ts_ms is not None and not contiguous:
             self._mark_pending_incomplete()
             self.bars.clear()
-            self.previous_feature_width = None
+            self.previous_feature_snapshot = None
             self.gap_count += 1
-        elif contiguous and self.pending_context is not None:
-            pending = self.pending_context
-            snapshot = pending["snapshot_ms"]
-            width = pending["calibration_width_pct"]
-            if snapshot > (self.threshold_state._last_observed_snapshot_ms or 0):
-                self.threshold_state.observe_context(
-                    snapshot, 0.0 if width is None else width,
-                    0 if width is None else 16,
-                )
-            self.pending_context = None
+        elif contiguous:
+            self._commit_pending_complete()
 
         self.bars.append(current)
         self.last_bar_ts_ms = ts
@@ -362,48 +403,57 @@ class Phase3RangeContextBuilder:
             if (ratio := _pair_overlap(a["high"], a["low"], b["high"], b["low"])) is not None
         ]
         overlap = None if not overlaps else sum(overlaps) / len(overlaps)
-        calibration_width = self.previous_feature_width
-        self.pending_context = {
-            "snapshot_ms": ts,
-            "calibration_width_pct": calibration_width,
-        }
-        self.previous_feature_width = width_pct
-        if overlap is None or not math.isfinite(overlap):
-            return None
-
-        threshold = self.threshold_state.threshold_for(ts)
-        prior_count = self.threshold_state.prior_context_count
-        context = {
-            "asset": self.asset,
-            "snapshot_id": f"{self.asset}:{ts}:{self.source_manifest_id[:16]}",
-            "snapshot_index": ts // FOUR_HOURS_MS,
-            "snapshot_ms": ts,
-            "snapshot_available_at_ts_ms": ts,
-            "snapshot_next_available_ts_ms": ts + FOUR_HOURS_MS,
+        current_feature = {
             "upper": upper,
             "lower": lower,
             "channel_width_pct": width_pct,
             "efficiency": efficiency,
             "overlap": overlap,
-            "threshold_p25": None if threshold is None else threshold["p25"],
-            "threshold_p40": None if threshold is None else threshold["p40"],
-            "threshold_policy_id": POLICY_ID,
-            "threshold_population_id": POPULATION_ID,
-            "threshold_prior_observation_count": prior_count,
-            "threshold_calibration_start_ts_ms": (
-                None if threshold is None else threshold["first_prior_context_ms"]
-            ),
-            "threshold_calibration_end_ts_ms": (
-                None if threshold is None else threshold["last_prior_context_ms"]
+        }
+
+        threshold = self.threshold_state.threshold_for(ts)
+        prior_count = self.threshold_state.prior_context_count
+        rejection_context = None
+        if overlap is not None and math.isfinite(overlap):
+            rejection_context = self._serialize_context(
+                ts, current_feature, threshold, prior_count,
+                "SIDEWAYS_DETECTOR_ORIGINAL_V1",
+            )
+
+        breakout_context = None
+        previous = self.previous_feature_snapshot
+        if (previous is not None and previous.get("overlap") is not None
+                and math.isfinite(previous["overlap"])):
+            breakout_context = self._serialize_context(
+                ts, previous, threshold, prior_count,
+                "HISTORICAL_BREAKOUT_CONTEXT_V1",
+            )
+
+        calibration_width = (
+            None if previous is None else previous["channel_width_pct"]
+        )
+        self.pending_context = {
+            "snapshot_ms": ts,
+            "calibration_width_pct": calibration_width,
+        }
+        self.previous_feature_snapshot = current_feature
+        self.context_count += 1
+        return {
+            "asset": self.asset,
+            "snapshot_id": f"{self.asset}|{ts}",
+            "snapshot_index": ts // FOUR_HOURS_MS,
+            "snapshot_ms": ts,
+            "snapshot_available_at_ts_ms": ts,
+            "snapshot_next_available_ts_ms": ts + FOUR_HOURS_MS,
+            "rejection_context": rejection_context,
+            "breakout_context": breakout_context,
+            "context_feature_status": (
+                "VALID" if rejection_context is not None else "OVERLAP_UNAVAILABLE"
             ),
             "source_sha256_manifest_id": self.source_manifest_id,
             "source_file_paths": list(self.source_file_paths),
-            "context_feature_version": "SIDEWAYS_DETECTOR_ORIGINAL_V1",
-            "context_available_at_ts_ms": ts,
             "execution_mode": "NONE",
         }
-        self.context_count += 1
-        return context
 
     def checkpoint(self) -> dict:
         return {
@@ -414,7 +464,7 @@ class Phase3RangeContextBuilder:
             "threshold_state": self.threshold_state.to_dict(),
             "bars": list(self.bars),
             "last_bar_ts_ms": self.last_bar_ts_ms,
-            "previous_feature_width": self.previous_feature_width,
+            "previous_feature_snapshot": self.previous_feature_snapshot,
             "pending_context": self.pending_context,
             "gap_count": self.gap_count,
             "context_count": self.context_count,
@@ -439,8 +489,22 @@ class Phase3RangeContextBuilder:
             raise ValueError("4H checkpoint buffer does not end at last_bar_ts_ms")
         if not obj.bars and obj.last_bar_ts_ms is not None:
             raise ValueError("empty 4H checkpoint cannot have a last timestamp")
-        width = payload.get("previous_feature_width")
-        obj.previous_feature_width = None if width is None else _finite(width, "previous_feature_width")
+        if any(b["ts"] - a["ts"] != FOUR_HOURS_MS for a, b in zip(obj.bars, list(obj.bars)[1:])):
+            raise ValueError("4H checkpoint bar buffer contains a gap")
+        previous = payload.get("previous_feature_snapshot")
+        if previous is not None:
+            if not isinstance(previous, dict):
+                raise ValueError("previous_feature_snapshot must be an object")
+            required = ("upper", "lower", "channel_width_pct", "efficiency", "overlap")
+            if any(key not in previous for key in required):
+                raise ValueError("previous_feature_snapshot is incomplete")
+            obj.previous_feature_snapshot = {
+                "upper": _finite(previous["upper"], "previous upper"),
+                "lower": _finite(previous["lower"], "previous lower"),
+                "channel_width_pct": _finite(previous["channel_width_pct"], "previous width"),
+                "efficiency": _finite(previous["efficiency"], "previous efficiency"),
+                "overlap": None if previous["overlap"] is None else _finite(previous["overlap"], "previous overlap"),
+            }
         pending = payload.get("pending_context")
         if pending is not None:
             if not isinstance(pending, dict):
