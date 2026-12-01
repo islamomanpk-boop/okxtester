@@ -128,6 +128,20 @@ def test_checkpoint_restart_preserves_prior_close_without_duplicate_crossing():
     assert restored.events[0]["event_id"] == events[0]["event_id"]
 
 
+def test_expanding_prior_warmup_emits_no_crossing():
+    observer = BreakoutContinuationObserver("BTC")
+    warmup = context(SNAPSHOT_MS)
+    warmup["threshold_p25"] = None
+    warmup["threshold_p40"] = None
+    warmup["threshold_prior_observation_count"] = 179
+    warmup["threshold_calibration_start_ts_ms"] = None
+    warmup["threshold_calibration_end_ts_ms"] = None
+    observer.observe(bar(SNAPSHOT_MS, close=110), warmup)
+    assert observer.observe(
+        bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, close=111), warmup
+    ) == []
+
+
 def test_future_or_unproven_context_is_rejected():
     observer = BreakoutContinuationObserver("BTC")
     with pytest.raises(ValueError, match="future-dated"):
