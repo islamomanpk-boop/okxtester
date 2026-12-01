@@ -1364,3 +1364,8 @@ Mixed-within-cluster counts: E0 739/2,174 (34.0%); E3 3m 603/1,999 (30.2%); E3 5
 High mixed-proportion review cells include E0 BTC failed-breakout SHORT 37/77 (48.1%), E3 3m BTC resistance-rejection SHORT 41/91 (45.1%), E0 AVAX support-rejection LONG 45/100 (45.0%), E0 DOGE support-rejection LONG 35/78 (44.9%) and E0 ETH support-rejection LONG 39/90 (43.3%). These are review priorities, not exclusions or strategy rankings. Full checkpoint: `docs/research_checkpoints/2026-12-01_phase3_family_asset_side_cluster_path_review_v1.md`.
 
 **Disposition:** freeze further entry/path variant expansion. Next prepare a Phase 3 evidence-and-readiness matrix separating completed descriptive work from remaining material Gate 0 blockers and minimum acceptance requirements. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 not formally closed.
+### 12.88 Phase 3 evidence/readiness matrix — 2026-12-01
+
+Created `docs/research_checkpoints/2026-12-01_phase3_evidence_readiness_matrix_v1.md` to freeze completed descriptive research, current Gate 0 statuses and the minimum remaining acceptance work. Phase 3's candidate, entry, geometry, OHLC path, conditional fill-scenario and dependence-aware cluster research is substantially complete and reproducible. Verified exchange fills / execution-grade replay remain open.
+
+G0-04/G0-05 remain accepted/closed; G0-03/G0-07/G0-08/G0-09 remain open as previously documented. Gate 0 remains CONDITIONAL HOLD; Gate 1 complete; Gates 2+ not formally closed. Efficiency decision retained: do not repeat funding coverage or fee probes; G0-08 only gets a materiality follow-up. Next bounded focus: G0-07 historical L2/replay semantics and G0-09 stop/funding trigger provenance, with G0-03 limited to exact settlement mark/time provenance.
