@@ -1,5 +1,5 @@
 name: Phase 2 Causal Downtrend Structure V1
-# Workflow revision: trigger a fresh validation after bearish episode boundary fix.
+# Workflow revision: include pooled secondary summaries and insufficient-structure run counts.
 
 on:
   workflow_dispatch:
