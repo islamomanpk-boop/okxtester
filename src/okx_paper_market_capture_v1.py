@@ -24,6 +24,7 @@ from okx_instrument_ws_monitor import (
     is_okx_heartbeat_pong,
 )
 from paper_evidence_ledger_v1 import PaperEvidenceLedger, utc_now
+from okx_paper_event_compactor_v1 import MarketEventCompactor
 
 PUBLIC_WS_URL = "wss://ws.okx.com/ws/v5/public"
 BUSINESS_WS_URL = "wss://ws.okx.com:8443/ws/v5/business"
@@ -246,6 +247,7 @@ def _subscribe(
     args: list[dict[str, str]],
     router: DailyLedgerRouter,
     counts: dict[str, int],
+    compactor: MarketEventCompactor | None = None,
 ) -> dict[str, Any]:
     ws = websocket.create_connection(endpoint, timeout=8)
     ws.settimeout(1)
@@ -301,7 +303,7 @@ def _subscribe(
                     "connection_id": parsed.get("connId"),
                 }, counts)
         else:
-            _record_market_message(router, parsed, raw, utc_now(), counts)
+            _record_market_message(router, parsed, raw, utc_now(), counts, compactor)
 
     if acknowledged != expected:
         raise TimeoutError(
@@ -325,8 +327,14 @@ def _record_market_message(
     raw: str,
     received: str,
     counts: dict[str, int],
+    compactor: MarketEventCompactor | None = None,
 ) -> None:
-    for event in iter_market_events(message, raw, received):
+    channel = (message.get("arg") or {}).get("channel")
+    if compactor is not None and channel in {"candle1m", "tickers", "trades"}:
+        events = compactor.ingest(message, raw, received)
+    else:
+        events = iter_market_events(message, raw, received)
+    for event in events:
         router.append(event)
         counts[event["event_type"]] += 1
 
@@ -337,6 +345,7 @@ def capture(
     *,
     max_reconnects: int = 0,
     max_bytes: int = DEFAULT_MAX_BYTES,
+    compact_market_data: bool = False,
 ) -> dict[str, Any]:
     if not 30 <= duration_seconds <= 600:
         raise ValueError("duration_seconds must be between 30 and 600")
@@ -344,6 +353,7 @@ def capture(
         raise ValueError("This bounded pilot version uses explicit gaps; set max_reconnects=0")
 
     router = DailyLedgerRouter(output_dir, max_bytes)
+    compactor = MarketEventCompactor() if compact_market_data else None
     started = utc_now()
     deadline = time.monotonic() + duration_seconds
     counts = {
@@ -364,7 +374,7 @@ def capture(
         for endpoint, args in endpoints.items():
             worker = "business" if endpoint == BUSINESS_WS_URL else "public"
             try:
-                session = _subscribe(endpoint, worker, args, router, counts)
+                session = _subscribe(endpoint, worker, args, router, counts, compactor)
                 sessions.append(session)
             except Exception as exc:
                 errors.append(
@@ -453,7 +463,7 @@ def capture(
                         f"OKX {session['worker']} WebSocket error "
                         f"{parsed.get('code')}: {parsed.get('msg')}"
                     )
-                _record_market_message(router, parsed, raw, received, counts)
+                _record_market_message(router, parsed, raw, received, counts, compactor)
                 session["last_message"] = now
 
     except Exception as exc:
@@ -470,6 +480,15 @@ def capture(
             except StorageLimitReached:
                 pass
     finally:
+        if compactor is not None:
+            try:
+                for event in compactor.flush():
+                    router.append(event)
+                    counts[event["event_type"]] += 1
+            except Exception as exc:
+                errors.append(
+                    f"compactor_flush: {type(exc).__name__}: {str(exc)[:400]}"
+                )
         for session in sessions:
             try:
                 session["ws"].close()
@@ -505,6 +524,15 @@ def capture(
             "business": list(BUSINESS_MARKET_CHANNELS),
         },
         "counts": counts,
+        "storage_mode": "compact_v2" if compact_market_data else "raw_v1",
+        "compactor_counts": compactor.counts if compactor is not None else None,
+        "compactor_config": {
+            "ticker_policy": "latest exchange timestamp per instrument per second",
+            "trade_policy": "deterministic exchange-time one-second aggregation per instrument",
+            "trade_numeric_policy": "decimal arithmetic; numeric outputs encoded as decimal strings",
+            "source_evidence": "ordered source WebSocket message SHA-256 hashes; raw tick payloads are not retained in compact aggregates",
+            "interim_candles": "omitted; confirmed candles only",
+        } if compactor is not None else None,
         "errors": errors,
         "ledger_files": sorted(p.name for p in output_dir.glob("events_*.jsonl")),
         "ledger_bytes": router.total_bytes,
@@ -538,12 +566,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--max-reconnects", type=int, default=0)
     parser.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES)
+    parser.add_argument("--compact-market-data", action="store_true")
     args = parser.parse_args(argv)
     summary = capture(
         args.duration_seconds,
         args.output_dir,
         max_reconnects=args.max_reconnects,
         max_bytes=args.max_bytes,
+        compact_market_data=args.compact_market_data,
     )
     print("OKX PUBLIC PAPER EVIDENCE CAPTURE")
     print(f"Status: {summary['status']}")
