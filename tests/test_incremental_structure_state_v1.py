@@ -4,6 +4,8 @@ import unittest
 import numpy as np
 
 from src.incremental_structure_state_v1 import IncrementalStructureState
+from research.phase1_uptrend_causal_structure_v1 import build_structure_labels as phase1_labels
+from research.phase2_downtrend_causal_structure_v1 import build_structure_labels as phase2_labels
 from research.phase4_choppy_high_vol_causal_structure_v1 import structure_labels
 
 H4 = 4 * 60 * 60 * 1000
@@ -42,6 +44,44 @@ class IncrementalStructureStateTests(unittest.TestCase):
                     self.assertIsNone(actual_value)
                 else:
                     self.assertEqual(actual_value, int(expected_value))
+
+    def test_phase1_and_phase2_projections_match_frozen_batch_labels(self):
+        bars, high, low, ts = make_bars()
+        state = IncrementalStructureState("ETH", H4)
+        actual = [state.observe(x) for x in bars]
+        p1 = phase1_labels(high, low, ts, H4)["state"].tolist()
+        p2 = phase2_labels(high, low, ts, H4)["state"].tolist()
+        for row, bullish, bearish in zip(actual, p1, p2):
+            label = row["structure_state"]
+            expected_bullish = ("INSUFFICIENT_STRUCTURE" if label == "INSUFFICIENT_STRUCTURE"
+                                else "BULLISH_STRUCTURE" if label == "BULLISH_STRUCTURE"
+                                else "NOT_BULLISH_STRUCTURE")
+            expected_bearish = ("INSUFFICIENT_STRUCTURE" if label == "INSUFFICIENT_STRUCTURE"
+                                else "BEARISH_STRUCTURE" if label == "BEARISH_STRUCTURE"
+                                else "NOT_BEARISH_STRUCTURE")
+            self.assertEqual(bullish, expected_bullish)
+            self.assertEqual(bearish, expected_bearish)
+
+    def test_daily_interval_is_supported(self):
+        interval = 86_400_000
+        bars, _, _, _ = make_bars(n=40, interval=interval)
+        state = IncrementalStructureState("AVAX", interval)
+        outputs = [state.observe(x) for x in bars]
+        self.assertEqual(outputs[-1]["available_ts_ms"], bars[-1]["available_ts_ms"])
+
+    def test_strict_equal_high_and_low_ties_do_not_create_pivots(self):
+        state = IncrementalStructureState("BTC", H4)
+        highs = [5, 6, 10, 10, 5, 5, 5]
+        lows = [4, 3, 1, 1, 4, 4, 4]
+        outputs = []
+        for i, (high, low) in enumerate(zip(highs, lows), 1):
+            ts = i * H4
+            outputs.append(state.observe({
+                "bar_ts_ms": ts, "available_ts_ms": ts + H4,
+                "high": float(high), "low": float(low), "close": 5.0,
+            }))
+        self.assertIsNone(outputs[-1]["high_pivot_2_ts_ms"])
+        self.assertIsNone(outputs[-1]["low_pivot_2_ts_ms"])
 
     def test_confirmation_waits_for_exactly_two_right_bars(self):
         n, interval = 9, H4
