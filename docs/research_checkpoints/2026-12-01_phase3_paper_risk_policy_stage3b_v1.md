@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-01  
 **Branch:** `paper-trading-v1`  
-**Status:** READINESS GUARD VALIDATED — 12/12 SYNTHETIC TESTS; RISK POLICY STILL BLOCKED; SIZING AND ORDER EMISSION DISABLED
+**Status:** EQUITY-BASIS REQUIREMENTS STRENGTHENED — REGRESSION CI PENDING; RISK POLICY STILL BLOCKED; SIZING AND ORDER EMISSION DISABLED
 
 ## 1. Decision
 
@@ -23,7 +23,7 @@ The historical allocator's defaults and ranking policy are not adopted. They wer
 
 A Phase 3 risk policy must explicitly resolve:
 
-1. **Equity basis:** fixed hypothetical USDT equity versus an approved paper-venue equity source; currency, reset/replenishment and drawdown treatment.
+1. **Equity basis:** fixed hypothetical USDT equity versus an approved paper-venue equity source; explicit currency and source; positive amount when using a fixed hypothetical basis; explicit reset, replenishment and drawdown treatment. The guard now requires these fields and enforces the fixed-amount versus venue-source distinction. Test fixture values are synthetic only.
 2. **Per-position risk:** numeric risk budget and whether it is measured to rounded stop, cost-adjusted stop, or stress-gap loss.
 3. **Portfolio risk:** total open-risk cap, gross leverage cap and whether margin/liquidation buffer is modeled.
 4. **Concurrency:** maximum simultaneous positions, maximum positions per asset and treatment of opposite-side signals.
@@ -41,7 +41,8 @@ No numeric per-position risk, total portfolio risk, leverage, concurrency, clust
 ## 5. Synthetic guard implementation
 
 The new readiness guard:
-- enumerates all required policy fields;
+- enumerates all required policy fields, including equity currency/source, reset, replenishment and drawdown treatment;
+- requires a positive explicit equity amount for a fixed hypothetical basis, while a paper-venue basis must identify its source and cannot also carry a fixed hypothetical amount;
 - checks positive/nonnegative numeric bounds and internal risk-fraction consistency;
 - requires explicit stop trigger reference, effective-dated metadata, conservative contract rounding and portfolio conflict handling;
 - distinguishes a complete policy record from an approved policy;
@@ -56,3 +57,10 @@ Dedicated GitHub Actions workflow [46685891474](https://github.com/islamomanpk-b
 This validates only the guard's fail-closed behavior. Stage 3B remains blocked until the substantive policy choices above are resolved and separately approved. After that, a separate sizing-adapter integration and synthetic risk/concurrency test suite can be scoped.
 
 Stage 3 overall remains BLOCKED / NOT ACCEPTED. Stage 4 bounded candle-only runtime pilot must wait. Stage 5 controlled paper observation must wait. No continuous capture, exchange order, paper order, modelled fill, PnL, live account access or live trading is authorized by this checkpoint.
+
+
+## 7. Corrective review — equity-basis completeness
+
+The original guard required an equity-basis label but did not require the operational rules that make that basis reproducible. It now requires an explicit currency, source, reset policy, replenishment policy and drawdown treatment. A fixed hypothetical USDT basis must supply a positive amount; a paper-venue basis must identify its equity source and cannot silently fall back to a fixed hypothetical amount.
+
+Three new regression tests cover missing/invalid fixed equity amounts, the paper-venue source distinction, and explicit reset/replenishment/drawdown rules. Synthetic values in the tests are fixtures only and do not establish recommended policy settings. The updated dedicated workflow result will be recorded after verification.
