@@ -20,6 +20,7 @@ on:
       - "tests/test_phase3_dependence_metadata_v1.py"
       - "tests/test_phase3_candidate_event_adapter_v1.py"
       - "tests/test_phase3_prospective_candidate_engine_v1.py"
+      - "tests/test_phase3_prospective_candidate_replay_runner_v1.py"
       - "tests/test_paper_evidence_ledger_v1.py"
       - "scripts/build_phase3_threshold_seed_v1.py"
       - "tests/test_phase3_candle_aggregator_v1.py"
@@ -43,6 +44,7 @@ on:
       - "src/phase3_candidate_event_adapter_v1.py"
       - "src/phase3_prospective_candidate_engine_v1.py"
       - "scripts/replay_phase3_prospective_candidate_engine_v1.py"
+      - "tests/test_phase3_prospective_candidate_replay_runner_v1.py"
       - "tests/test_replay_phase3_prospective_candidate_engine_v1.py"
       - "src/paper_evidence_ledger_v1.py"
       - "tests/test_phase3_prospective_candidate_engine_v1.py"
@@ -98,6 +100,7 @@ jobs:
           python -m py_compile tests/test_phase3_dependence_metadata_v1.py
           python -m py_compile tests/test_phase3_candidate_event_adapter_v1.py
           python -m py_compile tests/test_phase3_prospective_candidate_engine_v1.py
+          python -m py_compile tests/test_phase3_prospective_candidate_replay_runner_v1.py
           python -m py_compile tests/test_paper_evidence_ledger_v1.py
           python -m py_compile scripts/build_phase3_threshold_seed_v1.py
           python -m py_compile tests/test_phase3_candle_aggregator_v1.py
@@ -124,6 +127,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_paper_evidence_ledger_v1.py" -v
       - name: Run prospective candidate engine tests
         run: python -m unittest discover -s tests -p "test_phase3_prospective_candidate_engine_v1.py" -v
+      - name: Run prospective replay runner tests
+        run: python -m unittest discover -s tests -p "test_phase3_prospective_candidate_replay_runner_v1.py" -v
       - name: Run replay checkpoint safety tests
         run: python -m unittest discover -s tests -p "test_replay_phase3_prospective_candidate_engine_v1.py" -v
       - name: Run four-family observation adapter tests
