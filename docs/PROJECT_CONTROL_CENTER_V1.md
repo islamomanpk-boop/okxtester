@@ -18,7 +18,7 @@ The project is **Price Action V1**, a five-phase market-regime research programm
 4. **Phase 4 — Choppy / High Volatility**
 5. **Phase 5 — Transition / Expansion**
 
-The agreed execution sequence is: complete the currently active Phase 3 fully first; then proceed Phase 1 → Phase 2 → Phase 4 → Phase 5. Phase 1 remains paused until Phase 3 is formally completed or explicitly rejected. After that handoff, continue the remaining numbered phases in order without skipping. Do not change this user-agreed sequence casually.
+The descriptive research sequence is Phase 3 restricted scope → Phase 1 → Phase 2 → Phase 4 → Phase 5. Phases 1, 2 and 4 are now closed at restricted descriptive scope; Phase 3 is closed at restricted descriptive/OHLC scenario scope, while its full execution-validated trading-system programme remains deferred. Phase 5 is next for protocol design. A descriptive phase closeout is not a strategy or trading-system acceptance.
 
 Keep this project separate from older adaptive-bot, EMA-pullback, and unrelated trading projects.
 
@@ -47,11 +47,11 @@ Keep this project separate from older adaptive-bot, EMA-pullback, and unrelated 
 
 ## 3. Current project status
 
-### Current active phase: Phase 1 — Uptrend / Bullish
+### Current active phase: Phase 5 — Transition / Expansion (protocol design next)
 
-**Source foundation:** five-asset 1M preflight passed and is archived; 1M-to-15M/4H aggregation audit passed all ten comparisons.
+Phases 1, 2 and 4 are closed at restricted descriptive scope under their dated closeout records. Phase 3 is closed only at restricted descriptive/OHLC scenario scope; its full execution-validated programme remains deferred. Phase 5 has not yet begun outcome analysis. The next action is to freeze a Phase 5 causal descriptive protocol before implementation or outcome inspection.
 
-**Protocol status:** causal 4H price-structure protocol V1 is frozen at `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`. First V1 regime labels and descriptive forward-path outputs have been generated and archived. Independent roll-up checks match the archived event/path files; a second implementation review of the detector remains pending. Phase 1 is not closed.
+The five-asset 1M source preflight and 1M-to-15M/4H aggregation checks are already archived and reused across the descriptive phases. Do not repeat those audits absent a source hash change or concrete contradiction.
 
 ### Phase 3 — Sideways / Range
 
@@ -707,3 +707,12 @@ This closes the independent detector-reconstruction check for the frozen Phase 1
 **Phase 2: CLOSED at restricted descriptive price-structure scope only.** Closeout: `docs/research_checkpoints/2026-12-01_phase2_downtrend_research_only_closeout_v1.md`. Final workflow [46592172892](https://github.com/islamomanpk-boop/okxtester/actions/runs/46592172892) SUCCESS; 12/12 tests passed. Independent detector workflow [46592421821](https://github.com/islamomanpk-boop/okxtester/actions/runs/46592421821) matched all 443 episodes and 24 event fields with zero mismatches. Independent summary audit matched 324 base/pool and 972 daily-context fields exactly. No trading-system validation is implied.
 
 **Phase 4 Choppy/High Volatility: ACTIVE — protocol frozen.** Protocol: `docs/research_checkpoints/2026-12-01_phase4_choppy_high_vol_causal_protocol_v1.md`. Primary regime requires neutral confirmed 4H structure, 24-bar efficiency ratio <=0.25, and current 24-return realized volatility at/above the trailing prior-540-observation 75th percentile. All thresholds and windows are frozen before outcome inspection. Daily structure is context only. Next: implement the detector and comprehensive synthetic/no-look-ahead tests, then run the frozen five-asset descriptive study.
+
+
+## 23. Phase 4 closeout and Phase 5 handoff — 2026-12-01
+
+**Phase 4: CLOSED at restricted descriptive regime-research scope only.** Results: `docs/research_checkpoints/2026-12-01_phase4_choppy_high_vol_causal_structure_results_v1.md`; closeout: `docs/research_checkpoints/2026-12-01_phase4_choppy_high_vol_research_only_closeout_v1.md`. Main workflow [46594382478](https://github.com/islamomanpk-boop/okxtester/actions/runs/46594382478) SUCCESS; 9/9 synthetic tests passed; 167 episodes across BTC 31, ETH 28, SOL 30, DOGE 38 and AVAX 40. Independent workflow [46594662982](https://github.com/islamomanpk-boop/okxtester/actions/runs/46594662982) reconstructed all 167/167 episode starts and metrics, all 167 seven-day paths and 324 per-asset/pooled summary fields with zero mismatches. Outputs are archived under `reports/phase4_choppy_high_vol_research_v1/causal_structure_v1/`.
+
+The study remains descriptive: no entries, fills, execution, PnL, profitability or live readiness. Cross-asset overlap and bidirectional excursions are material; pooled results are secondary and dependence-labelled.
+
+**Phase 5 Transition/Expansion: NEXT — protocol design only.** Freeze the Phase 5 definition, causal timing, synthetic tests, outcome summaries and stopping rule before inspecting outcomes. Reuse frozen source hashes and avoid repeated source, fee, funding or account-provenance audits. Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED; this handoff does not change any execution gate.
