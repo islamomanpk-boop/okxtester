@@ -274,6 +274,24 @@ def validate_candidate_event(event: dict) -> None:
         raise CandidateEventError("candidate_id does not match frozen G0-05 identity")
     if not event.get("source_event_row_ids") or not event.get("repeated_signal_group_id"):
         raise CandidateEventError("candidate source rows and repeated-signal group are required")
+    if event.get("candidate_rule_version") != CANDIDATE_RULE_VERSION:
+        raise CandidateEventError("candidate rule version mismatch")
+    if event.get("candidate_id") != _sha256("\x1f".join((
+        event.get("source_event_id", ""), family, CANDIDATE_RULE_VERSION
+    ))):
+        raise CandidateEventError("candidate identity hash mismatch")
+    if event.get("source_sha256_manifest_id") is None or len(event["source_sha256_manifest_id"]) != 64:
+        raise CandidateEventError("candidate source manifest identity is malformed")
+    if not event.get("source_file_paths") or not event.get("source_git_blob_ids"):
+        raise CandidateEventError("candidate source provenance paths/blob IDs are missing")
+    if event.get("signal_available_at_ts_ms") is not None:
+        signal_open = _int(event.get("signal_candle_open_ts_ms"), "signal_candle_open_ts_ms")
+        signal_close = _int(event.get("signal_candle_close_ts_ms"), "signal_candle_close_ts_ms")
+        signal_available = _int(event.get("signal_available_at_ts_ms"), "signal_available_at_ts_ms")
+        validate_availability(signal_open, signal_close, signal_available, FIFTEEN_MIN_MS)
+        expected_first = event.get("first_eligible_minute_open_ts_ms")
+        if expected_first is not None and _int(expected_first, "first_eligible_minute_open_ts_ms") != signal_available:
+            raise CandidateEventError("first eligible minute must begin exactly at signal availability")
     if event.get("causal_cohort_label") not in COHORT_LABELS:
         raise CandidateEventError("unknown causal cohort label")
     if event.get("candidate_state") not in CANDIDATE_STATES:
@@ -292,12 +310,16 @@ def validate_candidate_event(event: dict) -> None:
                    <= _int(event.get("overlap_window_start_ts_ms"), "overlap_window_start_ts_ms")):
             raise CandidateEventError("finalized overlap cluster metadata is invalid")
     if event.get("candidate_state") == "PENDING_FIRST_MINUTE":
-        if event.get("candidate_status") is not None:
+        if (event.get("candidate_status") is not None
+                or event.get("first_eligible_minute_status") != "PENDING"):
             raise CandidateEventError("pending first minute must not claim final candidate status")
     elif event.get("candidate_state") == "ELIGIBLE":
         if event.get("candidate_status") != "ELIGIBLE_FOR_FURTHER_VALIDATION":
             raise CandidateEventError("eligible candidate status mismatch")
-        if event.get("first_eligible_minute_status") != "PRESENT":
+        if (event.get("first_eligible_minute_status") != "PRESENT"
+                or event.get("first_eligible_minute_observed_at_ts_ms") is None
+                or event.get("first_eligible_execution_bar_open_ts_ms")
+                   != event.get("first_eligible_minute_open_ts_ms")):
             raise CandidateEventError("eligible candidate lacks exact first-minute evidence")
     elif event.get("candidate_state") == "REJECTED":
         if event.get("candidate_status") != "REJECTED" or not event.get("exclusion_reason"):
@@ -329,8 +351,12 @@ def build_rejection_candidate_event(
     for row in cohort_rows:
         if not isinstance(row, dict):
             raise CandidateEventError("rejection cohort row must be an object")
-        definition = str(row.get("definition", "")).upper()
-        if definition not in {"BROAD_P40", "STRICT_P25"}:
+        raw_definition = str(row.get("definition", "")).upper()
+        definition = {
+            "BROAD": "BROAD_P40", "STRICT": "STRICT_P25",
+            "BROAD_P40": "BROAD_P40", "STRICT_P25": "STRICT_P25",
+        }.get(raw_definition)
+        if definition is None:
             raise CandidateEventError("rejection row has an unknown causal cohort definition")
         identity = rejection_physical_identity(row)
         source_rows.append({
@@ -469,7 +495,10 @@ def build_breakout_candidate_event(
         ["BROAD_P40", "STRICT_P25"] if label == "STRICT_P25"
         else ["BROAD_P40"] if label == "BROAD_ONLY" else []
     )
-    signal_open = _int(raw_event.get("signal_candle_open_ts_ms"), "signal_candle_open_ts_ms")
+    signal_open = _int(
+        raw_event.get("signal_candle_open_ms", raw_event.get("signal_candle_open_ts_ms")),
+        "signal_candle_open_ms",
+    )
     signal_close = _int(raw_event.get("signal_time_ms"), "signal_time_ms")
     validate_availability(signal_open, signal_close, signal_close, FIFTEEN_MIN_MS)
     snapshot_ms = _int(raw_event.get("context_snapshot_ms"), "context_snapshot_ms")
