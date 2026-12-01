@@ -13,6 +13,12 @@ def complete_policy():
         "policy_id": "SYNTHETIC-TEST-ONLY",
         "scope": "PHASE3_PROSPECTIVE_PAPER_ONLY",
         "equity_basis": "FIXED_HYPOTHETICAL_USDT",
+        "equity_currency": "USDT",
+        "equity_source": "SYNTHETIC_TEST_ONLY",
+        "equity_reset_policy": "SYNTHETIC_TEST_ONLY",
+        "equity_replenishment_policy": "SYNTHETIC_TEST_ONLY",
+        "drawdown_treatment": "SYNTHETIC_TEST_ONLY",
+        "fixed_hypothetical_equity_amount": "10000",
         "risk_fraction_per_position": "0.001",
         "max_gross_leverage": "1",
         "max_total_open_risk_fraction": "0.01",
@@ -53,6 +59,41 @@ class Stage3BRiskPolicyTests(unittest.TestCase):
         self.assertEqual(result["status"], "BLOCKED_REQUIRES_SEPARATE_POLICY_APPROVAL")
         self.assertFalse(result["position_sizing_enabled"])
         self.assertFalse(result["order_emission_enabled"])
+
+    def test_fixed_equity_requires_positive_explicit_amount(self):
+        policy = complete_policy()
+        policy.pop("fixed_hypothetical_equity_amount")
+        self.assertIn(
+            "fixed_hypothetical_equity_amount must be a finite decimal",
+            validate_risk_policy_record(policy)["errors"],
+        )
+        policy["fixed_hypothetical_equity_amount"] = "0"
+        self.assertIn(
+            "fixed_hypothetical_equity_amount must be positive",
+            validate_risk_policy_record(policy)["errors"],
+        )
+
+    def test_paper_venue_equity_requires_source_not_fixed_amount(self):
+        policy = complete_policy()
+        policy["equity_basis"] = "PAPER_VENUE_EQUITY"
+        policy["equity_source"] = "SYNTHETIC_PAPER_VENUE_BALANCE_FEED"
+        policy.pop("fixed_hypothetical_equity_amount")
+        self.assertTrue(validate_risk_policy_record(policy)["valid"])
+        policy["fixed_hypothetical_equity_amount"] = "10000"
+        self.assertIn(
+            "paper-venue equity must not include a fixed hypothetical equity amount",
+            validate_risk_policy_record(policy)["errors"],
+        )
+
+    def test_equity_reset_replenishment_and_drawdown_rules_are_required(self):
+        for field in ("equity_reset_policy", "equity_replenishment_policy", "drawdown_treatment"):
+            with self.subTest(field=field):
+                policy = complete_policy()
+                policy[field] = ""
+                self.assertIn(
+                    f"{field} must be a non-empty string",
+                    validate_risk_policy_record(policy)["errors"],
+                )
 
     def test_per_position_risk_cannot_exceed_total_open_risk(self):
         policy = complete_policy()
