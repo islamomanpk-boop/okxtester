@@ -7,6 +7,9 @@ from research.phase1_uptrend_causal_structure_v1 import (
     aggregate_complete_bars,
     build_structure_labels,
     measure_horizon,
+    build_calendar_coverage,
+    overlap_diagnostics,
+    summarize,
 )
 
 
@@ -84,6 +87,57 @@ class Phase1CausalStructureTests(unittest.TestCase):
         result = measure_horizon("BTC", "BTC-UP-0001", 5, minute, 168)
         self.assertIsNone(result["first_up_1pct_minutes"])
         self.assertEqual(result["reference_ts_ms"], int(ts[5]))
+
+    def test_calendar_coverage_reports_asset_and_period_counts(self):
+        episodes = pd.DataFrame([
+            {"asset": "BTC", "episode_id": "BTC-1", "start_utc_month": "2026-01",
+             "start_utc_quarter": "2026-Q1", "start_utc_week": "2026-W01"},
+            {"asset": "ETH", "episode_id": "ETH-1", "start_utc_month": "2026-01",
+             "start_utc_quarter": "2026-Q1", "start_utc_week": "2026-W01"},
+            {"asset": "BTC", "episode_id": "BTC-2", "start_utc_month": "2026-02",
+             "start_utc_quarter": "2026-Q1", "start_utc_week": "2026-W05"},
+        ])
+        coverage = build_calendar_coverage(episodes)
+        jan = coverage[(coverage["period_type"] == "month") & (coverage["period"] == "2026-01")]
+        self.assertEqual(len(jan), 2)
+        self.assertTrue((jan["all_asset_episode_starts_in_period"] == 2).all())
+        self.assertTrue((jan["assets_with_episode_starts_in_period"] == 2).all())
+
+    def test_overlap_diagnostics_counts_cross_asset_overlaps(self):
+        episodes = pd.DataFrame([
+            {"asset": "BTC", "episode_id": "BTC-1", "start_available_ts_ms": 0,
+             "end_available_ts_ms": 10, "start_utc_week": "2026-W01"},
+            {"asset": "ETH", "episode_id": "ETH-1", "start_available_ts_ms": 5,
+             "end_available_ts_ms": 15, "start_utc_week": "2026-W01"},
+            {"asset": "SOL", "episode_id": "SOL-1", "start_available_ts_ms": 20,
+             "end_available_ts_ms": 30, "start_utc_week": "2026-W02"},
+        ])
+        result = overlap_diagnostics(episodes, {"BTC": 40, "ETH": 40, "SOL": 40})
+        self.assertEqual(result["cross_asset_overlapping_episode_pairs"], 1)
+        self.assertEqual(result["peak_concurrent_bullish_episodes_across_assets"], 2)
+        self.assertEqual(result["utc_iso_weeks_with_multiple_assets_starting_episodes"], 1)
+
+    def test_first_passage_hit_rate_uses_complete_horizons_only(self):
+        paths = pd.DataFrame([
+            {"asset": "BTC", "episode_id": "BTC-1", "horizon_hours": 168,
+             "horizon_complete": True, "close_return_pct": 1.0, "mfe_pct": 5.0,
+             "mae_pct": -1.0, "minutes_to_mfe": 10, "minutes_to_mae": 20,
+             "first_up_5pct_minutes": 10},
+            {"asset": "BTC", "episode_id": "BTC-2", "horizon_hours": 168,
+             "horizon_complete": True, "close_return_pct": 0.0, "mfe_pct": 2.0,
+             "mae_pct": -2.0, "minutes_to_mfe": 30, "minutes_to_mae": 40,
+             "first_up_5pct_minutes": None},
+            {"asset": "BTC", "episode_id": "BTC-3", "horizon_hours": 168,
+             "horizon_complete": False, "close_return_pct": None, "mfe_pct": 4.0,
+             "mae_pct": -3.0, "minutes_to_mfe": 50, "minutes_to_mae": 60,
+             "first_up_5pct_minutes": 5},
+        ])
+        result = summarize(paths).iloc[0]
+        self.assertEqual(result["first_up_5pct_minutes_complete_hit_count"], 1)
+        self.assertEqual(result["first_up_5pct_minutes_complete_denominator"], 2)
+        self.assertEqual(result["first_up_5pct_minutes_hit_rate_pct_of_complete_horizons"], 50.0)
+        self.assertEqual(result["first_up_5pct_minutes_partial_observed_hit_count"], 1)
+        self.assertEqual(result["mfe_pct_median"], 3.5)
 
 if __name__ == "__main__":
     unittest.main()
