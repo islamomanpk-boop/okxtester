@@ -1,0 +1,52 @@
+name: Phase 3 Resistance Rejection Robustness
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - "research/phase3_resistance_rejection_robustness_v1.py"
+      - "tests/test_phase3_resistance_rejection_robustness_v1.py"
+      - ".github/workflows/phase3-resistance-rejection-robustness.yml"
+      - "docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_robustness_protocol_v1.md"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase3-resistance-rejection-robustness
+  cancel-in-progress: false
+jobs:
+  robustness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: price-action-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run protocol contract tests
+        run: python -m unittest discover -s tests -p "test_phase3_resistance_rejection_robustness_v1.py" -v
+      - name: Download and verify frozen cohort and path artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/evidence/ledger /tmp/evidence/path /tmp/robustness
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15265023491/zip" -o /tmp/evidence/ledger.zip
+          echo "0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935  /tmp/evidence/ledger.zip" | sha256sum --check
+          unzip -q /tmp/evidence/ledger.zip -d /tmp/evidence/ledger
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15412151006/zip" -o /tmp/evidence/path.zip
+          echo "8dc592fab14c1510fa178ee102d9441c4a1109d7f95b539f04c751735ee0939a  /tmp/evidence/path.zip" | sha256sum --check
+          unzip -q /tmp/evidence/path.zip -d /tmp/evidence/path
+          LEDGER="$(find /tmp/evidence/ledger -name 'g0_05_canonical_candidate_ledger.csv' -print -quit)"
+          PATH_CSV="$(find /tmp/evidence/path -name 'phase3_stop_target_path_by_candidate_v1.csv' -print -quit)"
+          test -n "${LEDGER}" && test -n "${PATH_CSV}"
+          python research/phase3_resistance_rejection_robustness_v1.py --ledger-csv "${LEDGER}" --path-csv "${PATH_CSV}" --out-dir /tmp/robustness
+          sha256sum /tmp/robustness/* > /tmp/robustness/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-resistance-rejection-robustness-${{ github.run_id }}
+          path: /tmp/robustness/
+          if-no-files-found: error
+          retention-days: 90
