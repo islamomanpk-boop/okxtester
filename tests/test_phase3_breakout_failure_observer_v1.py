@@ -70,7 +70,8 @@ def source(direction="UPPER", available=FIFTEEN_MIN_MS):
         "asset": "BTC",
         "boundary_side": direction,
         "side": side,
-        "signal_time_ms": available,
+        "signal_candle_open_ts_ms": available - FIFTEEN_MIN_MS,
+        "signal_candle_close_ts_ms": available,
         "signal_available_at_ts_ms": available,
         "frozen_upper_boundary": 110.0,
         "frozen_lower_boundary": 90.0,
@@ -206,7 +207,7 @@ def test_future_or_unproven_context_is_rejected():
 def test_source_signal_time_must_equal_completed_close_availability():
     observer = FailedBreakoutObserver("BTC")
     invalid = source()
-    invalid["signal_time_ms"] -= FIFTEEN_MIN_MS
+    invalid["signal_candle_close_ts_ms"] -= FIFTEEN_MIN_MS
     with pytest.raises(ValueError, match="same completed 15m close"):
         observer.add_source_breakout(invalid)
 
@@ -220,7 +221,7 @@ def test_failed_upper_breakout_uses_original_boundary_and_first_return_only():
     )
     assert len(first) == 1
     assert first[0]["confirmation_status"] == "CONFIRMED"
-    assert first[0]["signal_time_ms"] == src["signal_time_ms"]
+    assert first[0]["signal_time_ms"] == src["signal_candle_close_ts_ms"]
     assert first[0]["horizon_end_ts_ms"] == src["signal_time_ms"] + FAILURE_HORIZON_MS
     assert first[0]["side"] == "SHORT"
     assert first[0]["original_boundary"] == 110.0
