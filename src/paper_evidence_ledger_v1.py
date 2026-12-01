@@ -15,9 +15,14 @@ from typing import Any
 
 SCHEMA_VERSION = "paper-evidence-ledger-v1"
 GENESIS_HASH = "0" * 64
+CANDIDATE_EVENT_TYPES = {
+    "candidate_source_observed", "candidate_available",
+    "candidate_disposition", "candidate_cluster_finalized",
+}
 ALLOWED_EVENT_TYPES = {
     "market_candle", "connection", "collector_health",
     "signal", "order_intent", "order_state", "paper_fill",
+    *CANDIDATE_EVENT_TYPES,
 }
 PAPER_FILL_BASES = {"MODELLED", "VENUE_PAPER", "SYNTHETIC_TEST"}
 
@@ -138,6 +143,42 @@ class PaperEvidenceLedger:
         if event_type in {"order_intent", "order_state", "paper_fill"}:
             if payload.get("execution_mode") != "PAPER":
                 raise ValueError("Order lifecycle records must declare execution_mode=PAPER")
+        if event_type in CANDIDATE_EVENT_TYPES:
+            if payload.get("candidate_event_schema_version") != "PAPER_PROSPECTIVE_CANDIDATE_EVENT_V1":
+                raise ValueError("Candidate evidence requires the prospective candidate event schema")
+            if payload.get("event_origin") != "PROSPECTIVE_MARKET_OBSERVATION":
+                raise ValueError("Candidate evidence must be prospective market observation only")
+            if payload.get("execution_mode") != "NONE":
+                raise ValueError("Candidate observation events must declare execution_mode=NONE")
+            candidate_id = payload.get("candidate_id")
+            if (not isinstance(candidate_id, str) or len(candidate_id) != 64
+                    or any(ch not in "0123456789abcdef" for ch in candidate_id)):
+                raise ValueError("Candidate evidence requires a lowercase SHA-256 candidate_id")
+            forbidden_order_fields = {
+                "live_order_id", "exchange_order_id", "order_id",
+                "order_link_id", "clOrdId", "ordId",
+            }
+            if forbidden_order_fields.intersection(payload):
+                raise ValueError("Candidate observation events cannot contain order identifiers")
+            expected_id_field = {
+                "candidate_source_observed": "candidate_source_observed_event_id",
+                "candidate_available": "candidate_available_event_id",
+                "candidate_disposition": "candidate_disposition_event_id",
+                "candidate_cluster_finalized": "candidate_cluster_finalized_event_id",
+            }[event_type]
+            if payload.get(expected_id_field) != event_id:
+                raise ValueError(f"{event_type} event_id does not match its deterministic payload identity")
+            if event_type == "candidate_available" and (
+                payload.get("candidate_state") != "ELIGIBLE"
+                or payload.get("candidate_status") != "ELIGIBLE_FOR_FURTHER_VALIDATION"
+            ):
+                raise ValueError("candidate_available requires an eligible candidate state")
+            if event_type == "candidate_disposition" and (
+                payload.get("candidate_state") not in {"REJECTED", "EXPIRED", "CENSORED"}
+            ):
+                raise ValueError("candidate_disposition requires a terminal reject/expire/censor state")
+            if event_type == "candidate_cluster_finalized" and payload.get("overlap_cluster_status") != "FINALIZED":
+                raise ValueError("candidate_cluster_finalized requires finalized overlap metadata")
         if event_type == "paper_fill":
             if payload.get("fill_basis") not in PAPER_FILL_BASES:
                 raise ValueError("paper_fill requires an explicit supported fill_basis")
@@ -176,3 +217,43 @@ class PaperEvidenceLedger:
         self.sequence += 1
         self.previous_hash = record["event_hash"]
         return record
+
+    def append_idempotent(
+        self,
+        event_type: str,
+        payload: dict[str, Any],
+        *,
+        event_id: str,
+        event_time_utc: str,
+        received_at_utc: str,
+        instrument: str | None = None,
+    ) -> dict[str, Any]:
+        """Append once; on deterministic replay, return the matching prior record.
+
+        The event identity, type, payload, event time and instrument must match.
+        A different receipt timestamp is accepted as a replay of the same fact.
+        """
+        if not isinstance(event_id, str) or not event_id.strip():
+            raise ValueError("append_idempotent requires a non-empty deterministic event_id")
+        if event_id not in self._event_ids:
+            return self.append(
+                event_type, payload, event_time_utc=event_time_utc,
+                received_at_utc=received_at_utc, instrument=instrument,
+                event_id=event_id,
+            )
+        expected_time = normalise_utc(event_time_utc, "event_time_utc")
+        with self.path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                record = json.loads(line)
+                if record.get("event_id") != event_id:
+                    continue
+                if (
+                    record.get("event_type") == event_type
+                    and record.get("payload") == payload
+                    and record.get("event_time_utc") == expected_time
+                    and record.get("instrument") == instrument
+                ):
+                    return record
+                raise ValueError("deterministic event_id replay conflicts with existing ledger evidence")
+        raise ValueError("event_id index and ledger contents disagree")
+
