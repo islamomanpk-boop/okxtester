@@ -332,6 +332,8 @@ class FailedBreakoutObserver:
             raise ValueError("failed-breakout source must be a BREAKOUT_CONTINUATION candidate")
         if source.get("candidate_status") != "ELIGIBLE_FOR_FURTHER_VALIDATION":
             raise ValueError("failed-breakout source candidate is not eligible")
+        if not isinstance(source.get("repeated_signal_group_id"), str) or not source["repeated_signal_group_id"]:
+            raise ValueError("failed-breakout source must inherit a repeated-signal group")
         candidate_rule_version = source.get("candidate_rule_version")
         if candidate_rule_version != "G0_05_CANDIDATE_RULE_V1":
             raise ValueError("unsupported G0-05 source candidate rule version")
@@ -389,7 +391,10 @@ class FailedBreakoutObserver:
                 if source["status"] == "PENDING" and ts >= source["signal_available_at_ts_ms"]:
                     source["status"] = "CENSORED"
                     self.censored_source_ids.add(source_id)
-                    result = self._result(source, "CENSORED", "MISSING_OR_GAPPED_MINUTES")
+                    result = self._result(
+                        source, "CENSORED", "MISSING_OR_GAPPED_MINUTES",
+                        event_observed_at_ts_ms=current["available_at_ts_ms"],
+                    )
                     self.results.append(result)
                     emitted.append(copy.deepcopy(result))
         # The first post-signal 15m bar must open exactly when the source
@@ -400,7 +405,10 @@ class FailedBreakoutObserver:
                 if source["status"] == "PENDING" and ts > source["signal_available_at_ts_ms"]:
                     source["status"] = "CENSORED"
                     self.censored_source_ids.add(source_id)
-                    result = self._result(source, "CENSORED", "MISSING_OR_GAPPED_MINUTES")
+                    result = self._result(
+                    source, "CENSORED", "MISSING_OR_GAPPED_MINUTES",
+                    event_observed_at_ts_ms=current["available_at_ts_ms"],
+                )
                     self.results.append(result)
                     emitted.append(copy.deepcopy(result))
         for source_id, source in self.sources.items():
@@ -411,7 +419,10 @@ class FailedBreakoutObserver:
                 continue
             if close_available >= source["horizon_end_ts_ms"]:
                 source["status"] = "NOT_CONFIRMED"
-                result = self._result(source, "NOT_CONFIRMED", "FULL_12H_WINDOW_NO_RETURN")
+                result = self._result(
+                    source, "NOT_CONFIRMED", "FULL_12H_WINDOW_NO_RETURN",
+                    event_observed_at_ts_ms=source["horizon_end_ts_ms"],
+                )
                 self.results.append(result)
                 emitted.append(copy.deepcopy(result))
                 continue
@@ -439,7 +450,10 @@ class FailedBreakoutObserver:
                 if not flags:
                     flags.append("NONE")
                 source["status"] = "CONFIRMED"
-                result = self._result(source, "CONFIRMED", None)
+                result = self._result(
+                    source, "CONFIRMED", None,
+                    event_observed_at_ts_ms=close_available,
+                )
                 result.update({
                     "confirmation_candle_open_ts_ms": ts,
                     "confirmation_available_at_ts_ms": close_available,
@@ -457,7 +471,10 @@ class FailedBreakoutObserver:
         return emitted
 
     @staticmethod
-    def _result(source: dict, status: str, reason: str | None) -> dict:
+    def _result(
+        source: dict, status: str, reason: str | None,
+        *, event_observed_at_ts_ms: int,
+    ) -> dict:
         result = {
             "event_type": "FAILED_BREAKOUT_OBSERVATION",
             "source_breakout_candidate_id": source["candidate_id"],
@@ -470,6 +487,7 @@ class FailedBreakoutObserver:
             "repeated_signal_group_id": source["repeated_signal_group_id"],
             "confirmation_status": status,
             "disposition_reason": reason,
+            "event_observed_at_ts_ms": int(event_observed_at_ts_ms),
             "execution_mode": "NONE",
         }
         return result
@@ -488,7 +506,13 @@ class FailedBreakoutObserver:
                 status, reason = "CENSORED", "SOURCE_END_BEFORE_RESOLUTION"
                 self.censored_source_ids.add(source_id)
             source["status"] = status
-            result = self._result(source, status, reason)
+            result = self._result(
+                source, status, reason,
+                event_observed_at_ts_ms=(
+                    source["horizon_end_ts_ms"]
+                    if status == "NOT_CONFIRMED" else through
+                ),
+            )
             self.results.append(result)
             emitted.append(copy.deepcopy(result))
         return emitted
