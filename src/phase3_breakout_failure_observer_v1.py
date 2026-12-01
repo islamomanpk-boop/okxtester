@@ -271,6 +271,15 @@ class FailedBreakoutObserver:
                     source["status"] = "CENSORED"
                     self.censored_source_ids.add(source_id)
                     emitted.append(self._result(source, "CENSORED", "MISSING_OR_GAPPED_MINUTES"))
+        # The first post-signal 15m bar must open exactly when the source
+        # breakout becomes available. Without a prior stream bar, a late
+        # first observation cannot prove that the intervening window existed.
+        if self.last_bar_open_ms is None:
+            for source_id, source in self.sources.items():
+                if source["status"] == "PENDING" and ts > source["signal_available_at_ts_ms"]:
+                    source["status"] = "CENSORED"
+                    self.censored_source_ids.add(source_id)
+                    emitted.append(self._result(source, "CENSORED", "MISSING_OR_GAPPED_MINUTES"))
         for source_id, source in self.sources.items():
             if source["status"] != "PENDING":
                 continue
