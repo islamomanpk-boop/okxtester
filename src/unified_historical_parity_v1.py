@@ -217,6 +217,8 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
 
     def consume(minute: dict):
         nonlocal cascade_mismatch, last_ts
+        nonlocal phase3_15m_mismatches, phase3_4h_mismatches
+        nonlocal phase3_4h_max_abs_vol_diff, phase3_4h_max_rel_vol_diff
         last_ts = minute["ts"]
         actual = agg.observe_minute(minute)
         oracle_bars = {
