@@ -13,7 +13,7 @@ class Phase4Tests(unittest.TestCase):
         lo=np.array([8,7,6,7,8,7,6,7,8],float)
         x=structure_labels(hi,lo,ts,BAR_MS)
         self.assertTrue(pd.isna(x.iloc[3].high_pivot_1_ts_ms))
-        self.assertEqual(x.iloc[4].high_pivot_1_ts_ms,int(ts[2]))
+        self.assertEqual(x.iloc[4].high_pivot_2_ts_ms,int(ts[2]))
         hi[3]=10
         tied=structure_labels(hi,lo,ts,BAR_MS)
         self.assertTrue(pd.isna(tied.iloc[4].high_pivot_1_ts_ms))
