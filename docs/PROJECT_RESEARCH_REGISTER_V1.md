@@ -1397,3 +1397,17 @@ Assessment: `docs/research_checkpoints/2026-12-01_phase3_research_only_completio
 G0-07/G0-09 are accepted limitations by user approval. G0-03 exact funding assessment mark/time and G0-08 historical effective-dated fee/instrument metadata remain unresolved. Recommendation: for a restricted research-only closeout, retain G0-03/G0-08 as limitations too, without repeating coverage/fee probes. They remain blockers to executable cost/funding/PnL claims.
 
 **Await explicit user decision** on accepting G0-03/G0-08 as limitations and closing Phase 3 at research-only scope. No automatic Phase 1 handoff. Gate 0 remains CONDITIONAL HOLD; no Gate 2–7 technical completion or profitability claim.
+
+## 13. Phase 3 Strategy Discovery kickoff — 2026-12-01
+
+**Status:** STARTED — exploratory protocol frozen; results not yet reviewed.
+
+- Frozen protocol: `docs/research_checkpoints/2026-12-01_phase3_strategy_discovery_protocol_v1.md`.
+- Protocol commit: `d84280bb9f4247163c0603713168b757d887c248`.
+- Population: existing frozen G0-05 ledger only (4,947 ledger rows; 2,856 eligible candidate IDs), five assets BTC/ETH/SOL/DOGE/AVAX.
+- Separate families: breakout continuation, failed-breakout reversal, resistance rejection, support rejection.
+- Method: synthesize existing entry-opportunity, path-feasibility, conditional E1/E2, and family/asset/side/cluster evidence. Preserve distinct entry/fill scenarios and their differing path start conventions. Count overlap clusters as dependence groups, not automatically independent events.
+- No new candidate generation, broad fee/funding/L2 audit, entry-variant expansion, parameter optimization, PnL backtest, profitability claim, or OOS inspection.
+- Decision labels: FOLLOW-UP CANDIDATE, WEAKENED / DO NOT PROMOTE, or UNRESOLVED. No family is selected at kickoff.
+
+**Next action:** implement and test the reproducible evidence synthesis, then archive its output, provenance, interpretation and family-by-family disposition. Gate 0 remains CONDITIONAL HOLD; Gate 2–7 statuses are unchanged. This kickoff does not close Phase 3 or authorize Phase 1.
