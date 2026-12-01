@@ -1411,3 +1411,15 @@ G0-07/G0-09 are accepted limitations by user approval. G0-03 exact funding asses
 - Decision labels: FOLLOW-UP CANDIDATE, WEAKENED / DO NOT PROMOTE, or UNRESOLVED. No family is selected at kickoff.
 
 **Next action:** implement and test the reproducible evidence synthesis, then archive its output, provenance, interpretation and family-by-family disposition. Gate 0 remains CONDITIONAL HOLD; Gate 2–7 statuses are unchanged. This kickoff does not close Phase 3 or authorize Phase 1.
+
+## 13.1 Phase 3 Strategy Discovery results — 2026-12-01
+
+Checkpoint: `docs/research_checkpoints/2026-12-01_phase3_strategy_discovery_results_v1.md`.
+
+- Reproducible synthesis workflow run `46575499076` SUCCESS; 7/7 tests passed; output artifact `15452582200`; ZIP SHA-256 `1ef46a1d48de3c35e18d90ed761f2c3156cd71a4d4118f621639e0d3048c1cad`. All four frozen input archives were SHA-256-verified in the workflow.
+- Frozen population remains 2,856 eligible candidates / 855 overlap clusters / five assets. No candidates were regenerated and no parameter grid or new data were introduced.
+- Fixed E3-3m / existing family target / OUTER_OF_BOTH screen: breakout continuation 871 valid (56.7% stop-first, 5.5% target-first, 37.8% no barrier); failed-breakout reversal 625 (54.1%, 15.8%, 30.1%); resistance rejection 490 (40.8%, 24.1%, 35.1%); support rejection 437 (45.5%, 17.2%, 37.3%).
+- Dispositions: breakout continuation WEAKENED / DO NOT PROMOTE; failed-breakout reversal UNRESOLVED; resistance rejection FOLLOW-UP CANDIDATE only; support rejection UNRESOLVED.
+- Resistance rejection midpoint target-first paths appear in all five assets (21.6–26.9% candidate-level by asset); 34 target-first cluster groups, 55 stop-first, 42 no-barrier and 88 mixed out of 219 target-model-specific cluster groups. This warrants a bounded robustness question only, not strategy selection.
+- Next: commit a separate pre-analysis protocol for a time-segment / overlap-cluster robustness review of resistance rejection, defining segmentation and stopping rules before subgroup outcome inspection. Keep the frozen candidate, entry, stop and target definitions. Do not inspect reserved final OOS.
+- E0/E3 and E1/E2 timing/fill bases remain separate; E1/E2 touches are not verified fills. No PnL/profitability/live-readiness claim. Gate 0 CONDITIONAL HOLD; G0-03/G0-08 unresolved, G0-07/G0-09 accepted only as research limitations; no phase handoff.
