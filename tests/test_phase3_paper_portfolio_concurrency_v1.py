@@ -85,6 +85,18 @@ class PortfolioConcurrencyTests(unittest.TestCase):
         p=policy(); p.pop("max_total_open_risk_fraction")
         self.assertEqual(validate_portfolio_concurrency(p,[])["status"],"BLOCKED_POLICY_INCOMPLETE")
 
+    def test_fraction_caps_above_one_are_rejected(self):
+        for field in ("max_total_open_risk_fraction", "max_overlap_cluster_exposure_fraction"):
+            with self.subTest(field=field):
+                p=policy(); p[field]="1.01"
+                with self.assertRaises(ValueError):
+                    validate_portfolio_concurrency(p,[])
+
+    def test_individual_risk_fraction_above_one_blocks(self):
+        r=validate_portfolio_concurrency(policy(),[pos(risk="1.01")])
+        self.assertFalse(r["valid"])
+        self.assertIn("positions[0] risk_fraction must not exceed 1",r["errors"])
+
     def test_invalid_decimal_and_direction_block(self):
         p=pos(); p["risk_fraction"]="NaN"; p["direction"]="SIDEWAYS"
         r=validate_portfolio_concurrency(policy(),[p])
