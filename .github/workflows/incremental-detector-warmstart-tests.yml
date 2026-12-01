@@ -5,7 +5,9 @@ on:
     branches: [detector-warmstart-v1]
     paths:
       - "src/incremental_structure_state_v1.py"
+      - "src/incremental_er_rv_state_v1.py"
       - "tests/test_incremental_structure_state_v1.py"
+      - "tests/test_incremental_er_rv_state_v1.py"
       - ".github/workflows/incremental-detector-warmstart-tests.yml"
   pull_request:
     branches: [paper-trading-v1]
@@ -30,6 +32,6 @@ jobs:
       - name: Install pinned scientific test dependencies
         run: python -m pip install "numpy==2.2.6" "pandas==2.2.3"
       - name: Compile
-        run: python -m py_compile src/incremental_structure_state_v1.py tests/test_incremental_structure_state_v1.py
+        run: python -m py_compile src/incremental_structure_state_v1.py src/incremental_er_rv_state_v1.py tests/test_incremental_structure_state_v1.py tests/test_incremental_er_rv_state_v1.py
       - name: Run incremental structure tests
-        run: python -m unittest discover -s tests -p "test_incremental_structure_state_v1.py" -v
+        run: python -m unittest discover -s tests -p "test_incremental_*_state_v1.py" -v
