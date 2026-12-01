@@ -1,7 +1,7 @@
 # Prospective Paper-Trading Programme V1 — Scope and Build Plan
 
 **Date:** 2026-12-01  
-**Status:** USER-AUTHORIZED PROGRAMME; IMPLEMENTATION NOT YET STARTED  
+**Status:** USER-AUTHORIZED PROGRAMME; STAGES 0–2 TECHNICALLY COMPLETE; STAGE 3 PROTOCOL NOT YET FROZEN  
 **Research repository:** `islamomanpk-boop/okxtester`  
 **Branch:** `paper-trading-v1`  
 **Base:** `price-action-v1` at `2898a0c1657d2f695bd35ab5cc6936298ffab7e4`
@@ -121,12 +121,15 @@ The duration and sample sufficiency rule must be frozen before looking at outcom
 
 Stop and preserve the evidence if source hashes/identity cannot be verified, a candle gap or duplicate cannot be reconciled, restart changes event identity, the hash chain fails, storage/resource limits are approached, a future context is detected, or a required paper-order rule is not frozen. Report the exact blocker; do not silently repair data or widen scope.
 
-## 8. Current status
+## 8. Current status — updated 2026-12-01
 
-- Programme authorized by the user.
-- Isolated implementation branch created from the canonical research head.
-- No code has been merged from PR #6 or PR #7.
-- Stage 1 candle-only collector and hash-chain ledger implemented; exact-head CI passed 18 tests (run 46660114563).
-- No live OKX capture or VPS runtime test has been performed.
-- No paper orders, modelled fills, PnL or strategy conclusions exist.
-- Existing project gate statuses remain unchanged.
+- Programme authorized by the user; implementation remains isolated on `paper-trading-v1`.
+- No code or history has been merged from PR #6 or PR #7.
+- Stage 1 source/integrity foundation: implemented and CI-validated. Latest paper candle / evidence-ledger workflow [46673661274](https://github.com/islamomanpk-boop/okxtester/actions/runs/46673661274) passed.
+- Stage 2 prospective Phase 3 candidate lifecycle: **technical acceptance passed**. Exact-head workflow [46677457318](https://github.com/islamomanpk-boop/okxtester/actions/runs/46677457318) passed all 18 steps, including frozen G0-04/G0-05 reference reconciliation, all four family routes, source-minute provenance, first-minute resolution, failed-breakout linkage, idempotent evidence append, engine checkpoint/restore and replay-runner safety.
+- The independent main research execution-scenario audit also passed: [46598128678](https://github.com/islamomanpk-boop/okxtester/actions/runs/46598128678). It reconciled 149,514 frozen OHLC scenario rows with exact key coverage; it does not prove actual fills or profitability.
+- The Stage 3 paper-order protocol is **not yet frozen**. It must reuse the existing E0/E1/E2/E3 and execution-aware simulation contracts rather than inventing new entry definitions.
+- No live OKX capture, VPS runtime pilot, paper-order intent, modelled fill, PnL or strategy conclusion has been produced.
+- No formal Phase 3/Gate 0–7 status has changed. Gate 0 remains CONDITIONAL HOLD.
+
+The next bounded task is to write and synthetically validate the Stage 3 paper-order protocol. Any unresolved order-sizing, concurrency or fill policy keeps paper-fill generation disabled. Stage 4 capture and Stage 5 observation remain blocked until their explicit prerequisites are accepted.
