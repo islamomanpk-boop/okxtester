@@ -87,6 +87,87 @@ def inspect_csv_stream(stream, member_name):
             "action_counts":dict(action),"side_counts":dict(side),"sample_rows":samples}
 
 
+def inspect_ndjson_stream(stream, member_name):
+    actions=collections.Counter()
+    inst_ids=collections.Counter()
+    snapshot_asks=[]; snapshot_bids=[]; snapshot_ts=[]
+    update_asks_rows=0; update_bids_rows=0; update_both_empty=0
+    update_zero_ask_ops=0; update_zero_bid_ops=0
+    snapshot_empty_asks=0; snapshot_empty_bids=0
+    snapshot_missing_asks=0; snapshot_missing_bids=0
+    count=0; parse_errors=0; first_ts=None; last_ts=None; prev_ts=None
+    distinct_ts=0; monotonic_violations=0; fields=set(); samples=[]
+    for raw in stream:
+        if not raw.strip(): continue
+        try: obj=json.loads(raw)
+        except Exception:
+            parse_errors+=1
+            continue
+        if not isinstance(obj,dict):
+            parse_errors+=1
+            continue
+        count+=1
+        fields.update(obj.keys())
+        if len(samples)<2:
+            samples.append({k:(len(v) if isinstance(v,list) else v) for k,v in obj.items()})
+        action=str(obj.get("action",""))
+        actions[action]+=1
+        if obj.get("instId"): inst_ids[str(obj["instId"])]+=1
+        ts=obj.get("ts")
+        if ts not in (None,""):
+            ts=str(ts)
+            if first_ts is None: first_ts=ts
+            if ts!=prev_ts: distinct_ts+=1
+            try:
+                if prev_ts is not None and int(ts)<int(prev_ts): monotonic_violations+=1
+            except ValueError: pass
+            prev_ts=ts; last_ts=ts
+        asks=obj.get("asks")
+        bids=obj.get("bids")
+        if action=="snapshot":
+            if asks is None: snapshot_missing_asks+=1
+            else:
+                snapshot_asks.append(len(asks))
+                if len(asks)==0: snapshot_empty_asks+=1
+            if bids is None: snapshot_missing_bids+=1
+            else:
+                snapshot_bids.append(len(bids))
+                if len(bids)==0: snapshot_empty_bids+=1
+            if ts not in (None,""):
+                try: snapshot_ts.append(int(ts))
+                except ValueError: pass
+        elif action=="update":
+            if asks: update_asks_rows+=1
+            if bids: update_bids_rows+=1
+            if not asks and not bids: update_both_empty+=1
+            if isinstance(asks,list):
+                update_zero_ask_ops += sum(1 for x in asks if len(x)>1 and str(x[1]) in ("0","0.0"))
+            if isinstance(bids,list):
+                update_zero_bid_ops += sum(1 for x in bids if len(x)>1 and str(x[1]) in ("0","0.0"))
+    def stats(values):
+        if not values: return {"min":None,"median":None,"max":None}
+        ordered=sorted(values)
+        return {"min":min(values),"median":ordered[len(ordered)//2],"max":max(values)}
+    intervals=[(snapshot_ts[i]-snapshot_ts[i-1]) for i in range(1,len(snapshot_ts))]
+    return {
+        "member":member_name,"format":"NDJSON","rows":count,"parse_errors":parse_errors,
+        "record_fields":sorted(fields),"action_counts":dict(actions),"instrument_counts":dict(inst_ids),
+        "first_timestamp":first_ts,"last_timestamp":last_ts,"consecutive_timestamp_groups":distinct_ts,
+        "timestamp_order_violations":monotonic_violations,
+        "snapshot_count":actions.get("snapshot",0),"update_count":actions.get("update",0),
+        "snapshot_ask_depth":stats(snapshot_asks),"snapshot_bid_depth":stats(snapshot_bids),
+        "snapshot_empty_asks":snapshot_empty_asks,"snapshot_empty_bids":snapshot_empty_bids,
+        "snapshot_missing_asks":snapshot_missing_asks,"snapshot_missing_bids":snapshot_missing_bids,
+        "snapshot_interval_ms":stats(intervals),
+        "update_records_with_ask_changes":update_asks_rows,
+        "update_records_with_bid_changes":update_bids_rows,
+        "update_records_with_both_sides_empty":update_both_empty,
+        "update_zero_size_ask_operations":update_zero_ask_ops,
+        "update_zero_size_bid_operations":update_zero_bid_ops,
+        "sample_records":samples,
+    }
+
+
 def inspect_archive(blob, filename):
     members=[]
     with tarfile.open(fileobj=io.BytesIO(blob),mode="r:gz") as tf:
@@ -101,6 +182,8 @@ def inspect_archive(blob, filename):
             elif member.name.lower().endswith(".csv.gz"):
                 with gzip.GzipFile(fileobj=extracted,mode="rb") as gz:
                     item.update(inspect_csv_stream(gz,member.name))
+            elif member.name.lower().endswith(".data") or member.name.lower().endswith(".jsonl"):
+                item.update(inspect_ndjson_stream(extracted,member.name))
             else:
                 first=extracted.read(4096)
                 try: preview=first.decode("utf-8")
