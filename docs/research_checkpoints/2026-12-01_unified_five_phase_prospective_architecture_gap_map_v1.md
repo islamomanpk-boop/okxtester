@@ -204,3 +204,28 @@ Therefore G2 remains OPEN: the existing CSV set does not bridge to 2026-12-01, a
 Private read-only/public-history workflow [46703778123](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46703778123) produced a private artifact with 45,247 confirmed 1M bridge candles across BTC/ETH/SOL/DOGE/AVAX, continuous from each VPS CSV endpoint through a common 2026-12-01 17:29 UTC. API/VPS overlap had zero OHLC and `volCcy` mismatches; one unconfirmed current candle per asset was excluded. No VPS file was changed.
 
 The known SOL gap at 2026-08-28 08:30 UTC invalidates the 08:00 4H bar. Starting at the next 4H boundary (12:00 UTC), 571 complete 4H bars are available through the last complete bar on 2026-12-01, exceeding the 565-bar Phase 4/5 warm-up minimum by six bars. This is raw-history sufficiency only; historical aggregation parity and detector state warm-start are not yet accepted.
+
+## 10. Real warm-start and incremental detector parity — accepted 2026-12-01
+
+This section supersedes the earlier open G2/G3 status statements above only for the verified work described here; the original design and historical decision trail are retained.
+
+Private VPS workflow [46724697742](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46724697742) completed successfully. Its derived report and five state snapshots were downloaded and inspected. The acceptance record is `docs/research_checkpoints/2026-12-01_real_five_asset_detector_warmstart_replay_acceptance_v1.md`.
+
+- The common historical source replay and complete 4H/1D aggregation were consumed by the detector harness with pinned source and public-history bridge hashes.
+- BTC, ETH, SOL, DOGE and AVAX all passed independent segmented frozen-batch detector parity with zero mismatches.
+- Total: 12,229 complete 4H observations and 2,034 complete daily bars.
+- SOL's known unconfirmed 2026-08-28 08:30 UTC minute remains excluded; one gap reset is applied and the batch oracle restarts at the corresponding missing intervals.
+- Five integrity-hashed state snapshots were generated. Raw market data was not uploaded; source data was not modified.
+
+### Updated gap disposition
+
+| Gap | Updated status | Remaining work |
+|---|---|---|
+| G1 — shared canonical stream and aggregation | **HISTORICAL PARITY ACCEPTED** for pinned confirmed-only 1M→15M/4H/1D replay | Prospective collector-to-aggregator integration and cross-route single-stream orchestration still require tests |
+| G2 — historical warm-start/source continuity | **ACCEPTED** for five pinned assets through common 2026-12-01 17:29 UTC endpoint | Preserve source pins and confirmed-only gap semantics in prospective handoff; no claim of legacy SOL post-gap equivalence |
+| G3 — incremental Phase 1/2/4/5 state machines | **REAL HISTORICAL PARITY ACCEPTED**; 12,229 4H observations, zero mismatches | Integrate Phase 3 as a separate route; no detector threshold or definition changes |
+| G4 — unified event envelope and reporting | **OPEN** | Common five-route observation envelope, phase/family identity, overlap-preserving reports and combined health/coverage diagnostics |
+| G5 — checkpoint, restart and resource controls | **PARTIAL** | Atomic/recoverable multi-route checkpoint, ledger-bound replay, crash/restart tests and combined VPS resource/stop/alert validation |
+| G6 — Stage and execution boundaries | **HARD-OFF / INCOMPLETE** | Stage 3 policy/protocol gates remain incomplete; preserve order/fill/PnL hard-off and separate runtime approvals |
+
+**Next bounded engineering step:** audit and integrate the accepted Phase 3 four-family prospective engine with the common completed 1M/15M/4H/1D stream while leaving its detector semantics unchanged. Then define one versioned five-phase observation envelope. Do not start a collector or paper observation as part of this integration.
