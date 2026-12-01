@@ -131,5 +131,30 @@ class UnifiedCandleAggregatorTests(unittest.TestCase):
             UnifiedCandleAggregator.restore(payload)
 
 
+    def test_15m_and_4h_ohlcv_match_existing_phase3_aggregator(self):
+        from src.phase3_candle_aggregator_v1 import Phase3CandleAggregator
+
+        unified = UnifiedCandleAggregator("BTC")
+        phase3 = Phase3CandleAggregator("BTC")
+        for i in range(240):
+            record = make_record(BASE_TS + i * MINUTE_MS)
+            common = unified.observe_record(record)["completed_bars"]
+            legacy = phase3.observe_record(record)
+            if common["15m"] is not None:
+                old = legacy["completed_15m_bar"]
+                new = common["15m"]
+                self.assertEqual(new["bar_open_ts_ms"], old["ts"])
+                self.assertEqual(new["available_ts_ms"], old["available_at_ts_ms"])
+                for field in ("open", "high", "low", "close", "vol"):
+                    self.assertEqual(new[field], old[field])
+            if common["4h"] is not None:
+                old = legacy["completed_4h_bar"]
+                new = common["4h"]
+                self.assertEqual(new["bar_open_ts_ms"], old["ts"] - 240 * MINUTE_MS)
+                self.assertEqual(new["available_ts_ms"], old["ts"])
+                for field in ("open", "high", "low", "close", "vol"):
+                    self.assertEqual(new[field], old[field])
+
+
 if __name__ == "__main__":
     unittest.main()
