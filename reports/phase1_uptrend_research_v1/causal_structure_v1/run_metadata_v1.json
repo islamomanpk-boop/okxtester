@@ -2,10 +2,10 @@
   "study": "Phase 1 causal uptrend price-structure descriptive study V1",
   "protocol": "docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md",
   "protocol_commit_sha": "39123a9de6093e2aa89cc2ea9ee6572fca0dd37d",
-  "code_commit_sha": "a7a2bb91ed77b9e495eb5a8c1bfe0f586fe6ad87",
+  "code_commit_sha": "08ef720488a0577777f2ab993adba6bf648a71a5",
   "preflight_metadata_sha256": "aa72e75f4b3a770e8595ba46277d3f897e034370b972b3b408d20060a0423049",
-  "workflow_run_id": "46588313620",
-  "workflow_run_url": "https://github.com/islamomanpk-boop/okxtester/actions/runs/46588313620",
+  "workflow_run_id": "46588682741",
+  "workflow_run_url": "https://github.com/islamomanpk-boop/okxtester/actions/runs/46588682741",
   "assets": [
     "BTC",
     "ETH",
@@ -111,6 +111,7 @@
   "episode_count": 408,
   "path_row_count": 2040,
   "summary_row_count": 25,
+  "daily_context_forward_summary_row_count": 75,
   "calendar_coverage_row_count": 342,
   "daily_context_summary_row_count": 15,
   "overlap_diagnostics": {
