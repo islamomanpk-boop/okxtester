@@ -31,7 +31,7 @@ The boundary-event reconstruction specifies the state machine over 15m bars and 
 
 **Disposition:** `CAUSALLY_DERIVABLE_WITH_TESTS`, not yet runtime-proven. Before enabling this family, implement and independently test exact snapshot indexing, first-bar suppression, continuity-gap resets, upper/lower independent state, rank reset, touch/rejection/separation boundaries, and deterministic restart. A historical ledger row must not be copied forward as a prospective event.
 
-## 3. Expanding-prior P25/P40 thresholds — algorithm exists; pinned runtime artifact not yet verified
+## 3. Expanding-prior P25/P40 thresholds — exact G0-05 selection and artifact verified
 
 Evidence inspected:
 
@@ -40,9 +40,13 @@ Evidence inspected:
 - For each classified context, calibration uses only strictly earlier contexts with complete 16-row 15m coverage. The expanding policy uses all such prior contexts; the unique-4h population uses one channel-width observation per prior context. Quantiles use NumPy linear interpolation. The minimum is 180 prior contexts. The script's self-test checks the 179/180 warm-up boundary and verifies that the current context is excluded from its own calibration.
 - The workflow writes `causal_thresholds_by_context.csv` and hashes all output files in `run_metadata.json`, but uploads the output as a GitHub Actions artifact with a 14-day retention period.
 
-The reviewed source establishes that a reproducible causal threshold algorithm and a per-context threshold-table output exist. This review has **not** verified the exact G0-05 selected `threshold_policy_id` / `threshold_population_id` against the accepted source-audit manifest, nor pinned a durable threshold CSV and its SHA-256 into this side branch. The older `sideways_detector_original_v1.py` full-sample quantiles are retrospective and must not be substituted.
+The G0-05 source-audit implementation resolves the selected policy explicitly: every rejection event calls `exact_threshold_for_snapshot(..., "EXPANDING_PRIOR", "UNIQUE_4H_FEATURE_ROWS")`. It requires the exact asset/snapshot/policy/population key, refuses a neighboring threshold, checks at least 180 prior contexts, and requires the last prior context to be strictly earlier than the snapshot. The same source audit verifies the 15m joined population separately and does not substitute it for the selected unique-4h population.
 
-**Disposition:** `ALGORITHM_AVAILABLE; EXACT_POLICY_AND_DURABLE_ARTIFACT_UNVERIFIED`. Do not implement a threshold consumer until the G0-05 source manifest and canonical threshold policy are reconciled. Then either pin the exact generated table plus manifest/hash, or build a prequential state machine and prove row-for-row equivalence to the pinned table.
+The exact G0-04 artifact was located and downloaded from run `45756061179` / artifact `15087542445`. GitHub reports it unexpired through `2026-12-10T04:36:54Z`; artifact ZIP SHA-256 is `ef6204b546b49880675514ff76b4f6cb86e2821ba2b0d1d5412549927388f0a1`. Its metadata confirms code revision `86b49598d676b6ab00649bf31d4490ffbb1e608f`, baseline `20/20`, and 569,125 common 1m timestamps. The exact `causal_thresholds_by_context.csv` is 8,109,282 bytes with SHA-256 `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d`; it contains 65,310 rows, as independently required by the G0-05 source audit. The G0-05 audit validates all six policy/population variants and their stored flags, and selects only `EXPANDING_PRIOR` + `UNIQUE_4H_FEATURE_ROWS` for rejection dispositions.
+
+The older `sideways_detector_original_v1.py` full-sample quantiles are retrospective and must not be substituted.
+
+**Disposition:** `EXACT_POLICY_AND_PINNED_ARTIFACT_VERIFIED`. The exact historical threshold source is now identified and its artifact/hash is pinned in this report. A prospective consumer still needs to prove deterministic prequential equivalence; do not assume that the historical artifact alone is a prospective runtime engine.
 
 ## 4. Other causal dependencies
 
@@ -59,9 +63,9 @@ The reviewed source establishes that a reproducible causal threshold algorithm a
 
 Before any candidate generation is considered, perform a source-manifest reconciliation only:
 
-1. Inspect the accepted G0-05 `source_manifest.json` and `source_audit_report.json` to identify the exact detector feature files, 15m source files, selected threshold policy and population, source blob IDs, and SHA-256 manifest ID.
-2. Verify whether the G0-04 `causal_thresholds_by_context.csv` artifact from the accepted run is still available; if not, rerun only the bounded deterministic G0-04 reconstruction under its original pinned inputs and preserve the resulting output hashes. Do not create candidate rows.
-3. Build synthetic state-machine fixtures for prospective rejection boundary-test identity and breakout/failure lifecycle, including gap/restart and exact half-open endpoints.
+1. Reconcile the full accepted G0-05 `source_manifest.json` / `source_audit_report.json` from its retained canonical workflow artifact, including its final manifest ID and all input SHA-256 values. The selected threshold policy/population is no longer unknown: `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS`.
+2. Use the now-verified G0-04 threshold CSV SHA-256 `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d` as the exact historical threshold source. Do not regenerate it unless its original artifact expires or an independent byte-equivalence check requires it.
+3. Build synthetic state-machine fixtures for prospective rejection boundary-test identity and breakout/failure lifecycle, including gap/restart and exact half-open endpoints. Then prove a prequential threshold state machine produces exact per-snapshot values equivalent to the pinned artifact before enabling any prospective family.
 4. Keep any family disabled if a source hash, threshold policy, snapshot, or event identity cannot be reconciled exactly.
 
 ## 6. Explicit non-goals
