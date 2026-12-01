@@ -36,12 +36,17 @@ collector, evidence ledger, and legacy research execution/portfolio modules.
 
 ## Corrective change
 
-The ledger now exposes `ORDER_LIFECYCLE_RECORDING_ENABLED = False` and rejects
-both direct and idempotent writes of `order_intent`, `order_state`, and
-`paper_fill` with an explicit pending-approval error. The event names remain
-recognised by the read/verification schema for compatibility and audit; no
-new order lifecycle records can be appended through the ledger API while the
-flag is disabled.
+The ledger rejects both direct and idempotent writes of `order_intent`,
+`order_state`, and `paper_fill` unconditionally with an explicit pending-
+approval error. The event names remain recognised by the read/verification
+schema for compatibility and audit; new order lifecycle records cannot be
+appended through the ledger API, even if the informational module flag is
+changed by a caller.
+
+The paper-order protocol emission gate was also hardened to return `False`
+unconditionally after validating caller flag types. Setting its module-level
+execution defaults to truthy values and passing all three caller approvals
+still cannot make the gate return `True`.
 
 The new tests verify all three event types are rejected even when the caller
 declares `execution_mode=PAPER`, and verify idempotent append cannot bypass
@@ -50,14 +55,21 @@ the workflow.
 
 ## Verification
 
-- Paper candle collector / ledger workflow run 46691453588 — SUCCESS.
+- Paper candle collector / ledger workflow run 46692012998 — SUCCESS.
   - Collector tests: 18 passed.
   - Evidence ledger tests: 9 passed.
   - Candidate event recorder tests: 6 passed.
-- Prospective Phase 3 state components workflow run 46691453916 was triggered
-  by the ledger change; its final status is tracked separately.
-- Code commit for the ledger guard: `bed0a96db749d29baf37da528858b9918dd3547a`.
-- Test commit: `1ae03ab932755caaaa92052797d01e3acf406623`.
+- Paper-order protocol workflow run 46691831625 — SUCCESS; 20 tests passed.
+- Prospective Phase 3 state components workflow run 46692012470 was rerun
+  after the ledger guard test import path was corrected; its final status must
+  be verified before closing this audit.
+- The first state-components run after the unconditional ledger guard failed
+  only because the new test patched the wrong import path; the test was fixed
+  to patch `src.paper_evidence_ledger_v1` and rerun.
+- Ledger guard commits: `bed0a96db749d29baf37da528858b9918dd3547a`,
+  `af23c0a42124b6f99613fa02735ac3e5383e0e3f`.
+- Paper-order gate commit: `0e394175b31f7f6df730796962a421111c16a472`.
+- Final test correction commit: `c31dfbb5f9ce4197c0946458c7a9b8e01d2810e5`.
 
 ## Remaining limits
 
