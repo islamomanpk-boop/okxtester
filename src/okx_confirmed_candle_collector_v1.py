@@ -30,6 +30,8 @@ MAX_DURATION_SECONDS = 300
 DEFAULT_MAX_BYTES = 32 * 1024 * 1024
 MAX_ALLOWED_BYTES = 64 * 1024 * 1024
 DEFAULT_MIN_FREE_BYTES = 100 * 1024 * 1024
+MAX_CONFIRMED_CANDLE_LAG_SECONDS = 180
+MIN_CONFIRMED_CANDLE_AGE_SECONDS = 55
 
 
 class CaptureSafetyError(RuntimeError):
@@ -52,6 +54,19 @@ def timestamp_ms_to_utc(value: str | int) -> str:
         ).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     except (TypeError, ValueError, OverflowError, OSError) as exc:
         raise ValueError("Candle timestamp must be a positive UTC minute boundary") from exc
+
+
+def validate_candle_receipt(bar_open_ms: str, received_at_utc: str) -> None:
+    bar_open = datetime.fromtimestamp(int(bar_open_ms) / 1000, tz=timezone.utc)
+    try:
+        received = datetime.fromisoformat(received_at_utc.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("Candle receipt timestamp is invalid") from exc
+    age_seconds = (received.astimezone(timezone.utc) - bar_open).total_seconds()
+    if not MIN_CONFIRMED_CANDLE_AGE_SECONDS <= age_seconds <= MAX_CONFIRMED_CANDLE_LAG_SECONDS:
+        raise CaptureSafetyError(
+            f"Confirmed candle is outside the allowed receipt-age window: {age_seconds:.1f}s"
+        )
 
 
 def validate_candle_row(row: Any) -> list[str]:
@@ -125,6 +140,7 @@ class CandleLedgerTracker:
                             "Existing ledger contains an unapproved instrument"
                         )
                     values = validate_candle_row(row)
+                    validate_candle_receipt(values[0], record["received_at_utc"])
                     key = (inst_id, values[0])
                     row_hash = sha256_hex(canonical_bytes({"row": values}))
                     if key in self.seen:
@@ -147,6 +163,7 @@ class CandleLedgerTracker:
             raise CaptureSafetyError("Refusing to record an unapproved instrument")
         values = validate_candle_row(row)
         bar_open_ms = values[0]
+        validate_candle_receipt(bar_open_ms, received_at_utc)
         key = (inst_id, bar_open_ms)
         row_hash = sha256_hex(canonical_bytes({"row": values}))
         prior_hash = self.seen.get(key)
