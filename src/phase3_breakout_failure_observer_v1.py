@@ -115,16 +115,28 @@ class BreakoutContinuationObserver:
         policy = context.get("threshold_policy_id")
         population = context.get("threshold_population_id")
         prior_count = _integer(context.get("threshold_prior_observation_count"), "context.threshold_prior_observation_count")
-        calibration_start = _integer(context.get("threshold_calibration_start_ts_ms"), "context.threshold_calibration_start_ts_ms")
-        calibration_end = _integer(context.get("threshold_calibration_end_ts_ms"), "context.threshold_calibration_end_ts_ms")
         manifest_id = context.get("source_sha256_manifest_id")
         source_paths = context.get("source_file_paths")
         if policy != "EXPANDING_PRIOR" or population != "UNIQUE_4H_FEATURE_ROWS":
             raise ValueError("unsupported causal threshold policy or population")
+        calibration_start_raw = context.get("threshold_calibration_start_ts_ms")
+        calibration_end_raw = context.get("threshold_calibration_end_ts_ms")
+        if prior_count < 0:
+            raise ValueError("causal threshold prior observation count cannot be negative")
         if prior_count < 180:
-            raise ValueError("causal threshold warm-up is incomplete")
-        if (calibration_start <= 0 or calibration_start % FOUR_HOUR_MS\n                or calibration_end % FOUR_HOUR_MS or calibration_end < calibration_start\n                or calibration_end >= snapshot):
-            raise ValueError("causal threshold calibration must be strictly prior to snapshot")
+            if p25 is not None or p40 is not None or calibration_start_raw is not None or calibration_end_raw is not None:
+                raise ValueError("pre-warmup context cannot carry threshold values or calibration bounds")
+            calibration_start = None
+            calibration_end = None
+        else:
+            if p25 is None or p40 is None:
+                raise ValueError("mature causal context requires both threshold quantiles")
+            calibration_start = _integer(calibration_start_raw, "context.threshold_calibration_start_ts_ms")
+            calibration_end = _integer(calibration_end_raw, "context.threshold_calibration_end_ts_ms")
+            if (calibration_start <= 0 or calibration_start % FOUR_HOUR_MS
+                    or calibration_end % FOUR_HOUR_MS or calibration_end < calibration_start
+                    or calibration_end >= snapshot):
+                raise ValueError("causal threshold calibration must be strictly prior to snapshot")
         if not isinstance(manifest_id, str) or len(manifest_id) != 64 or any(ch not in "0123456789abcdef" for ch in manifest_id):
             raise ValueError("source SHA-256 manifest identity is invalid")
         if not isinstance(source_paths, list) or not source_paths or any(not isinstance(x, str) or not x.strip() for x in source_paths):
