@@ -2,6 +2,13 @@ name: G0-04 Expanding-Prior Threshold Equivalence
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - paper-evidence-v1
+    paths:
+      - .github/workflows/g0-04-expanding-prior-threshold-equivalence.yml
+      - scripts/verify_expanding_prior_threshold_artifact_v1.py
+      - src/expanding_prior_threshold_v1.py
 
 permissions:
   contents: read
