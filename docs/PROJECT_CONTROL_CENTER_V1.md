@@ -61,11 +61,11 @@ The five-asset 1M source preflight and 1M-to-15M/4H aggregation checks are alrea
 
 The Phase 3 closeout preserves the five-asset evidence and all prior artifacts. It does not establish verified fills, execution-grade replay, realized PnL, profitability or live readiness. The full Phase 3 execution programme may be reopened only through a separately scoped decision. Do not repeat broad fee/funding/L2/provenance audits or entry/stop/target variant searches absent a material defect or genuinely new evidence.
 
-### Agreed research sequence
+### Descriptive research sequence — completed
 
-Proceed with Phase 1 → Phase 2 → Phase 4 → Phase 5 for the remaining descriptive regime research. Phase 3's full trading-system validation remains a separately deferred workstream; the restricted Phase 3 research-only scope is not being silently reopened or treated as a technical gate pass.
+The five restricted descriptive regime phases (Phases 1–5) and the five-phase cross-phase synthesis are **COMPLETE**. There is no active descriptive regime phase. The former Phase 1 → Phase 2 → Phase 4 → Phase 5 sequence is a historical plan and is superseded by the archived phase closeouts and synthesis.
 
-Keep all five assets (BTC, ETH, SOL, DOGE, AVAX), preserve negative findings, and keep price-action structure separate from indicator filters. A descriptive phase closeout is not a strategy or profitability claim.
+The full Phase 3 execution-validated trading-system extension remains **DEFERRED / NOT COMPLETE**. Any further work requires a separately scoped decision and must preserve the existing evidence, negative findings, five-asset universe (BTC, ETH, SOL, DOGE, AVAX), and separation of price-action structure from indicator filters. A descriptive phase closeout is not a strategy or profitability claim.
 
 ## 4. Phase 3 controlling documents
 
@@ -228,20 +228,20 @@ The first cross-repository inventory and Gate 1 lifecycle reconciliation are rec
 - Module B formal closeout is complete; its five unbenchmarked lifecycle fields are explicitly restricted to descriptive-only use. Gate 1 is COMPLETE, while Gate 0 remains CONDITIONAL HOLD.
 - The older master checklist and five-gate supporting checklist remain historical aids; the eight-gate roadmap is controlling.
 
-## 10. Immediate next action — reconciled 2026-11-30
+## 10. Current project-control disposition — 2026-12-01
 
-Continue only the **remaining Gate 0 blockers**. The 2026-11-30 item-level reconciliation supersedes older status snapshots in this document: G0-04 and G0-05 are accepted/closed; G0-03, G0-07, G0-08 and G0-09 remain open/partial. Gate 1 is COMPLETE. Gate 0 remains CONDITIONAL HOLD.
+The current project-control decision is recorded in [the final project handoff](research_checkpoints/2026-12-01_final_project_handoff_v1.md) and [the remaining-gate feasibility decision](research_checkpoints/2026-12-01_remaining_gate_feasibility_decision_v1.md).
 
-1. **Do not repeat completed source-data work.** The five-asset 1M-to-15M/4H aggregation checks are already exact for their compared files. Canonical Git/VPS overlap reconciliation established exact OHLC and base-volume mapping for the matched rows. The canonical CSV `vol` is OKX `volCcy` (base-currency volume), not contract count. The new [G0 source-volume semantics code-path audit](research_checkpoints/2026-11-30_g0_source_volume_semantics_code_path_audit_v1.md) confirms the inspected active regime and price-action signal logic does not use volume to make decisions. Do not rerun these audits absent a specific source change or contradiction.
-2. **G0-03 — exact funding assessment mark/time.** The 5,940-event public 1M candle interval-coverage audit and funding integration work are complete. They do not prove the exact mark sampled during each assessment. Keep `candle_close_proxy` explicitly labelled as a proxy. Do not pursue production Main-account API access, request a deposit, or ask for new account exports; use only the already-authorized evidence and record the remaining limitation.
-3. **G0-07 — historical execution realism.** Existing bounded L2 samples do not establish daily archive sequence continuity, empty-side semantics or execution-grade replay; further bulk archive downloads are not justified solely to repeat this uncertainty. Stop-gap and public OHLC source samples remain preliminary. Historical account stop-trigger type, queue position, latency, market impact and executable slippage are not established. Do not claim fills or derive execution costs from visible depth alone.
-4. **G0-08 — fees and effective-dated instrument metadata.** The five-asset demo maker/taker snapshot is already verified and must not be repeated. Main-account SOL/ETH fee deductions are partial observations without maker/taker execution labels. Historical fee attribution and effective-dated tick/lot/minimum-size, contract-value/multiplier and fee-group timelines remain incomplete. Continue the existing prospective public instrument capture; never backdate current values.
-5. **G0-09 — account-specific funding/trigger provenance.** Keep exact historical funding assessment and individual stop-trigger provenance unresolved where the supplied evidence does not establish them. Do not infer either from public market candles or generic current API settings.
-6. **Formal gate decision.** Close each remaining blocker only with reproducible evidence and an explicit acceptance decision. Gate 2 execution-resolution comparison and Gates 3–7 remain sequentially closed until Gate 0 is formally passed. No strategy PnL backtest, live order, fill or trading action is authorized.
+- The five-phase restricted descriptive research sequence and cross-phase synthesis are **COMPLETE**. No descriptive regime phase remains active.
+- The Phase 3 bounded frozen-artifact OHLC scenario reconciliation and independent deterministic audit are complete only at their stated proxy/reproducibility scope.
+- The full execution-validated trading-system programme remains **DEFERRED / NOT COMPLETE**.
+- Gate 0 remains **CONDITIONAL HOLD — NOT PASSED**; Gate 1 is **COMPLETE**; Gate 2 is **NOT FORMALLY COMPLETE**; Gates 3–4 are **PARTIAL**; Gate 5 is **NOT COMPLETE**; Gates 6–7 are **NOT RUN**.
+- No strategy is selected. Verified historical fills, execution-grade replay, realized PnL, profitability, and live readiness have not been established.
 
-**Candidate-generation status:** G0-04 and G0-05 source/causal contract work is accepted/closed under the 2026-11-30 reconciliation. Do not describe candidate generation as still unimplemented. The existing candidate/disposition ledger is not an execution or PnL result and does not unlock Gate 2.
+Do not restart broad fee/funding/L2 scans, repeat completed audits, run strategy PnL on OHLC fill proxies, or treat workflow success as a gate pass. Any future execution-validation work requires a separately scoped decision and genuinely new qualifying evidence or a prospective validation design. Preserve all Gate 0–7 statuses unless a formal evidence-backed gate decision changes them.
 
-**Canonical latest status:** [2026-11-30 Gate 0 supporting-evidence reconciliation](research_checkpoints/2026-11-30_gate0_supporting_evidence_reconciliation_v1.md).
+The detailed 2026-11-30 Gate 0 blocker list below this section is retained as a **historical evidence snapshot**, not the current immediate-next-action instruction. Its limitations remain relevant where referenced by the current remaining-gate feasibility decision.
+ 
 ## Latest Gate 0 evidence update — 2026-11-25
 
 The expanded read-only VPS inventory [45648774228](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/45648774228) completed successfully after the audit was widened to generic source/config files and CSV headers and the event tokens were narrowed to avoid generic-word false positives. It found no candidate evidence in the six inspected categories and no static content keyword hits. This is scoped to the configured VPS/project/repository roots and scan rules; it is not proof of global absence. The earlier generic `reclaim` hit in an unrelated cleanup workflow was reviewed and rejected as a false positive. Full evidence and artifact digest are in research register Section 12.13.
