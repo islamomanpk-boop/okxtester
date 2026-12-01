@@ -18,6 +18,7 @@ class RepeatedSignalGroupTests(unittest.TestCase):
         a = rejection_repeated_signal_group_id("BTC", "LOWER", 100, 3)
         b = rejection_repeated_signal_group_id("BTC", "LOWER", 100, 3)
         self.assertEqual(a, b)
+        self.assertEqual(a, "BTC|rejection|lower|snapshot_100|segment_3")
         self.assertNotEqual(a, rejection_repeated_signal_group_id("BTC", "LOWER", 100, 4))
         self.assertNotEqual(a, rejection_repeated_signal_group_id("BTC", "UPPER", 100, 3))
         self.assertNotEqual(a, rejection_repeated_signal_group_id("ETH", "LOWER", 100, 3))
