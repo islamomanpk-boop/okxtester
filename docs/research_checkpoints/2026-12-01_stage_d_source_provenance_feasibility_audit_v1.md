@@ -46,6 +46,15 @@ Before enabling rejection candidates, perform a bounded historical *population-s
 
 **Updated disposition:** `IDENTITY_STATE_MACHINE_CAUSALLY_DERIVABLE; HISTORICAL_TO_PROSPECTIVE_POPULATION_EQUIVALENCE_UNRESOLVED`. Rejection candidate generation remains disabled pending this comparison. This caveat does not invalidate the accepted G0-05 historical contract or its source audit; it limits how that historical event population can be reused prospectively.
 
+
+## 2B. Historical 15m candle-input provenance — derived source not pinned in G0-05 manifest
+
+The accepted `research/sideways_boundary_events_historical_v1.py` reads 15m OHLCV files from an external `--data-dir` (defaulting to a separate `okx_adaptive_bot/data` directory). It validates columns, OHLC values, timestamp alignment, uniqueness and ordering, but does not calculate or record a SHA-256/Git-blob hash for those 15m input files. The G0-05 source-audit `EXPECTED_BLOBS` and complete source manifest pin the resulting boundary-test ledger, event anatomy, detector feature CSVs, Module A/B files and G0-04/1m source artifacts; they do not pin the raw 15m OHLCV files consumed by the historical boundary reconstruction.
+
+The five 1m input files are pinned in the G0-05 manifest and G0-04 artifact, so a deterministic 15m open-labelled aggregation can be rebuilt from those inputs. However, without the original external 15m file hashes, that rebuild cannot be assumed byte- or event-equivalent to the historical boundary script's original 15m input.
+
+**Disposition:** `HISTORICAL_DERIVED_15M_INPUT_HASHES_NOT_PINNED`. Any bounded historical population-selection reconciliation should derive 15m bars from the pinned 1m source, record the aggregation contract and output hashes, and compare the resulting physical identities with the accepted G0-05 ledger. Common identities can be checked; differences must be separated into expected causal-screen additions, expected retrospective-screen exclusions, and unexplained source/aggregation mismatches. Do not claim exact historical replay equivalence until this reconciliation explains the differences.
+
 ## 3. Expanding-prior P25/P40 thresholds — exact G0-05 selection and artifact verified
 
 Evidence inspected:
@@ -80,9 +89,10 @@ Before any candidate generation is considered, perform a source-manifest reconci
 
 1. The retained canonical G0-05 artifact supplies the exact source manifest ID `8458ca73f07db7d3ff4517123dd0d6b33acb39e99174ecd39056b585a9988c82`, plus report and ledger hashes; no duplicate historical audit is needed absent a specific defect.
 2. Use the verified G0-04 threshold CSV SHA-256 `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d` and selected `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS` policy. Do not regenerate it unless an independent byte-equivalence check requires it.
-3. First resolve the retrospective full-sample rejection pre-screen versus prospective causal cohort population by bounded historical reconciliation across all 4h snapshots. Then build synthetic state-machine fixtures for the prospective boundary identity and breakout/failure lifecycle, including gap/restart and exact half-open endpoints.
-4. Prove the prequential threshold state machine produces exact per-snapshot values equivalent to the pinned artifact before enabling any prospective family.
-5. Keep rejection candidate generation disabled if the prospective-vs-historical population delta is unexplained; keep all families disabled if any source hash, threshold policy, snapshot, or event identity cannot be reconciled exactly.
+3. First resolve the retrospective full-sample rejection pre-screen versus prospective causal cohort population by bounded historical reconciliation across all 4h snapshots, deriving 15m bars from the pinned 1m files because original 15m input hashes are not present in the accepted G0-05 manifest. Separate causal-screen population differences from raw 15m-source/aggregation differences.
+4. Then build synthetic state-machine fixtures for the prospective boundary identity and breakout/failure lifecycle, including gap/restart and exact half-open endpoints.
+5. Prove the prequential threshold state machine produces exact per-snapshot values equivalent to the pinned artifact before enabling any prospective family.
+6. Keep rejection candidate generation disabled if the prospective-vs-historical population delta or 15m source/aggregation delta is unexplained; keep all families disabled if any source hash, threshold policy, snapshot, or event identity cannot be reconciled exactly.
 
 ## 6. Explicit non-goals
 
