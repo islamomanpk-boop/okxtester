@@ -206,3 +206,18 @@ The source-gap treatment is explicit: the known SOL 2026-08-28 08:30 UTC unconfi
 CI run [46724263367](https://github.com/islamomanpk-boop/okxtester/actions/runs/46724263367) completed SUCCESS: all 24 primitive/context tests and both synthetic end-to-end replay-oracle tests passed (26 total). The synthetic historical fixture includes a 4H gap and a corresponding missing daily bar; all incremental labels and context matched the segmented batch reference with zero mismatches. A deliberate label corruption was also detected by the audit.
 
 **Still open:** the real five-asset pinned VPS/REST historical replay has not yet been run through this detector harness. Historical detector parity and warm-start state snapshots remain NOT ACCEPTED until the private VPS workflow completes and its five per-asset reports/checkpoints are inspected. No paper observation clock or collector is authorized.
+
+## 13. Real five-asset historical parity acceptance — 2026-12-01
+
+The four incremental phase projections and their shared daily-context envelope are now implemented and accepted at real historical replay scope on branch `detector-warmstart-v1`.
+
+- Primitive and context CI: [46722930877](https://github.com/islamomanpk-boop/okxtester/actions/runs/46722930877), 24 synthetic tests passed.
+- End-to-end gap-aware replay oracle CI: [46724263367](https://github.com/islamomanpk-boop/okxtester/actions/runs/46724263367), 26 tests passed, including synthetic gap segmentation and deliberate mismatch detection.
+- Real five-asset VPS replay: [46724697742](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46724697742), SUCCESS. The derived report and state snapshots were downloaded and inspected.
+- All five assets present; 12,229 complete 4H observations and 2,034 complete 1D bars; independent segmented frozen-batch mismatch count is zero for each asset.
+- SOL has one confirmed-source gap reset. The known unconfirmed 2026-08-28 08:30 UTC minute remains excluded; no cross-gap pivot or rolling history is carried.
+- Per-asset state checkpoint hashes match between report and snapshot. Raw market data was not uploaded and source files were not modified.
+
+Full evidence and hashes: `docs/research_checkpoints/2026-12-01_real_five_asset_detector_warmstart_replay_acceptance_v1.md`.
+
+**Updated disposition:** Phase 1/2/4/5 incremental detector logic, causal daily context and real five-asset historical parity are ACCEPTED for the pinned confirmed-only dataset. This does not yet mean the Phase 3 route is integrated, that a unified five-route observation envelope is accepted, or that combined runtime checkpoint/resource recovery has passed. The original Phase 3 engine remains separate and must retain its accepted semantics. No collector, order lifecycle, fills, PnL or paper observation is authorized.
