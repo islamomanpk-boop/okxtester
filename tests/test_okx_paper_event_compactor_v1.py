@@ -2,6 +2,7 @@ import json
 import unittest
 
 from okx_paper_event_compactor_v1 import MarketEventCompactor
+from okx_paper_market_capture_v1 import DailyLedgerRouter, _record_market_message
 from paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger
 import tempfile
 from pathlib import Path
@@ -145,6 +146,55 @@ class MarketEventCompactorTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["payload"]["trade_count"], 1)
         self.assertEqual(c.counts["invalid_rows"], 1)
+
+    def test_opt_in_capture_router_writes_compacted_market_and_keeps_metadata(self):
+        compactor = MarketEventCompactor()
+        counts = {
+            "market_candle": 0, "market_snapshot": 0,
+            "instrument_metadata": 0,
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            router = DailyLedgerRouter(Path(temp), max_bytes=5_000_000)
+            ticker, ticker_raw = message("tickers", [{
+                "instId": "BTC-USDT-SWAP", "ts": "1796112000100",
+                "bidPx": "99", "askPx": "101",
+            }])
+            _record_market_message(
+                router, ticker, ticker_raw, "2026-12-01T08:00:01Z",
+                counts, compactor,
+            )
+            trades, trades_raw = message("trades", [{
+                "instId": "BTC-USDT-SWAP", "tradeId": "cap-1",
+                "ts": "1796112000200", "px": "100", "sz": "1",
+                "side": "buy",
+            }])
+            _record_market_message(
+                router, trades, trades_raw, "2026-12-01T08:00:02Z",
+                counts, compactor,
+            )
+            metadata, metadata_raw = message("instruments", [{
+                "instId": "BTC-USDT-SWAP", "ts": "1796112000000",
+                "tickSz": "0.1",
+            }])
+            _record_market_message(
+                router, metadata, metadata_raw, "2026-12-01T08:00:03Z",
+                counts, compactor,
+            )
+            for event in compactor.flush():
+                router.append(event)
+                counts[event["event_type"]] += 1
+            path = Path(temp) / "events_20261201.jsonl"
+            verified = verify_ledger(path)
+            records = [json.loads(line) for line in path.read_text().splitlines()]
+        self.assertTrue(verified["valid"])
+        self.assertEqual(counts["market_snapshot"], 2)
+        self.assertEqual(counts["instrument_metadata"], 1)
+        self.assertEqual(len(records), 3)
+        trade_record = next(x for x in records if x["payload"].get("channel") == "trades")
+        self.assertEqual(
+            trade_record["payload"]["evidence_representation"],
+            "deterministic_one_second_trade_aggregate",
+        )
 
 
 if __name__ == "__main__":
