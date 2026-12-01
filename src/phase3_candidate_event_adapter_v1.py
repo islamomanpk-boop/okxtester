@@ -117,6 +117,72 @@ def _first_minute_state(
     return "ELIGIBLE", "ELIGIBLE_FOR_FURTHER_VALIDATION", "NONE", observed
 
 
+def attach_observation_bar_provenance(
+    event: dict,
+    bar: dict,
+    *,
+    source_ledger_path: str | None = None,
+) -> dict:
+    """Bind a candidate observation to the exact 15 completed 1m ledger rows."""
+    updated = dict(event)
+    ids = bar.get("source_minute_event_ids")
+    hashes = bar.get("source_minute_event_hashes")
+    manifest = bar.get("source_minute_event_manifest_sha256")
+    if (not isinstance(ids, list) or len(ids) != 15
+            or not isinstance(hashes, list) or len(hashes) != 15
+            or any(not isinstance(x, str) or len(x) != 64 for x in ids + hashes)
+            or not isinstance(manifest, str) or len(manifest) != 64):
+        raise CandidateEventError("observation bar lacks exact 15-minute source provenance")
+    updated.update({
+        "observation_15m_bar_open_ts_ms": _int(bar.get("ts"), "observation_15m_bar_open_ts_ms"),
+        "observation_15m_bar_available_at_ts_ms": _int(
+            bar.get("available_at_ts_ms"), "observation_15m_bar_available_at_ts_ms"
+        ),
+        "observation_15m_source_minute_event_ids": list(ids),
+        "observation_15m_source_minute_event_hashes": list(hashes),
+        "observation_15m_source_minute_event_manifest_sha256": manifest,
+        "observation_15m_source_minute_event_count": 15,
+    })
+    if updated.get("signal_available_at_ts_ms") is not None:
+        if updated["observation_15m_bar_available_at_ts_ms"] != updated["signal_available_at_ts_ms"]:
+            raise CandidateEventError("signal 15m bar availability does not match its source observation bar")
+        updated.update({
+            "signal_15m_bar_open_ts_ms": updated["observation_15m_bar_open_ts_ms"],
+            "signal_15m_source_minute_event_ids": list(ids),
+            "signal_15m_source_minute_event_hashes": list(hashes),
+            "signal_15m_source_minute_event_manifest_sha256": manifest,
+            "signal_15m_source_minute_event_count": 15,
+        })
+    if source_ledger_path:
+        paths = list(updated.get("source_file_paths") or [])
+        if source_ledger_path not in paths:
+            paths.append(source_ledger_path)
+        updated["source_file_paths"] = paths
+    validate_candidate_event(updated)
+    return updated
+
+
+def attach_first_minute_source_provenance(
+    event: dict,
+    minute_record: dict,
+    *,
+    status: str,
+) -> dict:
+    """Retain the exact first-minute row or the first later row proving a gap."""
+    if status not in {"PRESENT", "MISSING"}:
+        raise CandidateEventError("first-minute provenance status must be PRESENT or MISSING")
+    event_id = minute_record.get("event_id")
+    event_hash = minute_record.get("event_hash")
+    if (not isinstance(event_id, str) or len(event_id) != 64
+            or not isinstance(event_hash, str) or len(event_hash) != 64):
+        raise CandidateEventError("first-minute ledger event ID/hash is missing")
+    updated = dict(event)
+    prefix = "first_eligible_minute" if status == "PRESENT" else "first_later_minute_after_gap"
+    updated[f"{prefix}_source_event_id"] = event_id
+    updated[f"{prefix}_source_event_hash"] = event_hash
+    return updated
+
+
 def resolve_first_minute_candidate(
     event: dict,
     *,
