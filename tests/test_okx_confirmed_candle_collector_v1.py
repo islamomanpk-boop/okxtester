@@ -219,7 +219,7 @@ class CaptureIntegrationTests(unittest.TestCase):
             self.assertEqual(summary["counts"]["confirmed_candles_recorded"], 1)
             self.assertEqual(summary["counts"]["unconfirmed_candles_ignored"], 1)
             self.assertTrue(summary["ledger_integrity"]["valid"])
-            self.assertTrue(summary["ledger_integrity"]["event_types"]["market_candle"], 1)
+            self.assertEqual(summary["ledger_integrity"]["event_types"]["market_candle"], 1)
             subscribe = json.loads(fake.socket.sent[0])
             self.assertEqual(subscribe["op"], "subscribe")
             self.assertEqual({arg["channel"] for arg in subscribe["args"]}, {CHANNEL})
