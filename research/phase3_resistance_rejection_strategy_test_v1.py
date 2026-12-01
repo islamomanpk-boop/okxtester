@@ -145,23 +145,24 @@ def simulate(bars,entry_i,entry_ts,raw_entry,stop,target,equity):
     end_ts=entry_ts+MAX_HOLD
     last_i=entry_i-1
     raw_exit=None; exit_ts=None; reason=None
+    busy_until=None
     for i in range(entry_i,len(bars.ts)):
         ts=bars.ts[i]
         if ts>=end_ts: break
         if i>entry_i and ts!=bars.ts[i-1]+MINUTE:
-            return {"status":"CENSORED_DATA_GAP","busy_until":bars.ts[-1]}
+            return {"status":"CENSORED_DATA_GAP","busy_until":bars.ts[-1]+MINUTE}
         o,h,l=bars.o[i],bars.h[i],bars.l[i]
         if o>=stop: raw_exit=o; reason="STOP_GAP"
         elif o<=target: raw_exit=target; reason="TARGET_GAP"
         elif h>=stop: raw_exit=stop; reason="STOP"
         elif l<=target: raw_exit=target; reason="TARGET"
         if raw_exit is not None:
-            exit_ts=ts; last_i=i; break
+            exit_ts=ts; busy_until=ts+MINUTE; last_i=i; break
         last_i=i
     if raw_exit is None:
         if last_i<entry_i or bars.ts[last_i]!=end_ts-MINUTE:
-            return {"status":"CENSORED_DATA_END","busy_until":bars.ts[-1]}
-        raw_exit=bars.c[last_i]; exit_ts=bars.ts[last_i]; reason="TIME_EXIT_240M"
+            return {"status":"CENSORED_DATA_END","busy_until":bars.ts[-1]+MINUTE}
+        raw_exit=bars.c[last_i]; exit_ts=end_ts; busy_until=end_ts; reason="TIME_EXIT_240M"
     exit_fill=raw_exit*(1+slip)  # adverse buy-side exit slippage
     gross=qty*(raw_entry-raw_exit)
     slippage_cost=qty*(abs(entry-raw_entry)+abs(exit_fill-raw_exit))
@@ -169,7 +170,7 @@ def simulate(bars,entry_i,entry_ts,raw_entry,stop,target,equity):
     net=gross-slippage_cost-fees
     planned_risk=qty*risk_per_unit
     return {
-        "status":"TRADE","busy_until":exit_ts,"entry_ts":entry_ts,"exit_ts":exit_ts,
+        "status":"TRADE","busy_until":busy_until,"entry_ts":entry_ts,"exit_ts":exit_ts,
         "raw_entry":raw_entry,"entry_fill":entry,"raw_exit":raw_exit,"exit_fill":exit_fill,
         "stop_price":stop,"target_price":target,"quantity":qty,"risk_budget":risk_budget,
         "planned_cost_adjusted_risk":planned_risk,"gross_pnl":gross,
@@ -257,12 +258,13 @@ def run(ledger_path,data_dir,out_dir,run_sha="UNKNOWN"):
                     attrition_rows.append({"variant":v["id"],"asset":a,"candidate_id":r["candidate_id"],"overlap_cluster_id":r["overlap_cluster_id"],"status":status})
                     continue
                 entry_ts=r["entry_ts"]
-                if entry_ts<=busy_until:
+                if entry_ts<busy_until:
                     counts["SKIPPED_WHILE_OPEN"]+=1
                     attrition_rows.append({"variant":v["id"],"asset":a,"candidate_id":r["candidate_id"],"overlap_cluster_id":r["overlap_cluster_id"],"status":"SKIPPED_WHILE_OPEN"})
                     continue
                 upper=float(r["frozen_upper_boundary"])
-                geom=levels(v,float(r["raw_entry"]),float(r["signal_high"]),upper)
+                modeled_entry=float(r["raw_entry"])*(1-SLIPPAGE_BPS/10000.0)
+                geom=levels(v,modeled_entry,float(r["signal_high"]),upper)
                 if geom is None:
                     counts["INVALID_GEOMETRY"]+=1
                     attrition_rows.append({"variant":v["id"],"asset":a,"candidate_id":r["candidate_id"],"overlap_cluster_id":r["overlap_cluster_id"],"status":"INVALID_GEOMETRY"})
