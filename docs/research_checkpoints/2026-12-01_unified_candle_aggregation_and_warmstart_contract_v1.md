@@ -187,3 +187,8 @@ Results:
 - The current project date is 2026-12-01. The CSV snapshot is stale for a prospective start today; a further bridge is required. A second read-only check of SQLite per-asset latest confirmed timestamps is pending and must not be assumed to extend the CSV coverage.
 
 **Warm-start consequence:** the frozen historical prefix is reproducible against the VPS snapshot, but this does not yet prove a continuous confirmed 1M bridge to the intended prospective start. The known SOL gap and the post-2026-11-25 stale tail must remain explicit. Do not build final detector warm-start states from this audit alone.
+### SQLite latest-confirmed check
+
+Private read-only audit [46702631793](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46702631793) also queried the existing SQLite database in read-only mode. For all five assets, `sqlite_last_confirmed_ts_ms` exactly matched the corresponding VPS CSV last confirmed timestamp. The database's absolute `MAX(ts)` was one minute later for each asset, but that final row was unconfirmed (`confirm=0`). Therefore SQLite contains **no newer confirmed 1M candles** than the CSV snapshot.
+
+Latest confirmed coverage remains BTC 2026-11-25 09:41 UTC, ETH 10:10, SOL 10:40, DOGE 11:10, AVAX 11:40. The common confirmed five-asset tail is BTC 09:41 UTC. A public historical-candle bridge is required for the interval after those per-asset endpoints; the existing VPS database cannot fill it.
