@@ -346,8 +346,12 @@ def capture(
     max_bytes: int = DEFAULT_MAX_BYTES,
     compact_market_data: bool = False,
 ) -> dict[str, Any]:
-    if not 30 <= duration_seconds <= 600:
-        raise ValueError("duration_seconds must be between 30 and 600")
+    max_duration = 1800 if compact_market_data else 600
+    if not 30 <= duration_seconds <= max_duration:
+        raise ValueError(
+            f"duration_seconds must be between 30 and {max_duration} "
+            "for the selected storage mode"
+        )
     if max_reconnects != 0:
         raise ValueError("This bounded pilot version uses explicit gaps; set max_reconnects=0")
 
@@ -511,7 +515,7 @@ def capture(
         else "CAPTURE_INCOMPLETE"
     )
     summary = {
-        "schema_version": "paper-evidence-capture-summary-v1",
+        "schema_version": "paper-evidence-capture-summary-v2" if compact_market_data else "paper-evidence-capture-summary-v1",
         "status": status,
         "started_at_utc": started,
         "ended_at_utc": ended,
@@ -535,6 +539,9 @@ def capture(
             "trade_numeric_policy": "decimal arithmetic; numeric outputs encoded as decimal strings",
             "source_evidence": "ordered source WebSocket message SHA-256 hashes; raw tick payloads are not retained in compact aggregates",
             "interim_candles": "omitted; confirmed candles only",
+            "max_pending_buckets": compactor.max_pending_buckets,
+            "max_tracked_trade_ids": compactor.max_tracked_trade_ids,
+            "overflow_policy": "stop capture with an explicit error; never silently drop",
         } if compactor is not None else None,
         "errors": errors,
         "ledger_files": sorted(p.name for p in output_dir.glob("events_*.jsonl")),
