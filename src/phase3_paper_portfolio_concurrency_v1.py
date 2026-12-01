@@ -49,6 +49,8 @@ def validate_portfolio_concurrency(policy, positions):
                            "max_overlap_cluster_exposure_fraction")
     if min(risk_cap, gross_cap, cluster_cap) <= 0:
         raise PortfolioConcurrencyError("all exposure caps must be positive")
+    if risk_cap > 1 or cluster_cap > 1:
+        raise PortfolioConcurrencyError("risk and overlap-cluster fractions must not exceed 1")
     if not isinstance(positions, (list, tuple)):
         raise PortfolioConcurrencyError("positions must be a list or tuple")
 
@@ -88,6 +90,8 @@ def validate_portfolio_concurrency(policy, positions):
             gross = _decimal(pos["gross_exposure_fraction"], f"{prefix}.gross_exposure_fraction")
             if risk <= 0 or gross <= 0:
                 errors.append(f"{prefix} risk and gross exposure must be positive")
+            if risk > 1:
+                errors.append(f"{prefix} risk_fraction must not exceed 1")
         except PortfolioConcurrencyError as exc:
             errors.append(str(exc))
             continue
