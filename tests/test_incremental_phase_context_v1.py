@@ -71,12 +71,14 @@ class IncrementalPhaseContextTests(unittest.TestCase):
     def test_duplicate_four_hour_replay_is_idempotent(self):
         engine = IncrementalPhaseContext("DOGE")
         d = daily_bar(1)
-        first = engine.observe_bundle(matching_4h_bar(d), d)["four_hour"]
-        # A later daily context must not rewrite an already emitted 4H observation.
+        first_bar = matching_4h_bar(d)
+        first = engine.observe_bundle(first_bar, d)["four_hour"]
+        replay = engine.observe_bundle(first_bar, None)["four_hour"]
+        self.assertEqual(first, replay)
         d2 = daily_bar(2)
         engine.observe_bundle(matching_4h_bar(d2), d2)
-        replay = engine.observe_bundle(matching_4h_bar(d), None)["four_hour"]
-        self.assertEqual(first, replay)
+        with self.assertRaisesRegex(ValueError, "out-of-order 4H"):
+            engine.observe_bundle(first_bar, None)
 
     def test_corrupt_combined_checkpoint_is_rejected(self):
         engine = IncrementalPhaseContext("AVAX")
