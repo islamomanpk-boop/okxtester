@@ -168,12 +168,12 @@ class Phase2CausalStructureTests(unittest.TestCase):
         paths = pd.DataFrame([
             {"asset": "BTC", "episode_id": "BTC-1", "horizon_hours": 168,
              "horizon_complete": True, "daily_context": "BEARISH_STRUCTURE",
-             "close_return_pct": 2.0, "mfe_pct": 5.0, "mae_pct": -1.0,
+             "close_return_pct": 2.0, "mfe_pct": 5.0, "mae_pct": 1.0,
              "minutes_to_mfe": 10, "minutes_to_mae": 20,
              "first_down_5pct_minutes": 10},
             {"asset": "BTC", "episode_id": "BTC-2", "horizon_hours": 168,
              "horizon_complete": True, "daily_context": "NOT_BEARISH_STRUCTURE",
-             "close_return_pct": -2.0, "mfe_pct": 2.0, "mae_pct": -5.0,
+             "close_return_pct": -2.0, "mfe_pct": 2.0, "mae_pct": 5.0,
              "minutes_to_mfe": 30, "minutes_to_mae": 40,
              "first_down_5pct_minutes": None},
         ])
