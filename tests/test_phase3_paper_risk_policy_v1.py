@@ -11,6 +11,7 @@ from phase3_paper_risk_policy_v1 import (
 def complete_policy():
     return {
         "policy_id": "SYNTHETIC-TEST-ONLY",
+        "policy_version": "v1",
         "scope": "PHASE3_PROSPECTIVE_PAPER_ONLY",
         "equity_basis": "FIXED_HYPOTHETICAL_USDT",
         "equity_currency": "USDT",
@@ -162,6 +163,19 @@ class Stage3BRiskPolicyTests(unittest.TestCase):
             "portfolio_conflict_policy must be explicit",
             validate_risk_policy_record(policy)["errors"],
         )
+
+    def test_policy_version_is_required_and_nonempty(self):
+        policy = complete_policy()
+        policy.pop("policy_version")
+        self.assertIn("policy_version", validate_risk_policy_record(policy)["missing_fields"])
+        policy = complete_policy()
+        policy["policy_version"] = " "
+        self.assertIn("policy_version must be a non-empty string", validate_risk_policy_record(policy)["errors"])
+
+    def test_scope_must_be_prospective_paper_only(self):
+        policy = complete_policy()
+        policy["scope"] = "LIVE_TRADING"
+        self.assertIn("scope must be PHASE3_PROSPECTIVE_PAPER_ONLY", validate_risk_policy_record(policy)["errors"])
 
     def test_missing_approval_reference_rejected(self):
         policy = complete_policy()
