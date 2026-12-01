@@ -5,11 +5,14 @@ on:
     paths:
       - "src/unified_candle_aggregator_v1.py"
       - "src/unified_historical_source_adapter_v1.py"
+      - "src/unified_historical_replay_v1.py"
+      - "data/manifests/unified_historical_source_pins_v1.json"
       - "src/phase3_candle_aggregator_v1.py"
       - "src/okx_confirmed_candle_collector_v1.py"
       - "src/paper_evidence_ledger_v1.py"
       - "tests/test_unified_candle_aggregator_v1.py"
       - "tests/test_unified_historical_source_adapter_v1.py"
+      - "tests/test_unified_historical_replay_v1.py"
       - "requirements-paper-capture.txt"
       - ".github/workflows/unified-candle-aggregator-tests.yml"
   push:
@@ -47,6 +50,8 @@ jobs:
         run: |
           python -m py_compile src/unified_candle_aggregator_v1.py
           python -m py_compile src/unified_historical_source_adapter_v1.py
+          python -m py_compile src/unified_historical_replay_v1.py
+          python -m py_compile tests/test_unified_historical_replay_v1.py
           python -m py_compile tests/test_unified_historical_source_adapter_v1.py
           python -m py_compile tests/test_unified_candle_aggregator_v1.py
       - name: Run isolated tests
@@ -55,3 +60,4 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_unified_candle_aggregator_v1.py" -v
           python -m unittest discover -s tests -p "test_unified_historical_source_adapter_v1.py" -v
+          python -m unittest discover -s tests -p "test_unified_historical_replay_v1.py" -v
