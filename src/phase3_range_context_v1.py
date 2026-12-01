@@ -310,7 +310,9 @@ class Phase3RangeContextBuilder:
         if minute_count != 240 or bar_count != 16:
             raise ValueError("4H source provenance must represent 240 minutes and 16 15m bars")
         if (not isinstance(manifests, list) or len(manifests) != 16
-                or any(not isinstance(item, str) or len(item) != 64 for item in manifests)):
+                or any(not isinstance(item, str) or len(item) != 64
+                       or any(ch not in "0123456789abcdef" for ch in item)
+                       for item in manifests)):
             raise ValueError("4H source provenance requires 16 SHA-256 15m manifests")
         if (not isinstance(source_manifest, str) or len(source_manifest) != 64
                 or any(ch not in "0123456789abcdef" for ch in source_manifest)):
