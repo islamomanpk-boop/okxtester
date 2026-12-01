@@ -21,6 +21,10 @@ class LimitScenarioTests(unittest.TestCase):
         self.assertEqual(m.source_state(row(l="99.9"), "PENETRATION_PROXY"), "LIMIT_PENETRATION_PROXY")
     def test_unfilled_lower_bound(self):
         self.assertEqual(m.source_state(row(l="99.9"), "UNFILLED_LOWER_BOUND"), "UNFILLED_LIMIT")
+    def test_source_decimal_noise_is_not_penetration(self):
+        r=row(o="14.018",h="14.018",l="13.998",
+              level="13.998000000000001")
+        self.assertEqual(m.source_state(r, "PENETRATION_PROXY"), "UNFILLED_LIMIT")
     def test_open_through_unresolved(self):
         self.assertEqual(m.source_state(row(o="99",l="98",ambiguity="OPEN_THROUGH_LIMIT"),
                          "TOUCH_UPPER_BOUND"), "OPEN_THROUGH_LIMIT_UNVERIFIED")
