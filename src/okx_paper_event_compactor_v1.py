@@ -141,8 +141,6 @@ class MarketEventCompactor:
                 if identity and identity in self._trade_ids:
                     self.counts["duplicate_trade_rows"] += 1
                     continue
-                if identity:
-                    self._trade_ids.add(identity)
                 try:
                     px = _number(row["px"], "trade price")
                     sz = _number(row["sz"], "trade size")
@@ -152,6 +150,8 @@ class MarketEventCompactor:
                 except (KeyError, TypeError, ValueError):
                     self.counts["invalid_rows"] += 1
                     continue
+                if identity:
+                    self._trade_ids.add(identity)
                 self._trades[(inst, second)].append({
                     "ts_ms": ts_ms,
                     "trade_id": trade_id,
