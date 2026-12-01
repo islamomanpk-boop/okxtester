@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-01  
 **Branch:** `paper-trading-v1`  
-**Status:** BLOCKED — NO RISK LIMITS APPROVED; SIZING AND ORDER EMISSION DISABLED
+**Status:** READINESS GUARD VALIDATED — 12/12 SYNTHETIC TESTS; RISK POLICY STILL BLOCKED; SIZING AND ORDER EMISSION DISABLED
 
 ## 1. Decision
 
@@ -51,6 +51,8 @@ Its synthetic fixture contains arbitrary test-only values. Those values are not 
 
 ## 6. Acceptance and next step
 
-A passing test run will validate only the guard's fail-closed behavior. Stage 3B remains blocked until the substantive policy choices above are resolved and separately approved. After that, a separate sizing-adapter integration and synthetic risk/concurrency test suite can be scoped.
+Dedicated GitHub Actions workflow [46685891474](https://github.com/islamomanpk-boop/okxtester/actions/runs/46685891474) completed successfully on 2026-12-01. Compile and isolated unit-test steps passed; **12/12 synthetic tests passed**. The tested code/workflow head was `a833aabc84b9f852f0607581c24710f94dfcb2ca`.
+
+This validates only the guard's fail-closed behavior. Stage 3B remains blocked until the substantive policy choices above are resolved and separately approved. After that, a separate sizing-adapter integration and synthetic risk/concurrency test suite can be scoped.
 
 Stage 3 overall remains BLOCKED / NOT ACCEPTED. Stage 4 bounded candle-only runtime pilot must wait. Stage 5 controlled paper observation must wait. No continuous capture, exchange order, paper order, modelled fill, PnL, live account access or live trading is authorized by this checkpoint.
