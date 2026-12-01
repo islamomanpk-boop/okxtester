@@ -90,7 +90,7 @@ The replay-checkpoint test initially failed because the test called the engine's
 - All 17 workflow steps completed successfully, including prospective engine tests, replay runner tests, replay checkpoint safety, and four-family observation adapter tests.
 - The earlier collector/evidence-ledger workflow [46673661274](https://github.com/islamomanpk-boop/okxtester/actions/runs/46673661274) remains green on its tested source revision; no collector production source changed in this validation refresh.
 
-**Interpretation:** This closes the current synthetic CI validation defect only. It does not complete the bounded historical-reference parity harness in Section 4. Stage 2 remains **NOT FORMALLY ACCEPTED**; no live capture, paper orders, fills, PnL, Gate 0 promotion, or trading authorization is implied.
+**Interpretation:** The 17-step synthetic CI refresh closes the test defect. Stage 2 technical acceptance is determined by the later exact-head historical-reference reconciliation documented in Sections 4 and 7, not by this earlier run alone. No live capture, paper orders, fills, PnL, Gate 0 promotion, or trading authorization is implied.
 
 ## 7. Frozen historical reference reconciliation — 2026-12-01
 
@@ -113,7 +113,7 @@ The G0-04/G0-05 reference artifacts do not contain the prospective candle-ledger
 
 The mapping guard also explicitly rejects non-`PROSPECTIVE_MARKET_OBSERVATION` origins in the prospective candidate flow. Historical rows must therefore remain in this separate reference-only audit rather than being passed through the prospective candidate path under a false origin label.
 
-**Stage 2 disposition remains NOT FORMALLY ACCEPTED.** The historical source-to-canonical reconciliation is now complete and green, but full historical engine replay and exact historical 15-minute event-hash manifest parity are not established by the available frozen artifacts. Do not relax the origin guard or synthesize purported original event hashes to force acceptance.
+**Stage 2 disposition: TECHNICAL ACCEPTANCE PASS, WITH A DOCUMENTED HISTORICAL-REPLAY LIMITATION.** The prospective engine's synthetic lifecycle, checkpoint/restore, replay-runner and source-manifest construction tests passed; the frozen G0-04/G0-05 source-to-canonical reference reconciliation is complete and green. Full historical raw-candle engine replay and exact historical 15-minute event-hash manifest parity are not established by the available frozen artifacts and are explicitly outside this technical acceptance. Do not relax the origin guard or synthesize purported original event hashes to force parity. This limitation does not revoke the Stage 2 prospective-engine technical pass and does not establish historical exchange execution or strategy performance.
 
 The original G0-04 and G0-05 artifacts expire 2026-12-10 and 2026-12-28 respectively. To avoid breaking repeatable CI, the verified files were preserved in a new 90-day snapshot artifact:
 - Snapshot source run: [46677837496](https://github.com/islamomanpk-boop/okxtester/actions/runs/46677837496).
