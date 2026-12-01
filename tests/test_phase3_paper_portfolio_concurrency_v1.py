@@ -41,7 +41,8 @@ class PortfolioConcurrencyTests(unittest.TestCase):
                       validate_portfolio_concurrency(policy(),ps)["errors"])
 
     def test_per_asset_cap(self):
-        r=validate_portfolio_concurrency(policy(),[pos("a"),pos("b",cluster="SECONDARY",direction="SHORT")])
+        p=policy(); p["max_positions_per_asset"]=1
+        r=validate_portfolio_concurrency(p,[pos("a"),pos("b",cluster="SECONDARY",direction="SHORT")])
         self.assertIn("maximum positions per asset exceeded: BTC-USDT-SWAP",r["errors"])
 
     def test_one_position_per_asset_policy(self):
