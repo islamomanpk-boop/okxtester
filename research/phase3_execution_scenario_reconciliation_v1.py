@@ -40,14 +40,13 @@ def classify(status):
     if status in {"SAME_BAR_STOP_TARGET_AMBIGUOUS",
                   "SAME_BAR_BARRIER_AMBIGUITY"}:
         return "SAME_BAR_AMBIGUOUS"
-    if status.startswith("CENSORED_"):
+    if status.startswith("CENSORED_") or status == "NO_FOLLOWUP_WINDOW_AFTER_ENTRY_TOUCH":
         return "CENSORED"
     if status in {"NOT_EVALUATED_GEOMETRY_INVALID",
                   "NOT_EVALUATED_NO_ENTRY_REFERENCE",
                   "GEOMETRY_INVALID_NOT_EVALUATED",
                   "ENTRY_NOT_FILLED_OR_UNRESOLVED",
-                  "ENTRY_AT_OR_AFTER_SOURCE_EXPIRY",
-                  "GEOMETRY_INVALID_NOT_EVALUATED"}:
+                  "ENTRY_AT_OR_AFTER_SOURCE_EXPIRY"}:
         return "NOT_EVALUATED"
     raise ValueError("unmapped path state: " + status)
 
@@ -90,16 +89,14 @@ def run(e03_path, e12_path, out_dir):
         unique_keys.add(key)
         common = classify(raw_state)
         rec = {
-            "source_layer": source,
-            "candidate_id": cid,
+            "source_layer": source, "candidate_id": cid,
             "source_event_id": row["source_event_id"],
             "overlap_cluster_id": row["overlap_cluster_id"],
             "repeated_signal_group_id": row["repeated_signal_group_id"],
             "asset": row["asset"], "family": row["family"], "side": row["side"],
             "entry_method": method, "fill_scenario": scenario,
-            "entry_state": entry_state,
-            "stop_model": stop_model, "target_model": target_model,
-            "geometry_status": geometry_status,
+            "entry_state": entry_state, "stop_model": stop_model,
+            "target_model": target_model, "geometry_status": geometry_status,
             "source_path_state": raw_state, "common_path_state": common,
             "activation_ts_ms": activation_ts, "event_ts_ms": event_ts,
             "execution_fill_verified": "false",
@@ -115,7 +112,8 @@ def run(e03_path, e12_path, out_dir):
                     else "CONFIRMATION_REFERENCE_PROXY")
         if method not in {"E0_IMMEDIATE_1M", "E3_3M_CONFIRM", "E3_5M_CONFIRM"}:
             raise ValueError("unexpected E0/E3 entry method: " + method)
-        entry_state = "NO_CONFIRMATION" if r.get("geometry_status") == "NO_ENTRY_REFERENCE" else "REFERENCE_ONLY_NOT_VERIFIED"
+        entry_state = ("NO_CONFIRMATION" if r.get("geometry_status") == "NO_ENTRY_REFERENCE"
+                       else "REFERENCE_ONLY_NOT_VERIFIED")
         append(r, "E0_E3", method, scenario, r["status"],
                r["stop_model"], r["target_model"], r["geometry_status"],
                r.get("entry_ts_ms", ""), r.get("event_ts_ms", ""), entry_state)
@@ -139,10 +137,9 @@ def run(e03_path, e12_path, out_dir):
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    fields = list(out[0])
     with (out_dir / "phase3_execution_scenario_reconciliation_v1.csv").open(
             "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
+        w = csv.DictWriter(f, fieldnames=list(out[0]))
         w.writeheader()
         w.writerows(out)
 
@@ -165,12 +162,8 @@ def run(e03_path, e12_path, out_dir):
             source: len({cid for src, cid in cohort_by_source if src == source})
             for source in ("E0_E3", "E1_E2")
         },
-        "assets": sorted(ASSETS),
-        "summary_cells": summary_rows,
-        "input_sha256": {
-            "e0_e3_csv": sha256(e03_path),
-            "e1_e2_csv": sha256(e12_path),
-        },
+        "assets": sorted(ASSETS), "summary_cells": summary_rows,
+        "input_sha256": {"e0_e3_csv": sha256(e03_path), "e1_e2_csv": sha256(e12_path)},
         "limitations": [
             "source artifacts are OHLC path scenarios, not verified exchange fills",
             "E0/E3 begin at reference-entry bars; E1/E2 begin strictly after the touch candle",
@@ -183,11 +176,9 @@ def run(e03_path, e12_path, out_dir):
     }
     (out_dir / "phase3_execution_scenario_reconciliation_summary_v1.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({
-        "status": summary["status"], "output_rows": len(out),
+    print(json.dumps({"status": summary["status"], "output_rows": len(out),
         "candidate_cohort_by_source": summary["candidate_cohort_by_source"],
-        "summary_cells": len(summary_rows),
-    }, indent=2))
+        "summary_cells": len(summary_rows)}, indent=2))
 
 
 if __name__ == "__main__":
