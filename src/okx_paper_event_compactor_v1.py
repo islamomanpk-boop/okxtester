@@ -159,6 +159,7 @@ class MarketEventCompactor:
                     "size": sz,
                     "side": side,
                     "source_hash": source_hash,
+                    "received_at_utc": received_at_utc,
                 })
         return emitted
 
@@ -220,14 +221,13 @@ class MarketEventCompactor:
                 "event_type": "market_snapshot",
                 "instrument": inst,
                 "event_time_utc": _timestamp_from_ms(last["ts_ms"]) or "1970-01-01T00:00:00.000Z",
-                "received_at_utc": "1970-01-01T00:00:00.000Z",
+                "received_at_utc": last["received_at_utc"],
                 "payload": payload,
             })
             self.counts["trade_rows_compacted"] += len(ordered)
 
         self._tickers.clear()
         self._trades.clear()
-        self._trade_ids.clear()
         return sorted(
             output,
             key=lambda x: (
