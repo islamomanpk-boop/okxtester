@@ -1567,3 +1567,8 @@ Synthesis: `docs/research_checkpoints/2026-12-01_five_phase_cross_phase_descript
 - Cross-asset overlap and common-calendar dependence are material across all four regime detector studies. Pooled outputs remain secondary; phase event counts and percentages are not directly comparable because definitions and populations differ.
 
 **Disposition:** five-phase restricted descriptive regime research and cross-phase synthesis are complete. No strategy is selected; no fills, execution-grade replay, profitability or live readiness are established. Phase 3 full execution-validated programme remains deferred. Gate 0 CONDITIONAL HOLD / NOT PASSED; Gate 1 COMPLETE; Gate 2 NOT FORMALLY COMPLETE; Gates 3–4 PARTIAL; Gate 5 NOT COMPLETE; Gates 6–7 NOT RUN. Any further execution/strategy programme requires a separate scoped decision.
+
+
+## 28. Five-phase cross-phase synthesis — 2026-12-01
+
+Synthesis: `docs/research_checkpoints/2026-12-01_five_phase_descriptive_synthesis_v1.md`. The five restricted descriptive regime phases are complete. Their event units and definitions are not directly comparable; no combined event count or strategy inference is made. Cross-asset overlap and serial dependence remain material, and all forward paths are descriptive OHLC measurements rather than fills or realized returns. Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED; its full execution-validated trading-system programme remains deferred. Any reopening requires a separately scoped decision.
