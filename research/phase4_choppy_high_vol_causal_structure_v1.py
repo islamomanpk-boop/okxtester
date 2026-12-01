@@ -165,7 +165,7 @@ def summarize_paths(paths, by_daily=False):
 def process_asset(asset, minute):
     b4=aggregate_complete_bars(minute,240); b1=aggregate_complete_bars(minute,1440)
     s4=structure_labels(b4.high,b4.low,b4.ts,BAR_MS)
-    s1=structure_labels(b1.high,b1.low,b1.ts,1440*MINUTE_MS)
+    s1=structure_labels(b1.high,b1.low,b1.ts,1440*MINUTE_MS).rename(columns={"structure_state":"state"})
     lab=label_regimes(b4,s4); states=lab.regime_label.tolist()
     starts=[i for i,x in enumerate(states) if x=="CHOPPY_HIGH_VOL" and (i==0 or states[i-1]!="CHOPPY_HIGH_VOL")]
     ts1=minute.ts.to_numpy(np.int64); episodes=[]; paths=[]
