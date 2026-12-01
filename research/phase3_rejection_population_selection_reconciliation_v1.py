@@ -39,6 +39,7 @@ FEATURE_BLOBS = {
     "AVAX": "06b6f7ee947ef5e62b8cf2b9cc64fb7caaa523e5",
 }
 BOUNDARY_LEDGER_BLOB = "2af6f85cd60194019f903a17f16216841ae61f8c"
+ANATOMY_BLOB = "c58de65ec1936607790c2ee40b828897e6f726dc"
 G004_THRESHOLD_SHA256 = "39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d"
 G004_ZIP_SHA256 = "ef6204b546b49880675514ff76b4f6cb86e2821ba2b0d1d5412549927388f0a1"
 G004_THRESHOLD_ROWS = 65_310
@@ -201,11 +202,29 @@ def load_historical_broad_ledger(root: Path) -> tuple[dict, set]:
     required = [
         "asset", "definition", "direction", "snapshot_index", "segment_id",
         "test_rank", "test_start_ts_ms", "first_strong_rejection_ts_ms",
-        "snapshot_available_at_ts_ms", "snapshot_next_available_at_ts_ms",
-        "upper", "lower",
+        "snapshot_available_at_ts_ms", "snapshot_next_available_ts_ms",
     ]
     if any(column not in df.columns for column in required) or len(df) != 2452:
         fail("historical boundary ledger schema/row count mismatch")
+
+    anatomy_path = root / "reports" / "sideways_phase3_research_archive_v1" / "episode_retest_anatomy_v1" / "event_anatomy_v1.csv"
+    if git_blob_sha1(anatomy_path) != ANATOMY_BLOB:
+        fail("historical rejection anatomy Git blob mismatch")
+    anatomy = pd.read_csv(anatomy_path)
+    anatomy_required = [
+        "asset", "definition", "direction", "snapshot_index", "segment_id",
+        "test_rank", "test_start_ts_ms", "upper", "lower",
+    ]
+    if any(column not in anatomy.columns for column in anatomy_required) or len(anatomy) != 1992:
+        fail("historical rejection anatomy schema/row count mismatch")
+    anatomy_by_key = {}
+    for row in anatomy.to_dict("records"):
+        key = physical_key(row)
+        if key in anatomy_by_key and str(row["definition"]).lower() == "broad":
+            fail(f"duplicate broad anatomy identity {key}")
+        if str(row["definition"]).lower() == "broad":
+            anatomy_by_key[key] = {"upper": float(row["upper"]), "lower": float(row["lower"])}
+
     broad = {}
     strict = set()
     for row in df.to_dict("records"):
@@ -216,17 +235,22 @@ def load_historical_broad_ledger(root: Path) -> tuple[dict, set]:
         if str(row["definition"]).lower() == "broad":
             if key in broad:
                 fail(f"duplicate historical broad physical identity {key}")
+            anatomy_row = anatomy_by_key.get(key)
+            if anatomy_row is None:
+                fail(f"historical broad rejection missing anatomy identity {key}")
             broad[key] = {
                 "first_rejection_ts_ms": int(rejection),
                 "snapshot_available_at_ts_ms": int(row["snapshot_available_at_ts_ms"]),
                 "snapshot_next_available_ts_ms": int(row["snapshot_next_available_ts_ms"]),
-                "upper": float(row["upper"]),
-                "lower": float(row["lower"]),
+                "upper": anatomy_row["upper"],
+                "lower": anatomy_row["lower"],
             }
         elif str(row["definition"]).lower() == "strict":
             strict.add(key)
     if len(broad) != 1154 or len(strict) != 838 or not strict.issubset(set(broad)):
         fail(f"historical rejection population mismatch: broad={len(broad)}, strict={len(strict)}")
+    if set(broad) != set(anatomy_by_key):
+        fail("historical broad ledger/anatomy physical identity sets differ")
     return broad, strict
 
 
