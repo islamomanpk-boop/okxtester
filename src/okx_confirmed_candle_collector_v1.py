@@ -87,8 +87,8 @@ def parse_candle_message(message: dict[str, Any]) -> list[tuple[str, list[str]]]
         raise ValueError("candle1m message data must be a list")
     output: list[tuple[str, list[str]]] = []
     for row in rows:
-        if not isinstance(row, list) or len(row) < 9:
-            raise ValueError("Malformed candle1m row")
+        if not isinstance(row, list) or len(row) != 9:
+            raise ValueError("Malformed candle1m row: expected exactly 9 fields")
         if str(row[8]) == "1":
             output.append((inst_id, validate_candle_row(row)))
         else:
@@ -132,13 +132,19 @@ class CandleLedgerTracker:
                             "Existing ledger contains duplicate candle identity"
                         )
                     self.seen[key] = row_hash
-                    self.last_timestamp[inst_id] = max(
-                        self.last_timestamp.get(inst_id, 0), int(values[0])
-                    )
+                    stamp = int(values[0])
+                    previous = self.last_timestamp.get(inst_id, 0)
+                    if stamp < previous:
+                        raise CaptureSafetyError(
+                            "Existing ledger contains out-of-order candle timestamps"
+                        )
+                    self.last_timestamp[inst_id] = stamp
 
     def add(
         self, inst_id: str, row: list[str], raw_message: str, received_at_utc: str
     ) -> str:
+        if inst_id not in INST_IDS:
+            raise CaptureSafetyError("Refusing to record an unapproved instrument")
         values = validate_candle_row(row)
         bar_open_ms = values[0]
         key = (inst_id, bar_open_ms)
@@ -346,15 +352,26 @@ def capture(
                 "instruments": list(INST_IDS), "channel": CHANNEL,
             }, max_bytes)
             deadline = time.monotonic() + duration_seconds
+            last_message_at = time.monotonic()
+            ping_sent_at = None
             while time.monotonic() < deadline:
                 try:
                     raw = ws.recv()
                 except websocket_module.WebSocketTimeoutException:
+                    now = time.monotonic()
+                    if ping_sent_at is not None and now - ping_sent_at > 10:
+                        raise CaptureSafetyError("OKX WebSocket heartbeat pong timed out")
+                    if ping_sent_at is None and now - last_message_at >= 20:
+                        ws.send("ping")
+                        ping_sent_at = now
                     continue
+                last_message_at = time.monotonic()
                 if raw in ("ping", b"ping"):
                     ws.send("pong")
+                    ping_sent_at = None
                     continue
                 if raw in ("pong", b"pong"):
+                    ping_sent_at = None
                     continue
                 raw_text, parsed = _decode_message(raw)
                 if parsed.get("event") == "error":
