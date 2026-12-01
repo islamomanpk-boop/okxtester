@@ -1,5 +1,7 @@
 """Synthetic tests for fail-closed Stage 3 paper-order protocol."""
 import unittest
+from unittest.mock import patch
+import phase3_paper_order_protocol_v1 as protocol
 
 from phase3_paper_order_protocol_v1 import (
     ORDER_EMISSION_ENABLED,
@@ -148,10 +150,13 @@ class PaperOrderProtocolTests(unittest.TestCase):
 
     def test_order_emission_is_disabled_even_if_external_flags_true(self):
         self.assertFalse(ORDER_EMISSION_ENABLED)
-        self.assertFalse(paper_order_emission_gate(
-            protocol_accepted=True, risk_policy_accepted=True,
-            explicit_paper_venue_approved=True,
-        ))
+        with patch.object(protocol, "ORDER_EMISSION_ENABLED", True), \
+             patch.object(protocol, "POSITION_SIZING_POLICY", {"synthetic": True}), \
+             patch.object(protocol, "MAX_CONCURRENT_POSITIONS", 99):
+            self.assertFalse(paper_order_emission_gate(
+                protocol_accepted=True, risk_policy_accepted=True,
+                explicit_paper_venue_approved=True,
+            ))
 
     def test_invalid_timestamps_and_expiry_rejected(self):
         for value in (True, 0, -1, 1.5, "1000"):
