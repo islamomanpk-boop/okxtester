@@ -55,8 +55,8 @@ class ConditionalPathTests(unittest.TestCase):
         r=m.scan_after_touch_candle(b,self.t,"LONG",95,110,self.t+180_000)
         self.assertEqual(r["path_status"],"EXPIRED_NO_BARRIER")
     def test_no_touch_horizon(self):
-        b=FakeBars([(self.t+i*60_000,100,102,99) for i in (1,2,3)])
-        r=m.scan_after_touch_candle(b,self.t,"LONG",95,110,self.t+240_000)
+        b=FakeBars([(self.t+i*60_000,100,102,99) for i in range(1,240)])
+        r=m.scan_after_touch_candle(b,self.t,"LONG",95,110,self.t+m.MAX_HORIZON_MS)
         self.assertEqual(r["path_status"],"NO_BARRIER_BY_240M")
 
 if __name__ == "__main__": unittest.main()
