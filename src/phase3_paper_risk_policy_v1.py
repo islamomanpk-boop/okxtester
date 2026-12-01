@@ -11,6 +11,7 @@ from decimal import Decimal, InvalidOperation
 RISK_POLICY_APPROVAL_STATUS = "NOT_APPROVED"
 REQUIRED_FIELDS = (
     "policy_id",
+    "policy_version",
     "scope",
     "equity_basis",
     "equity_currency",
@@ -117,6 +118,8 @@ def validate_risk_policy_record(policy):
         except RiskPolicyError:
             pass
 
+    if policy.get("scope") != "PHASE3_PROSPECTIVE_PAPER_ONLY":
+        errors.append("scope must be PHASE3_PROSPECTIVE_PAPER_ONLY")
     if policy.get("stop_trigger_reference") not in {"last", "mark", "index"}:
         errors.append("stop_trigger_reference must be an explicitly selected last, mark, or index model")
     if policy.get("equity_basis") not in {"FIXED_HYPOTHETICAL_USDT", "PAPER_VENUE_EQUITY"}:
@@ -132,7 +135,7 @@ def validate_risk_policy_record(policy):
     }:
         errors.append("portfolio_conflict_policy must be explicit")
     for field in (
-        "policy_id", "scope", "equity_currency", "equity_source",
+        "policy_id", "policy_version", "scope", "equity_currency", "equity_source",
         "equity_reset_policy", "equity_replenishment_policy",
         "drawdown_treatment", "approval_reference",
     ):
