@@ -1,0 +1,1 @@
+One-time trigger for the offline causal signal bootstrap on a GitHub-hosted runner. No VPS process, network fetch, account endpoint, order, or trade simulation.
