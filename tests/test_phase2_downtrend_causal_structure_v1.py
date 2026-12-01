@@ -12,6 +12,7 @@ from research.phase2_downtrend_causal_structure_v1 import (
     overlap_diagnostics,
     summarize,
     summarize_daily_context,
+    count_state_runs,
 )
 
 
@@ -100,6 +101,15 @@ class Phase2CausalStructureTests(unittest.TestCase):
         result = first_passage(high, low, ts, 100.0, int(ts[0]), len(ts))
         self.assertEqual(result["first_down_5pct_minutes"], 2)
         self.assertEqual(result["first_up_1pct_minutes"], 3)
+
+    def test_insufficient_structure_runs_count_transitions_not_bars(self):
+        states = [
+            "INSUFFICIENT_STRUCTURE", "INSUFFICIENT_STRUCTURE",
+            "BEARISH_STRUCTURE", "NOT_BEARISH_STRUCTURE",
+            "INSUFFICIENT_STRUCTURE", "INSUFFICIENT_STRUCTURE",
+            "BEARISH_STRUCTURE", "INSUFFICIENT_STRUCTURE",
+        ]
+        self.assertEqual(count_state_runs(states, "INSUFFICIENT_STRUCTURE"), 3)
 
     def test_calendar_coverage_reports_asset_and_period_counts(self):
         episodes = pd.DataFrame([
