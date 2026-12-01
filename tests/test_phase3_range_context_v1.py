@@ -36,8 +36,8 @@ def four_hour_bar(index, *, count=16):
     return {
         "ts": index * FOUR_HOURS_MS,
         "open": 100.0,
-        "high": 101.0,
-        "low": 99.0,
+        "high": 101.0 + (index - 181) * 0.01,
+        "low": 99.0 - (index - 181) * 0.01,
         "close": 100.0,
         "vol": 1000.0,
         "component_15m_count": count,
@@ -62,16 +62,51 @@ class RangeContextFeatureTests(unittest.TestCase):
         self.assertTrue(all(item is None for item in outputs[:-1]))
         context = outputs[-1]
         self.assertEqual(context["snapshot_ms"], 193 * FOUR_HOURS_MS)
-        self.assertAlmostEqual(context["upper"], 101.0)
-        self.assertAlmostEqual(context["lower"], 99.0)
-        self.assertAlmostEqual(context["channel_width_pct"], (101 / 99 - 1) * 100)
-        self.assertAlmostEqual(context["efficiency"], 0.0)
-        self.assertAlmostEqual(context["overlap"], 1.0)
-        self.assertEqual(context["threshold_prior_observation_count"], 180)
-        self.assertIsNotNone(context["threshold_p25"])
-        self.assertIsNotNone(context["threshold_p40"])
+        rejection = context["rejection_context"]
+        self.assertIsNotNone(rejection)
+        self.assertIsNone(context["breakout_context"])
+        self.assertAlmostEqual(rejection["upper"], 101.12)
+        self.assertAlmostEqual(rejection["lower"], 98.88)
+        self.assertAlmostEqual(rejection["channel_width_pct"], (101.12 / 98.88 - 1) * 100)
+        self.assertAlmostEqual(rejection["efficiency"], 0.0)
+        self.assertAlmostEqual(rejection["overlap"], 1.0)
+        self.assertEqual(rejection["threshold_prior_observation_count"], 180)
+        self.assertIsNotNone(rejection["threshold_p25"])
+        self.assertIsNotNone(rejection["threshold_p40"])
+        self.assertEqual(rejection["context_kind"], "SIDEWAYS_DETECTOR_ORIGINAL_V1")
         self.assertEqual(context["snapshot_next_available_ts_ms"], 194 * FOUR_HOURS_MS)
         self.assertEqual(context["execution_mode"], "NONE")
+
+    def test_breakout_context_uses_one_completed_4h_bar_lag(self):
+        builder = Phase3RangeContextBuilder(
+            "BTC", threshold_state(), MANIFEST_ID, SOURCE_PATHS
+        )
+        first = None
+        for index in range(181, 194):
+            first = builder.observe_4h_bar(four_hour_bar(index))
+        second = builder.observe_4h_bar(four_hour_bar(194))
+        self.assertIsNone(first["breakout_context"])
+        self.assertIsNotNone(second["breakout_context"])
+        self.assertEqual(
+            second["breakout_context"]["upper"],
+            first["rejection_context"]["upper"],
+        )
+        self.assertEqual(
+            second["breakout_context"]["lower"],
+            first["rejection_context"]["lower"],
+        )
+        self.assertEqual(
+            second["breakout_context"]["channel_width_pct"],
+            first["rejection_context"]["channel_width_pct"],
+        )
+        self.assertEqual(
+            second["breakout_context"]["context_kind"],
+            "HISTORICAL_BREAKOUT_CONTEXT_V1",
+        )
+        self.assertNotEqual(
+            second["rejection_context"]["upper"],
+            second["breakout_context"]["upper"],
+        )
 
     def test_prior_context_is_committed_only_after_following_4h_window(self):
         builder = Phase3RangeContextBuilder(
