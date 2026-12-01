@@ -1541,3 +1541,15 @@ Results: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causa
 - Independent raw-1M workflow [46595866629](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595866629) SUCCESS: 115/115 episode starts/metrics and 115/115 seven-day paths reproduced; 324 per-asset/pooled summary fields matched, zero mismatches. Report: `reports/phase5_transition_expansion_research_v1/causal_structure_v1/independent_raw_candle_audit_v1.json`.
 - Cross-asset dependence: 131 overlapping episode pairs, peak concurrency five; 31 ISO weeks with starts, 21 with multiple assets. Daily structure remains context only. No execution or profitability inference.
 - **Disposition:** Phase 5 CLOSED at restricted descriptive scope. The five-phase descriptive regime-research sequence is complete. Next optional task: bounded cross-phase synthesis. Phase 3 remains restricted-scope closed; its full execution-validated programme is deferred; Gate 0 remains CONDITIONAL HOLD / NOT PASSED.
+
+
+## 27. Phase 5 Transition/Expansion closeout — 2026-12-01
+
+Decision: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_research_only_closeout_v1.md`. Phase 5 is **CLOSED AT RESTRICTED DESCRIPTIVE REGIME-RESEARCH SCOPE ONLY**. This completes the five-phase restricted descriptive regime-research sequence; it does not complete any execution-validated trading system.
+
+- Main workflow [46595731203](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595731203) SUCCESS; 9/9 synthetic tests passed; frozen source hashes/row counts matched. It produced 115 episodes: BTC 22, ETH 31, SOL 26, DOGE 18, AVAX 18; 41 upward and 74 downward.
+- Main output: 575 forward-path rows, 25 per-asset forward-summary rows, 75 daily-context forward-summary rows and 150 calendar-coverage rows. Seven-day horizons: 104 complete, 11 incomplete.
+- Independent raw-1M audit workflow [46595866629](https://github.com/islamomanpk-boop/okxtester/actions/runs/46595866629) SUCCESS: 115/115 episode starts and metric records, 115/115 seven-day paths and 324 summary/first-passage fields independently reproduced; zero mismatches. Report: `reports/phase5_transition_expansion_research_v1/causal_structure_v1/independent_raw_candle_audit_v1.json`.
+- Cross-asset dependence: 131 overlapping episode pairs, peak concurrency five; 31 ISO weeks with episode starts, 21 with multi-asset starts. Daily bearish, neutral and bullish structures all occurred; daily structure remains context only.
+- No entries, fills, execution, PnL, profitability, strategy selection or live-readiness claim. Threshold touches and OHLC excursions are not capturable-return evidence.
+- **Next:** prepare a bounded cross-phase synthesis comparing the five frozen descriptive regime studies and their limitations. Do not tune thresholds or treat overlapping episodes as independent. Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED; the full Phase 3 execution programme remains deferred.
