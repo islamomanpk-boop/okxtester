@@ -1369,3 +1369,15 @@ High mixed-proportion review cells include E0 BTC failed-breakout SHORT 37/77 (4
 Created `docs/research_checkpoints/2026-12-01_phase3_evidence_readiness_matrix_v1.md` to freeze completed descriptive research, current Gate 0 statuses and the minimum remaining acceptance work. Phase 3's candidate, entry, geometry, OHLC path, conditional fill-scenario and dependence-aware cluster research is substantially complete and reproducible. Verified exchange fills / execution-grade replay remain open.
 
 G0-04/G0-05 remain accepted/closed; G0-03/G0-07/G0-08/G0-09 remain open as previously documented. Gate 0 remains CONDITIONAL HOLD; Gate 1 complete; Gates 2+ not formally closed. Efficiency decision retained: do not repeat funding coverage or fee probes; G0-08 only gets a materiality follow-up. Next bounded focus: G0-07 historical L2/replay semantics and G0-09 stop/funding trigger provenance, with G0-03 limited to exact settlement mark/time provenance.
+
+## 12.89 User-approved research-only Phase 3 acceptance — 2026-12-01
+
+The user explicitly approved the research-only acceptance route for G0-07 and G0-09. Full decision: `docs/research_checkpoints/2026-12-01_phase3_research_only_acceptance_decision_v1.md`.
+
+- G0-07 and G0-09 are accepted **as limitations for bounded research**, not technically passed. Historical L2 execution-grade replay, queue/latency/market impact, historical account stop-trigger selection and exact historical funding/mark assessment provenance remain unverified.
+- G0-03 exact funding assessment mark/time provenance remains unresolved; completed coverage/integration work is not repeated, and candle-close values remain labelled proxies.
+- G0-08 historical effective-dated fee/instrument metadata remains incomplete; the existing demo snapshot and frozen baseline assumptions are reused without repeating probes.
+- **Gate 0 remains CONDITIONAL HOLD / not passed. Gate 1 remains COMPLETE.** This decision does not authorize Gate 2 execution-resolution claims, Gate 6 strategy PnL, profitability claims, verified fills, or live readiness.
+- The permitted next step is bounded, assumption-labelled scenario accounting on the unchanged frozen five-asset / 2,856-candidate cohort, using existing artifacts and preserving unfilled bounds, touch proxies, gaps, same-bar ambiguity, expiry, missing-data censoring and overlap-cluster dependence.
+- No more entry-variant expansion or broad L2, fee, funding-coverage, or trigger-provenance searches absent a concrete material defect. Do not start the other phases until Phase 3 is formally closed.
+
