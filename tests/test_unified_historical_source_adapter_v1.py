@@ -72,7 +72,6 @@ class HistoricalSourceAdapterTests(unittest.TestCase):
             rows = list(iter_verified_confirmed_csv(
                 path, asset="SOL", expected_file_sha256=digest,
                 source_type="OKX_VPS_CONFIRMED_CSV",
-                allowed_gap_pairs={(BASE_TS, BASE_TS + 2 * MINUTE_MS)},
             ))
             self.assertEqual(len(rows), 2)
             self.assertEqual(rows[1]["ts"], last)
