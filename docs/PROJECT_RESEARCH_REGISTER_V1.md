@@ -1616,3 +1616,14 @@ Decision record: `docs/research_checkpoints/2026-12-01_remaining_gate_feasibilit
 - Current data does not support execution-grade historical replay or defensible strategy PnL/OOS validation. Do not repeat completed broad audits or run strategy PnL on OHLC fill proxies.
 
 **Disposition:** the current evidence-feasible descriptive research project is complete. The execution-validated trading-system extension remains deferred until genuinely new qualifying historical evidence or a separately approved prospective validation programme exists. No gate is promoted by this decision.
+
+### 12.92 Multi-agent research automation — Stage E guarded architecture — 2026-12-01
+
+Architecture proposal: `docs/research_checkpoints/2026-12-01_multi_agent_research_automation_stage_e_guarded_agent_architecture_v1.md`.
+
+- Hermes Agent is proposed as a future coordinator for operational memory, scheduling, research queues, delegation, and notifications; no Hermes runtime is installed.
+- Claude Code is proposed as an optional engineering specialist for isolated branch/PR work; no unattended merge or unrestricted permissions.
+- GitHub remains the durable source of truth; deterministic Actions remain the validation authority; human review remains required for merges and all research-scope/gate decisions.
+- Initial scope is research-process improvement only. No exchange credentials, live orders, paper-trading actions, strategy mutation, gate promotion, or raw-data mutation are permitted.
+- The current 1-vCPU / approximately 1-GB VPS is not approved for a persistent agent installation without measured resource and cost feasibility.
+- Adoption stages E0–E4 and success/rollback criteria are defined in the architecture proposal. This does not change any Phase 3 execution gate or the deferred trading-system programme.
