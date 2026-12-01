@@ -139,7 +139,7 @@ class PaperEvidenceLedger:
     ) -> dict[str, Any]:
         if event_type not in ALLOWED_EVENT_TYPES:
             raise ValueError(f"Unsupported event_type: {event_type}")
-        if event_type in {"order_intent", "order_state", "paper_fill"} and not ORDER_LIFECYCLE_RECORDING_ENABLED:
+        if event_type in {"order_intent", "order_state", "paper_fill"}:
             raise ValueError("Order lifecycle recording is disabled pending separate Stage 3/5 approval")
         if not isinstance(payload, dict):
             raise ValueError("payload must be a JSON object")
