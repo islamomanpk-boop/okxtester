@@ -264,3 +264,43 @@ against the frozen batch reference, and not detector warm-start parity.
 Those remain explicit next gates. The next work is an independent,
 read-only parity harness using the same pinned sources; no detector
 snapshots or prospective collector/runtime are to start until parity passes.
+
+
+## 13. Independent historical parity harness — implementation added, execution pending
+
+Added `src/unified_historical_parity_v1.py` and
+`tests/test_unified_historical_parity_v1.py`. The harness reuses only the
+pinned-source verification and safe bridge extraction gates; its bar
+calculation is separate from `UnifiedCandleAggregator`.
+
+For each of BTC, ETH, SOL, DOGE and AVAX it independently builds:
+- direct 1M→15M bars;
+- direct 1M→4H bars;
+- direct 1M→1D bars;
+- a separate 1M→15M→4H cascade corresponding to Phase 3's two-stage
+  aggregation structure.
+
+It compares every emitted bar's open/availability timestamp, OHLC, all three
+volume units and constituent count, plus ordered stream hashes and counts.
+The 4H cascade is also compared as a complete stream against direct 4H output.
+Missing minutes invalidate their affected buckets; no fill or repair is used.
+The small synthetic tests cover complete 24-hour parity and a missing-minute
+case. The existing synthetic test still compares 15M/4H OHLCV and timestamp
+mapping against the actual Phase 3 aggregator class.
+
+The main-repository CI workflow now compiles and runs the new parity tests.
+The private operations workflow was extended to run the full pinned historical
+parity audit on the self-hosted runner and upload only its compact JSON report.
+Relevant commits:
+- parity runner: `b2bff163f600cc2361a4fb0e6c80b4c6614b05ce`
+- parity tests: `0ac7c03d9e2a610286f5e0c2beccc21ae517fbe7`
+- main CI path update: `f757ab24d3964dcb270394d2e27c4920b16c7b95`
+- private workflow update: `04a57f1382a0c37674155a0b47134afd3ed7853f`
+
+**Status at this checkpoint:** implementation is committed, but CI and the
+full historical parity run have not yet been inspected. Do not mark parity
+accepted until both the test run and the five-asset report are verified.
+The audit is limited to aggregation parity; it does not run the historical
+WebSocket receipt-age validator, compare detector states, or establish
+strategy performance or paper/runtime readiness. No source data, runtime,
+orders, fills or PnL are changed or created.
