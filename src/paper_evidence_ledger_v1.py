@@ -204,14 +204,20 @@ class PaperEvidenceLedger:
                         or not isinstance(signal_manifest, str) or len(signal_manifest) != 64):
                     raise ValueError("Candidate signal requires exact 15-minute source candle provenance")
             if event_type == "candidate_available":
+                first_id = payload.get("first_eligible_minute_source_event_id")
+                first_hash = payload.get("first_eligible_minute_source_event_hash")
                 if (payload.get("first_eligible_minute_status") != "PRESENT"
-                        or not payload.get("first_eligible_minute_source_event_id")
-                        or not payload.get("first_eligible_minute_source_event_hash")):
+                        or not isinstance(first_id, str) or not first_id.startswith("okx-candle1m-")
+                        or len(first_id.removeprefix("okx-candle1m-")) != 64
+                        or not isinstance(first_hash, str) or len(first_hash) != 64):
                     raise ValueError("candidate_available requires the exact first eligible minute ledger row")
             if (event_type == "candidate_disposition"
                     and payload.get("first_eligible_minute_status") == "MISSING"):
-                if (not payload.get("first_later_minute_after_gap_source_event_id")
-                        or not payload.get("first_later_minute_after_gap_source_event_hash")):
+                later_id = payload.get("first_later_minute_after_gap_source_event_id")
+                later_hash = payload.get("first_later_minute_after_gap_source_event_hash")
+                if (not isinstance(later_id, str) or not later_id.startswith("okx-candle1m-")
+                        or len(later_id.removeprefix("okx-candle1m-")) != 64
+                        or not isinstance(later_hash, str) or len(later_hash) != 64):
                     raise ValueError("missing first minute disposition requires the first later observed row")
             if event_type == "candidate_source_observed" and payload.get("candidate_state") not in {
                 "PENDING_FIRST_MINUTE", "ELIGIBLE", "REJECTED", "EXPIRED", "CENSORED"
