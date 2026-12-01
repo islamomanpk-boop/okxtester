@@ -1,6 +1,7 @@
 import hashlib
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from src.paper_evidence_ledger_v1 import PaperEvidenceLedger, canonical_bytes, verify_ledger
@@ -194,6 +195,9 @@ class CandidateEvidenceLedgerTests(unittest.TestCase):
                             instrument="BTC-USDT-SWAP",
                         )
             self.assertEqual(verify_ledger(ledger.path)["rows"], 0)
+            with patch("paper_evidence_ledger_v1.ORDER_LIFECYCLE_RECORDING_ENABLED", True):
+                with self.assertRaisesRegex(ValueError, "disabled pending separate Stage 3/5 approval"):
+                    ledger.append("order_intent", {"execution_mode": "PAPER"}, event_time_utc=NOW, received_at_utc=RECEIVED)
 
     def test_idempotent_order_lifecycle_writes_are_also_disabled(self):
         with tempfile.TemporaryDirectory() as temp:
