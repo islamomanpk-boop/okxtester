@@ -85,6 +85,13 @@ G0-05 applies the resulting threshold keyed to snapshot `t` to the detector feat
 
 The new helper's input is explicitly named `calibration_width_pct` and its state contract now documents this lagged/matured ordering. Synthetic tests verify strict-prior behavior and restart, but the complete per-asset artifact comparison remains outstanding.
 
+
+## 3C. Prequential helper implementation and CI
+
+Added `src/expanding_prior_threshold_v1.py` (final code commit `cd0fff3fcbad0699516fb64c263401032e38d798`) and `tests/test_expanding_prior_threshold_v1.py`. The helper is intentionally threshold-only: no signal classification, candidate rows, order intents, fills or performance records. Its input is explicitly the lagged G0-04 calibration width; it adds a context only when the following 4h window has exactly 16 completed 15m bars, and the caller evaluates the current snapshot before committing the matured prior context.
+
+The first CI attempt exposed a malformed-checkpoint test-field mismatch and a weak validation error path. Both were corrected. Final focused offline suite passed: **62 tests passed** in [workflow run 46626361144](https://github.com/islamomanpk-boop/okxtester/actions/runs/46626361144). This validates the helper's synthetic contract and restart serialization only; it does not yet prove row-for-row equality against all 65,310 threshold artifact rows.
+
 ## 4. Other causal dependencies
 
 | Dependency | Current finding | Disposition |
