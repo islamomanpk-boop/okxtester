@@ -1,0 +1,34 @@
+name: Paper Evidence Ledger Tests
+
+on:
+  push:
+    branches:
+      - paper-evidence-v1
+    paths:
+      - 'src/paper_evidence_ledger_v1.py'
+      - 'tests/test_paper_evidence_ledger_v1.py'
+      - '.github/workflows/paper-evidence-ledger-tests.yml'
+  pull_request:
+    branches:
+      - price-action-v1
+    paths:
+      - 'src/paper_evidence_ledger_v1.py'
+      - 'tests/test_paper_evidence_ledger_v1.py'
+      - '.github/workflows/paper-evidence-ledger-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ledger-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run ledger integrity and safety tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p 'test_paper_evidence_ledger_v1.py' -v
