@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger
+from src.paper_evidence_ledger_v1 import PaperEvidenceLedger, canonical_bytes, verify_ledger
 from src.phase3_candidate_event_adapter_v1 import candidate_ledger_event_id
 
 NOW = "2026-12-01T10:00:00.000Z"
@@ -11,7 +11,28 @@ RECEIVED = "2026-12-01T10:01:00.000Z"
 CANDIDATE = "a" * 64
 
 
+def source_provenance(bar_open_ts_ms, label):
+    ids = [
+        "okx-candle1m-" + hashlib.sha256(f"{label}-id-{i}".encode()).hexdigest()
+        for i in range(15)
+    ]
+    hashes = [
+        hashlib.sha256(f"{label}-hash-{i}".encode()).hexdigest()
+        for i in range(15)
+    ]
+    manifest = hashlib.sha256(canonical_bytes({
+        "schema": "PHASE3_15M_SOURCE_MANIFEST_V1",
+        "bar_open_ts_ms": bar_open_ts_ms,
+        "source_event_ids": ids,
+        "source_event_hashes": hashes,
+    })).hexdigest()
+    return ids, hashes, manifest
+
+
 def payload(state="PENDING_FIRST_MINUTE"):
+    bar_open = 1796111100000
+    bar_available = 1796112000000
+    obs_ids, obs_hashes, obs_manifest = source_provenance(bar_open, "observation")
     event = {
         "candidate_event_schema_version": "PAPER_PROSPECTIVE_CANDIDATE_EVENT_V1",
         "candidate_id": CANDIDATE,
@@ -24,33 +45,25 @@ def payload(state="PENDING_FIRST_MINUTE"):
         "context_source_bar_timestamps_ms": [
             1796112000000 - (12 - i) * 14_400_000 for i in range(13)
         ],
-        "signal_available_at_ts_ms": 1796112000000,
-        "signal_15m_bar_open_ts_ms": 1796111100000,
-        "signal_15m_source_minute_event_ids": [
-             "okx-candle1m-" + hashlib.sha256(f"signal-id-{i}".encode()).hexdigest() for i in range(15)
-        ],
-        "signal_15m_source_minute_event_hashes": [
-            hashlib.sha256(f"signal-hash-{i}".encode()).hexdigest() for i in range(15)
-        ],
-        "signal_15m_source_minute_event_manifest_sha256": "c" * 64,
+        "signal_available_at_ts_ms": bar_available,
+        "signal_15m_bar_open_ts_ms": bar_open,
+        "signal_15m_source_minute_event_ids": obs_ids,
+        "signal_15m_source_minute_event_hashes": obs_hashes,
+        "signal_15m_source_minute_event_manifest_sha256": obs_manifest,
         "signal_15m_source_minute_event_count": 15,
-        "observation_15m_bar_open_ts_ms": 1796111100000,
-        "observation_15m_bar_available_at_ts_ms": 1796112000000,
-        "observation_15m_source_minute_event_ids": [
-             "okx-candle1m-" + hashlib.sha256(f"obs-id-{i}".encode()).hexdigest() for i in range(15)
-        ],
-        "observation_15m_source_minute_event_hashes": [
-            hashlib.sha256(f"obs-hash-{i}".encode()).hexdigest() for i in range(15)
-        ],
-        "observation_15m_source_minute_event_manifest_sha256": "d" * 64,
+        "observation_15m_bar_open_ts_ms": bar_open,
+        "observation_15m_bar_available_at_ts_ms": bar_available,
+        "observation_15m_source_minute_event_ids": obs_ids,
+        "observation_15m_source_minute_event_hashes": obs_hashes,
+        "observation_15m_source_minute_event_manifest_sha256": obs_manifest,
         "observation_15m_source_minute_event_count": 15,
-        "first_eligible_minute_open_ts_ms": 1796112000000,
+        "first_eligible_minute_open_ts_ms": bar_available,
         "first_eligible_minute_status": "PENDING",
         "first_eligible_minute_observed_at_ts_ms": None,
         "first_eligible_execution_bar_open_ts_ms": None,
     }
     event["candidate_source_observed_event_id"] = candidate_ledger_event_id(
-        CANDIDATE, "candidate_source_observed", 1796112000000
+        CANDIDATE, "candidate_source_observed", bar_available
     )
     return event
 
@@ -131,7 +144,7 @@ class CandidateEvidenceLedgerTests(unittest.TestCase):
             event = payload("ELIGIBLE")
             event["candidate_status"] = "ELIGIBLE_FOR_FURTHER_VALIDATION"
             event["first_eligible_minute_status"] = "PRESENT"
-            event["first_eligible_minute_source_event_id"] = hashlib.sha256(b"first-minute-id").hexdigest()
+            event["first_eligible_minute_source_event_id"] = "okx-candle1m-" + hashlib.sha256(b"first-minute-id").hexdigest()
             event["first_eligible_minute_source_event_hash"] = hashlib.sha256(b"first-minute-hash").hexdigest()
             event.update({
                 "overlap_cluster_status": "FINALIZED",
