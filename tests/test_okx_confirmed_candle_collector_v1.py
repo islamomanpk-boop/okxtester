@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -18,6 +19,7 @@ from okx_confirmed_candle_collector_v1 import (
     parse_candle_message,
     timestamp_ms_to_utc,
     validate_candle_row,
+    capture,
 )
 
 BASE_TS = "1796112000000"
@@ -141,6 +143,87 @@ class CandleLedgerTests(unittest.TestCase):
         self.assertEqual(resumed.add(
             INST_IDS[0], ROW, "replayed-raw", "2026-12-01T08:02:00Z"
         ), "duplicate")
+
+
+class CaptureIntegrationTests(unittest.TestCase):
+    def test_mocked_websocket_capture_records_only_confirmed_candles(self):
+        class FakeTimeout(Exception):
+            pass
+
+        class FakeSocket:
+            def __init__(self):
+                minute_open = (int(datetime.now(timezone.utc).timestamp()) // 60 - 1) * 60_000
+                confirmed = [str(minute_open), "100", "102", "99", "101", "12", "12", "1212", "1"]
+                unfinished = [str(minute_open + 60_000), "101", "103", "100", "102", "8", "8", "816", "0"]
+                self.messages = [
+                    json.dumps({"event": "subscribe", "arg": {"channel": CHANNEL, "instId": inst}})
+                    for inst in INST_IDS
+                ]
+                self.messages.append(json.dumps({
+                    "arg": {"channel": CHANNEL, "instId": INST_IDS[0]},
+                    "data": [confirmed, unfinished],
+                }))
+                self.sent = []
+                self.pending_pong = False
+                self.closed = False
+
+            def settimeout(self, _timeout):
+                pass
+
+            def send(self, value):
+                self.sent.append(value)
+                if value == "ping":
+                    self.pending_pong = True
+
+            def recv(self):
+                if self.messages:
+                    return self.messages.pop(0)
+                if self.pending_pong:
+                    self.pending_pong = False
+                    return "pong"
+                raise FakeTimeout()
+
+            def close(self):
+                self.closed = True
+
+        class FakeWebSocketModule:
+            WebSocketTimeoutException = FakeTimeout
+
+            def __init__(self):
+                self.socket = FakeSocket()
+                self.endpoint = None
+
+            def create_connection(self, endpoint, timeout):
+                self.endpoint = endpoint
+                return self.socket
+
+        class AdvancingClock:
+            def __init__(self):
+                self.value = 0
+
+            def __call__(self):
+                self.value += 1
+                return float(self.value)
+
+        with tempfile.TemporaryDirectory() as temp:
+            fake = FakeWebSocketModule()
+            with mock.patch("okx_confirmed_candle_collector_v1.time.monotonic",
+                            side_effect=AdvancingClock()):
+                summary = capture(
+                    30, Path(temp), max_bytes=1_048_576,
+                    min_free_bytes=0, websocket_module=fake,
+                )
+            self.assertEqual(fake.endpoint, BUSINESS_WS_URL)
+            self.assertTrue(fake.socket.closed)
+            self.assertEqual(summary["status"], "CAPTURE_COMPLETED")
+            self.assertEqual(summary["counts"]["confirmed_candles_recorded"], 1)
+            self.assertEqual(summary["counts"]["unconfirmed_candles_ignored"], 1)
+            self.assertTrue(summary["ledger_integrity"]["valid"])
+            self.assertTrue(summary["ledger_integrity"]["event_types"]["market_candle"], 1)
+            subscribe = json.loads(fake.socket.sent[0])
+            self.assertEqual(subscribe["op"], "subscribe")
+            self.assertEqual({arg["channel"] for arg in subscribe["args"]}, {CHANNEL})
+            self.assertEqual({arg["instId"] for arg in subscribe["args"]}, set(INST_IDS))
 
 
 class SafetyBoundaryTests(unittest.TestCase):
