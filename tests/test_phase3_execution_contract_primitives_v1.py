@@ -26,6 +26,14 @@ class ExecutionPrimitiveTests(unittest.TestCase):
     def test_strict_penetration_proxy(self):
         self.assertEqual(m.classify_limit_entry("LONG",100,101,102,99.9,
                          "PENETRATION_PROXY"), "LIMIT_PENETRATION_PROXY")
+    def test_decimal_noise_is_not_strict_penetration(self):
+        self.assertEqual(m.classify_limit_entry("LONG", "13.998000000000001",
+                         "14.018", "14.018", "13.998",
+                         "PENETRATION_PROXY"), "UNFILLED_LIMIT")
+    def test_decimal_noise_still_counts_touch(self):
+        self.assertEqual(m.classify_limit_entry("LONG", "13.998000000000001",
+                         "14.018", "14.018", "13.998",
+                         "TOUCH_UPPER_BOUND"), "LIMIT_TOUCH_UPPER_BOUND")
     def test_open_through_is_separate(self):
         self.assertEqual(m.classify_limit_entry("LONG",100,99,101,98,
                          "TOUCH_UPPER_BOUND"), "OPEN_THROUGH_LIMIT_UNVERIFIED")
