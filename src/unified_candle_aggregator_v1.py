@@ -146,7 +146,7 @@ class UnifiedCandleAggregator:
         }
 
     def checkpoint(self) -> dict:
-        return {
+        payload = {
             "schema_version": SCHEMA_VERSION,
             "asset": self.asset,
             "last_minute_open_ms": self.last_minute_open_ms,
@@ -161,11 +161,19 @@ class UnifiedCandleAggregator:
                 for name, bucket in self._buckets.items()
             },
         }
+        payload["checkpoint_sha256"] = _sha256(canonical_bytes(payload))
+        return payload
 
     @classmethod
     def restore(cls, payload: dict) -> "UnifiedCandleAggregator":
         if not isinstance(payload, dict) or payload.get("schema_version") != SCHEMA_VERSION:
             raise CandleAggregationError("unsupported unified aggregator checkpoint")
+        supplied_hash = payload.get("checkpoint_sha256")
+        unhashed = dict(payload)
+        unhashed.pop("checkpoint_sha256", None)
+        if (not isinstance(supplied_hash, str) or len(supplied_hash) != 64
+                or supplied_hash != _sha256(canonical_bytes(unhashed))):
+            raise CandleAggregationError("checkpoint integrity hash mismatch")
         state = cls(payload.get("asset", ""))
         last = payload.get("last_minute_open_ms")
         if last is not None and (
