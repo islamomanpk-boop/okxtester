@@ -143,7 +143,7 @@ class _Digest:
         self.sha = hashlib.sha256()
 
     def add(self, bar: dict):
-        compact = _bar_summary(bar)
+        compact = _digest_normalized(bar)
         self.sha.update(canonical_bytes(compact) + b"\n")
         self.count += 1
         if self.first is None:
