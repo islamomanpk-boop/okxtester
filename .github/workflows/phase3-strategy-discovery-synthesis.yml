@@ -1,0 +1,59 @@
+name: Phase 3 Strategy Discovery Synthesis
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - "research/phase3_strategy_discovery_synthesis_v1.py"
+      - "tests/test_phase3_strategy_discovery_synthesis_v1.py"
+      - ".github/workflows/phase3-strategy-discovery-synthesis.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase3-strategy-discovery-synthesis
+  cancel-in-progress: false
+jobs:
+  discovery-synthesis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: price-action-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run synthesis contract tests
+        run: python -m unittest discover -s tests -p "test_phase3_strategy_discovery_synthesis_v1.py" -v
+      - name: Download and verify frozen evidence artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/evidence/entry /tmp/evidence/path /tmp/evidence/conditional /tmp/evidence/cluster /tmp/discovery
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15408643862/zip" -o /tmp/evidence/entry.zip
+          echo "ddc0c789fbc56f7d9343b7a22aa9ea996f42215abb61c1ece348c25df66a00e7  /tmp/evidence/entry.zip" | sha256sum --check
+          unzip -q /tmp/evidence/entry.zip -d /tmp/evidence/entry
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15412151006/zip" -o /tmp/evidence/path.zip
+          echo "8dc592fab14c1510fa178ee102d9441c4a1109d7f95b539f04c751735ee0939a  /tmp/evidence/path.zip" | sha256sum --check
+          unzip -q /tmp/evidence/path.zip -d /tmp/evidence/path
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15448839765/zip" -o /tmp/evidence/conditional.zip
+          echo "c68fab548571cd9ce544b8caac003c25a4f715d01df91e99d15b1a179a942a82  /tmp/evidence/conditional.zip" | sha256sum --check
+          unzip -q /tmp/evidence/conditional.zip -d /tmp/evidence/conditional
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15449861660/zip" -o /tmp/evidence/cluster.zip
+          echo "eeda3df0352ec983cedf1928913d14ff677b2f6148277d4239d18997a876f748  /tmp/evidence/cluster.zip" | sha256sum --check
+          unzip -q /tmp/evidence/cluster.zip -d /tmp/evidence/cluster
+          ENTRY_CSV="$(find /tmp/evidence/entry -name 'phase3_entry_opportunity_by_candidate_method.csv' -print -quit)"
+          PATH_CSV="$(find /tmp/evidence/path -name 'phase3_stop_target_path_by_candidate_v1.csv' -print -quit)"
+          CONDITIONAL_CSV="$(find /tmp/evidence/conditional -name 'phase3_e1_e2_conditional_path_scenarios_v1.csv' -print -quit)"
+          CLUSTER_CSV="$(find /tmp/evidence/cluster -name 'phase3_family_asset_side_cluster_path_review_v1.csv' -print -quit)"
+          test -n "${ENTRY_CSV}" && test -n "${PATH_CSV}" && test -n "${CONDITIONAL_CSV}" && test -n "${CLUSTER_CSV}"
+          python research/phase3_strategy_discovery_synthesis_v1.py --entry-csv "${ENTRY_CSV}" --path-csv "${PATH_CSV}" --conditional-csv "${CONDITIONAL_CSV}" --cluster-review-csv "${CLUSTER_CSV}" --out-dir /tmp/discovery
+          sha256sum /tmp/discovery/* > /tmp/discovery/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-strategy-discovery-synthesis-${{ github.run_id }}
+          path: /tmp/discovery/
+          if-no-files-found: error
+          retention-days: 90
