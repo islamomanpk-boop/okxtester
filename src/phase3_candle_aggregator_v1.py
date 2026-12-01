@@ -17,9 +17,9 @@ from src.phase3_breakout_failure_observer_v1 import (
 from src.phase3_range_context_v1 import ASSETS
 from src.okx_confirmed_candle_collector_v1 import (
     INST_IDS, CHANNEL, BUSINESS_WS_URL, event_identity,
+    validate_candle_receipt,
 )
 from src.paper_evidence_ledger_v1 import canonical_bytes
-from src.phase3_range_context_v1 import timestamp_ms_to_utc if False else ASSETS
 
 
 SCHEMA_VERSION = "PHASE3_CANDLE_AGGREGATOR_V1"
@@ -78,6 +78,16 @@ def _minute_row_from_record(record: dict, expected_asset: str) -> dict:
         raise CandleAggregationError("candle bar timestamp provenance mismatch")
     if record.get("event_time_utc") != timestamp_ms_to_utc(values[0]):
         raise CandleAggregationError("ledger event time does not match candle open")
+    try:
+        validate_candle_receipt(values[0], record.get("received_at_utc"))
+    except (ValueError, RuntimeError) as exc:
+        raise CandleAggregationError("candle receipt-age validation failed") from exc
+    raw_rows = raw.get("data")
+    if not isinstance(raw_rows, list) or not any(
+        isinstance(item, list) and [str(value) for value in item] == values
+        for item in raw_rows
+    ):
+        raise CandleAggregationError("raw WebSocket candle row does not match ledger candle row")
     numeric = {}
     for name, value in zip(("open", "high", "low", "close", "vol"), values[1:6]):
         try:
