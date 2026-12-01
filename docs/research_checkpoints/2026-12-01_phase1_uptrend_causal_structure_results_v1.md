@@ -92,3 +92,10 @@ The run metadata records all five source SHA-256 hashes, source row counts and t
 **Decision: retain this as the first frozen-definition descriptive pass; do not tune the pivot width or convert these labels into trades.** The next step is an independent review of the event construction and summary formulas, followed by a decision on whether this 4H structure definition is adequate as Phase 1's descriptive regime label. If accepted, continue with the next predeclared descriptive anatomy question. If not, record the limitation and amend the protocol before any new outcome analysis.
 
 Phase 1 is not closed by this run. The full Phase 3 execution-validated trading-system programme remains deferred and incomplete under its separate closeout record.
+
+
+## 9. Post-run independent roll-up review
+
+A separate read-only aggregation of the archived 2,040-row forward-path CSV reproduced the 168-hour per-asset complete-horizon counts, median MFE, median MAE, median close return, and +5%/+7%/+10%/-5% first-passage rates in the summary CSV. A separate recomputation from the 408-row episode ledger also reproduced the overlap diagnostics: 566 cross-asset overlapping episode pairs, peak concurrency of five, 57 UTC ISO weeks with episode starts, and 55 multi-asset weeks.
+
+This is an independent roll-up check of the archived event/path outputs, not an independent re-generation of the original event labels or raw 1M market paths. It confirms summary arithmetic and denominator handling; it does not replace a second implementation review of the detector.
