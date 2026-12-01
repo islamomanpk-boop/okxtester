@@ -1,0 +1,24 @@
+{
+  "audit": "PHASE2_DOWNTREND_INDEPENDENT_168H_ROLLUP_AUDIT_V1",
+  "base_asset_rollups": {
+    "field_mismatch_count": 0,
+    "field_mismatches": [],
+    "fields_compared": 270,
+    "groups_recomputed": 5,
+    "missing_summary_groups": [],
+    "summary_groups_found": 5,
+    "unexpected_summary_groups": []
+  },
+  "daily_context_rollups": {
+    "field_mismatch_count": 0,
+    "field_mismatches": [],
+    "fields_compared": 810,
+    "groups_recomputed": 15,
+    "missing_summary_groups": [],
+    "summary_groups_found": 15,
+    "unexpected_summary_groups": []
+  },
+  "method": "Python standard-library CSV aggregation, median and linearly interpolated 75th percentile; no production summarizer imported",
+  "scope": "168h complete/incomplete denominators, medians, p75 values, partial medians, first-passage hit counts/rates and daily-context strata",
+  "status": "PASS_EXACT_168H_ROLLUP_MATCH"
+}
