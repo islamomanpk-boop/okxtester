@@ -1,0 +1,125 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from paper_evidence_ledger_v1 import (
+    GENESIS_HASH,
+    PaperEvidenceLedger,
+    verify_ledger,
+)
+
+
+class PaperEvidenceLedgerTests(unittest.TestCase):
+    def test_empty_ledger_is_valid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            summary = verify_ledger(Path(temp) / "events.jsonl")
+        self.assertTrue(summary["valid"])
+        self.assertEqual(summary["rows"], 0)
+        self.assertEqual(summary["head_hash"], GENESIS_HASH)
+
+    def test_append_and_reopen_preserves_sequence_and_chain(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            first = ledger.append(
+                "market_candle",
+                {"open": "100.0", "close": "101.0", "confirm": True},
+                event_time_utc="2026-12-01T08:00:00Z",
+                received_at_utc="2026-12-01T08:00:01Z",
+                instrument="BTC-USDT-SWAP",
+                event_id="candle-1",
+            )
+            reopened = PaperEvidenceLedger(path)
+            second = reopened.append(
+                "signal",
+                {"signal_available_at_utc": "2026-12-01T08:15:00Z",
+                 "signal_type": "support_rejection"},
+                event_time_utc="2026-12-01T08:15:00Z",
+                received_at_utc="2026-12-01T08:15:01Z",
+                instrument="BTC-USDT-SWAP",
+                event_id="signal-1",
+            )
+            summary = verify_ledger(path)
+
+        self.assertEqual(first["sequence"], 1)
+        self.assertEqual(second["sequence"], 2)
+        self.assertEqual(second["previous_hash"], first["event_hash"])
+        self.assertEqual(summary["rows"], 2)
+        self.assertTrue(summary["valid"])
+        self.assertEqual(summary["event_types"], {
+            "market_candle": 1, "signal": 1
+        })
+
+    def test_paper_order_intent_must_be_explicitly_paper(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = PaperEvidenceLedger(Path(temp) / "events.jsonl")
+            with self.assertRaisesRegex(ValueError, "execution_mode=PAPER"):
+                ledger.append("order_intent", {"execution_mode": "LIVE"})
+
+    def test_paper_fill_must_disclose_fill_basis(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = PaperEvidenceLedger(Path(temp) / "events.jsonl")
+            with self.assertRaisesRegex(ValueError, "fill_basis"):
+                ledger.append("paper_fill", {"execution_mode": "PAPER"})
+
+    def test_paper_fill_cannot_carry_live_exchange_order_id(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = PaperEvidenceLedger(Path(temp) / "events.jsonl")
+            with self.assertRaisesRegex(ValueError, "identifiers are forbidden"):
+                ledger.append("paper_fill", {
+                    "execution_mode": "PAPER",
+                    "fill_basis": "MODELLED",
+                    "exchange_order_id": "must-not-appear",
+                })
+
+    def test_unknown_live_event_types_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = PaperEvidenceLedger(Path(temp) / "events.jsonl")
+            with self.assertRaisesRegex(ValueError, "Unsupported event_type"):
+                ledger.append("live_order", {"symbol": "BTC-USDT-SWAP"})
+
+    def test_duplicate_event_id_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            ledger.append("heartbeat", {"status": "ok"}, event_id="same-id")
+            with self.assertRaisesRegex(ValueError, "Duplicate event_id"):
+                ledger.append("heartbeat", {"status": "ok"}, event_id="same-id")
+
+    def test_timestamps_must_include_timezone(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = PaperEvidenceLedger(Path(temp) / "events.jsonl")
+            with self.assertRaisesRegex(ValueError, "include a timezone"):
+                ledger.append(
+                    "heartbeat", {"status": "ok"},
+                    event_time_utc="2026-12-01T08:00:00",
+                )
+
+    def test_non_finite_json_values_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = PaperEvidenceLedger(Path(temp) / "events.jsonl")
+            with self.assertRaisesRegex(ValueError, "finite JSON"):
+                ledger.append("market_snapshot", {"price": float("nan")})
+
+    def test_tampering_is_detected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            ledger.append("heartbeat", {"status": "ok"})
+            record = json.loads(path.read_text(encoding="utf-8"))
+            record["payload"]["status"] = "tampered"
+            path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Event hash mismatch"):
+                verify_ledger(path)
+
+    def test_incomplete_trailing_record_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            path.write_bytes(b'{"partial":true}')
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                verify_ledger(path)
+
+
+if __name__ == "__main__":
+    unittest.main()
