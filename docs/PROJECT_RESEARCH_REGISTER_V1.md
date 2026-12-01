@@ -1553,3 +1553,17 @@ Decision: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_rese
 - Cross-asset dependence: 131 overlapping episode pairs, peak concurrency five; 31 ISO weeks with episode starts, 21 with multi-asset starts. Daily bearish, neutral and bullish structures all occurred; daily structure remains context only.
 - No entries, fills, execution, PnL, profitability, strategy selection or live-readiness claim. Threshold touches and OHLC excursions are not capturable-return evidence.
 - **Next:** prepare a bounded cross-phase synthesis comparing the five frozen descriptive regime studies and their limitations. Do not tune thresholds or treat overlapping episodes as independent. Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED; the full Phase 3 execution programme remains deferred.
+
+
+## 28. Five-phase cross-phase descriptive synthesis — 2026-12-01
+
+Synthesis: `docs/research_checkpoints/2026-12-01_five_phase_cross_phase_descriptive_synthesis_v1.md`. This is a read-only synthesis of the frozen Phase 1, 2, 3 restricted-scope, 4 and 5 reports; it introduces no new candidate cohort, thresholds, data, or backtests.
+
+- Phase 1: 408 confirmed bullish-structure episodes; all five assets had negative median seven-day close returns.
+- Phase 2: 443 confirmed bearish-structure episodes; directional seven-day medians varied by asset and were not uniformly favourable downward.
+- Phase 3: 2,856 frozen eligible candidates and separate entry/conditional OHLC scenario accounting; no verified fills or execution-grade validation. The bounded resistance-rejection strategy test was negative across all seven tested variants.
+- Phase 4: 167 choppy/high-volatility episodes; forward paths were bidirectional and daily context was not a universal filter.
+- Phase 5: 115 directional expansion episodes (41 upward, 74 downward); seven-day results remained asset-specific and bidirectional.
+- Cross-asset overlap and common-calendar dependence are material across all four regime detector studies. Pooled outputs remain secondary; phase event counts and percentages are not directly comparable because definitions and populations differ.
+
+**Disposition:** five-phase restricted descriptive regime research and cross-phase synthesis are complete. No strategy is selected; no fills, execution-grade replay, profitability or live readiness are established. Phase 3 full execution-validated programme remains deferred. Gate 0 CONDITIONAL HOLD / NOT PASSED; Gate 1 COMPLETE; Gate 2 NOT FORMALLY COMPLETE; Gates 3–4 PARTIAL; Gate 5 NOT COMPLETE; Gates 6–7 NOT RUN. Any further execution/strategy programme requires a separate scoped decision.
