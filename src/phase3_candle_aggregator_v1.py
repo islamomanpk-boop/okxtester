@@ -64,8 +64,10 @@ def _minute_row_from_record(record: dict, expected_asset: str) -> dict:
         raise CandleAggregationError("candle event identity does not match its instrument/time")
     source_event_id = record.get("event_id")
     source_event_hash = record.get("event_hash")
-    if (not isinstance(source_event_id, str) or len(source_event_id) != 64
-            or any(ch not in "0123456789abcdef" for ch in source_event_id)
+    if (not isinstance(source_event_id, str)
+            or not source_event_id.startswith("okx-candle1m-")
+            or len(source_event_id.removeprefix("okx-candle1m-")) != 64
+            or any(ch not in "0123456789abcdef" for ch in source_event_id.removeprefix("okx-candle1m-"))
             or not isinstance(source_event_hash, str) or len(source_event_hash) != 64
             or any(ch not in "0123456789abcdef" for ch in source_event_hash)):
         raise CandleAggregationError("verified candle ledger event ID/hash is required")
@@ -304,7 +306,8 @@ class Phase3CandleAggregator:
             if [int(row["ts"]) for row in obj.minute_rows] != expected:
                 raise ValueError("partial 15m minute buffer is not consecutive")
             if any(
-                len(row.get("source_event_id", "")) != 64
+                not str(row.get("source_event_id", "")).startswith("okx-candle1m-")
+                or len(str(row.get("source_event_id", "")).removeprefix("okx-candle1m-")) != 64
                 or len(row.get("source_event_hash", "")) != 64
                 for row in obj.minute_rows
             ):
