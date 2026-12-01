@@ -112,7 +112,7 @@ def load_features(root: Path, asset: str) -> pd.DataFrame:
     df = pd.read_csv(path)
     required = [
         "available_at_ts_ms", "channel_end_candle_ts_ms", "upper", "lower",
-        "channel_width_pct", "directional_efficiency", "mean_overlap",
+        "channel_width_pct", "directional_efficiency", "mean_overlap", "width_p40_pct",
     ]
     if any(column not in df.columns for column in required) or len(df) != 2358:
         fail(f"{asset} detector feature schema/row count mismatch")
@@ -367,6 +367,7 @@ def compare_populations(
             })
 
     historical_only_reasons = {}
+    prospective_only_reasons = {}
     unexplained_historical_only = []
     for key in sorted(historical_only):
         asset, _, snapshot_index, *_ = key
@@ -385,6 +386,21 @@ def compare_populations(
         historical_only_reasons[reason] = historical_only_reasons.get(reason, 0) + 1
         if reason == "UNEXPLAINED_MISSING_IDENTITY":
             unexplained_historical_only.append(list(key))
+
+    for key in sorted(prospective_only):
+        asset, _, snapshot_index, *_ = key
+        feature = features_by_asset[asset].iloc[snapshot_index]
+        retrospective_broad = (
+            float(feature.channel_width_pct) <= float(feature.width_p40_pct)
+            and float(feature.directional_efficiency) <= 0.30
+            and float(feature.mean_overlap) >= 0.70
+        )
+        reason = (
+            "CAUSAL_BROAD_ADDITION_OUTSIDE_RETROSPECTIVE_BROAD_SCREEN"
+            if not retrospective_broad
+            else "POSSIBLE_15M_SOURCE_OR_STATE_MACHINE_MISMATCH"
+        )
+        prospective_only_reasons[reason] = prospective_only_reasons.get(reason, 0) + 1
 
     strict_common = common & historical_strict & prospective_strict
     strict_membership_disagreement = {
@@ -417,6 +433,7 @@ def compare_populations(
         "prospective_only_physical_identities": len(prospective_only),
         "historical_only_physical_identities": len(historical_only),
         "historical_only_reason_counts": historical_only_reasons,
+        "prospective_only_reason_counts": prospective_only_reasons,
         "unexplained_historical_only_identities": unexplained_historical_only[:100],
         "unexplained_historical_only_total": len(unexplained_historical_only),
         "common_identity_payload_mismatches": len(payload_mismatches),
