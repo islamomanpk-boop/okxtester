@@ -105,6 +105,24 @@ jobs:
             --g005-dir /tmp/phase3-g005 \
             --output /tmp/phase3_g0_05_historical_reference_report.json
           cat /tmp/phase3_g0_05_historical_reference_report.json
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          root = Path("/tmp")
+          target = root / "phase3-g0-04-g0-05-reference-snapshot.zip"
+          with ZipFile(target, "w", ZIP_DEFLATED) as archive:
+              for folder in (root / "phase3-g004", root / "phase3-g005"):
+                  for item in folder.rglob("*"):
+                      if item.is_file():
+                          archive.write(item, item.relative_to(root))
+          print(f"Reference snapshot archive: {target} ({target.stat().st_size} bytes)")
+          PY
+      - name: Preserve frozen G0-04/G0-05 reference snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-g0-04-g0-05-reference-snapshot-v1
+          path: /tmp/phase3-g0-04-g0-05-reference-snapshot.zip
+          retention-days: 90
       - name: Compile
         run: |
           python -m py_compile src/phase3_rejection_boundary_state_v1.py
