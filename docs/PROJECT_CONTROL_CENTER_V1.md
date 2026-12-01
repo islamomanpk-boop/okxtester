@@ -655,3 +655,18 @@ The user delegated the explicit scope decision. G0-03 and G0-08 are accepted as 
 - Do not repeat broad fee, funding-coverage, L2, trigger-provenance, or entry/stop/target variant searches absent a concrete material defect or genuinely new source evidence.
 
 The full Phase 3 trading-system scope is deferred, not erased. Phase 1 is next in the agreed roadmap, but this closeout does not itself start Phase 1. A separate Phase 1 kickoff must reconcile reusable shared evidence and freeze its protocol.
+
+
+## 16. Resistance-rejection executable strategy test — 2026-12-01
+
+**Status: FIRST BOUNDED COST-MODELLED BACKTEST COMPLETE; NO VARIANT PROMOTED.** This was explicitly authorized by the user after the restricted descriptive closeout. It is a narrow follow-up, not a reversal of Gate 0 or a declaration that full Phase 3 is complete.
+
+- Protocol: docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_executable_strategy_test_protocol_v1.md.
+- Results: docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_strategy_test_results_v1.md.
+- Workflow [46581447699](https://github.com/islamomanpk-boop/okxtester/actions/runs/46581447699) SUCCESS; 8/8 simulator tests passed; artifact 15454773066; ZIP SHA-256 e71bc7e0107e92bc6f9ed35c4b76ad9ee25f212b55d00b1b65abe6d381701ac4.
+- Exact frozen cohort: 563 eligible resistance-rejection candidates / 243 overlap clusters / five assets. 491 confirmed E3 3m entries; 72 no-confirmation. Common 1m intersection: 569,125 rows, 2025-10-20 08:50 UTC to 2026-11-19 14:14 UTC.
+- Seven fixed variants were run. Variant A applied the same 0.75% stop and 1.50% target to all five coins. Structural signal-high, upper-boundary and outer-of-both stops were each tested with 1R and 1.5R targets.
+- Combined independent-ledger results were negative for every variant. Common fixed-percentage baseline: 421 trades, -$136.25 across five independent $1,000 ledgers (-2.73%), expectancy -0.0648R, profit factor 0.85. Structural variants ranged from -5.00% to -8.65% combined. No variant was positive across all five assets.
+- Costs: 0.05% taker fee per side and 2 bps slippage per side. Funding intentionally excluded; reported returns are before funding. Independent per-asset ledgers, not a shared-capital portfolio. Entries are OHLC reference fills, not verified exchange fills. Drawdown is closed-trade equity only. This is not OOS validation.
+
+**Disposition:** do not promote or further optimize this resistance-rejection specification. Record it as a negative/weak first strategy test. This narrow test supersedes the earlier research-only exclusion of PnL testing only for this protocol; it does not pass Gate 0, Gates 2–7, establish profitability, authorize live trading, or start Phase 1. Gate 0 remains CONDITIONAL HOLD. The next Phase 3 candidate family must have its own fixed entry/exit protocol before outcome inspection.
