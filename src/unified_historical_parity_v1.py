@@ -201,6 +201,8 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
     cascade_digest = _Digest()
     mismatch = {name: 0 for name in TIMEFRAMES}
     cascade_mismatch = 0
+    cascade_bar_mismatches = 0
+    cascade_digest_mismatch = False
     cascade_max_abs_volume_diff = {name: 0.0 for name in _VOLUME_FIELDS}
     cascade_max_rel_volume_diff = {name: 0.0 for name in _VOLUME_FIELDS}
     phase3_engine = Phase3CandleAggregator(asset)
@@ -216,7 +218,7 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
     last_ts = None
 
     def consume(minute: dict):
-        nonlocal cascade_mismatch, last_ts
+        nonlocal cascade_mismatch, cascade_bar_mismatches, last_ts
         nonlocal phase3_15m_mismatches, phase3_4h_mismatches
         nonlocal phase3_4h_max_abs_vol_diff, phase3_4h_max_rel_vol_diff
         last_ts = minute["ts"]
@@ -250,6 +252,7 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
                     _bar_summary(independent_4h), direct_4h_for_cascade
                 ):
                     cascade_mismatch += 1
+                    cascade_bar_mismatches += 1
                 else:
                     independent_summary = _bar_summary(independent_4h)
                     for field in _VOLUME_FIELDS:
@@ -381,10 +384,11 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
         if oracle[name].discarded != agg.discarded_minutes[name]:
             mismatch[name] += 1
     direct_4h_digest = digests["4h"]["independent"]
-    if (
+    cascade_digest_mismatch = (
         cascade_digest.count != direct_4h_digest.count
         or cascade_digest.sha.hexdigest() != direct_4h_digest.sha.hexdigest()
-    ):
+    )
+    if cascade_digest_mismatch:
         cascade_mismatch += 1
     if phase3_4h_digest.hexdigest() != direct_4h_phase3_digest.hexdigest():
         phase3_4h_mismatches += 1
@@ -410,6 +414,10 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
             "bar_count": cascade_digest.count,
             "stream_sha256": cascade_digest.sha.hexdigest(),
             "mismatch_count_vs_direct_4h": cascade_mismatch,
+            "bar_mismatch_count_vs_direct_4h": cascade_bar_mismatches,
+            "digest_mismatch_vs_direct_4h": cascade_digest_mismatch,
+            "direct_4h_bar_count": direct_4h_digest.count,
+            "direct_4h_stream_sha256": direct_4h_digest.sha.hexdigest(),
             "max_abs_volume_difference": cascade_max_abs_volume_diff,
             "max_relative_volume_difference": cascade_max_rel_volume_diff,
         },
@@ -481,6 +489,9 @@ def run(vps_dir: Path, artifact_zip: Path, pins_path: Path, output_path: Path) -
                 for name in TIMEFRAMES
             } | {
                 "independent_4h_mismatches": item["independent_two_stage_4h"]["mismatch_count_vs_direct_4h"],
+                "independent_4h_bar_mismatches": item["independent_two_stage_4h"]["bar_mismatch_count_vs_direct_4h"],
+                "independent_4h_digest_mismatch": item["independent_two_stage_4h"]["digest_mismatch_vs_direct_4h"],
+                "independent_4h_bar_count": item["independent_two_stage_4h"]["bar_count"],
                 "phase3_15m_mismatches": item["phase3_engine_reference"]["completed_15m_mismatch_count"],
                 "phase3_4h_mismatches": item["phase3_engine_reference"]["completed_4h_mismatch_count"],
             }
