@@ -162,7 +162,7 @@ def reconstruct(asset, minutes):
                       "bullish_episodes": len(episodes)}
 
 def norm(value, field):
-    if value in ("", "None", "null"):
+    if value is None or value in ("", "None", "null"):
         return None
     if field in ("episode_end_censored", "reference_missing"):
         return str(value).lower() == "true"
