@@ -148,6 +148,8 @@ def build_threshold_seed(
             raise RangeContextError(
                 f"{asset}: expected {HISTORICAL_CONTEXTS_PER_ASSET} lagged contexts, got {len(context_times)}"
             )
+        if context_times[-1] != COVERAGE_EXCEPTION_SNAPSHOT_MS:
+            raise RangeContextError(f"{asset}: final historical coverage exception timestamp mismatch")
         state = ExpandingPriorThresholdState(asset)
         selected_thresholds = 0
         for snapshot_ms in context_times:
@@ -161,6 +163,8 @@ def build_threshold_seed(
                 else FIFTEEN_MINUTES_PER_CONTEXT
             )
             state.observe_context(snapshot_ms, calibration_width, completed_rows)
+        if selected_thresholds != 2177:
+            raise RangeContextError(f"{asset}: expected 2177 selected threshold rows, got {selected_thresholds}")
         if state.prior_context_count != MATURED_PRIOR_CONTEXTS_PER_ASSET:
             raise RangeContextError(
                 f"{asset}: expected {MATURED_PRIOR_CONTEXTS_PER_ASSET} matured priors, got {state.prior_context_count}"
@@ -214,6 +218,13 @@ def verify_threshold_seed(seed: dict[str, Any]) -> dict[str, ExpandingPriorThres
         raise RangeContextError("threshold seed G0-04 artifact identity mismatch")
     if manifest.get("g0_04_threshold_csv_sha256") != G0_04_THRESHOLD_CSV_SHA256:
         raise RangeContextError("threshold seed threshold artifact identity mismatch")
+    if manifest.get("feature_git_blob_ids") != EXPECTED_FEATURE_GIT_BLOBS:
+        raise RangeContextError("threshold seed feature Git blob identities mismatch")
+    if manifest.get("coverage_exception") != {
+        "snapshot_ms": COVERAGE_EXCEPTION_SNAPSHOT_MS,
+        "completed_15m_rows": COVERAGE_EXCEPTION_ROWS,
+    }:
+        raise RangeContextError("threshold seed coverage exception mismatch")
     raw_states = seed.get("states")
     if not isinstance(raw_states, dict) or set(raw_states) != set(ASSETS):
         raise RangeContextError("threshold seed must contain exactly the five approved assets")
@@ -279,7 +290,7 @@ class Phase3RangeContextBuilder:
         o, h, l, c, v = (values[key] for key in ("open", "high", "low", "close", "vol"))
         if min(o, h, l, c) <= 0 or v < 0 or h < max(o, l, c) or l > min(o, h, c):
             raise ValueError("invalid 4H OHLCV geometry")
-        count = _integer(bar.get("component_15m_count", 16), "component_15m_count")
+        count = _integer(bar.get("component_15m_count"), "component_15m_count")
         if count != 16:
             raise ValueError("4H context requires exactly 16 complete 15m component bars")
         return {"ts": ts, **values, "component_15m_count": count}
