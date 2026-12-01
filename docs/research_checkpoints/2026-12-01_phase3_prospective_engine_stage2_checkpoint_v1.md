@@ -3,7 +3,7 @@
 **Date:** 2026-12-01  
 **Branch:** `paper-trading-v1`  
 **Verified head:** `e12c050c9f1f93d8cbcd8361034f9be71f747e4c`  
-**Status:** Prospective engine and synthetic replay validation pass; historical engine-reference replay and live capture have not been performed.
+**Status:** STAGE 2 TECHNICAL ACCEPTANCE PASS — synthetic engine tests and frozen G0-04/G0-05 historical-reference reconciliation passed. No live capture, paper orders or fills have been performed.
 
 ## 1. Implemented on the isolated branch
 
@@ -56,15 +56,20 @@ A direct, read-only join was also run between the frozen G0-04 raw-crossing arti
 
 This is an artifact-to-artifact historical reference reconciliation. It did not feed historical candles into the prospective engine, create prospective candidate events, or write to a paper evidence ledger.
 
-## 4. Remaining Stage 2 acceptance work
+## 4. Stage 2 acceptance result
 
-1. Build a separate historical-reference test harness that replays bounded G0-04/G0-05 reference cases without writing historical observations into the prospective candidate ledger or relabelling them as prospective.
-2. Reconcile the four family state transitions, exact 15-minute source manifests, first-minute eligibility, expiry/censoring and failed-breakout source linkage against those reference cases.
-3. Preserve unresolved differences as explicit failures; do not change accepted G0-05 definitions to make a replay pass.
+<badge>TECHNICAL PASS</badge>
 
-**Stage 2 is not yet formally accepted** until the bounded historical-reference reconciliation is complete.
+- Exact-head prospective workflow [46677457318](https://github.com/islamomanpk-boop/okxtester/actions/runs/46677457318) — SUCCESS. Its 18 completed steps include the frozen G0-04/G0-05 reference download/reconciliation, rejection equivalence, threshold policy, breakout/failure observers, range context, candle aggregation, candidate adapters, evidence ledger, prospective engine, replay runner, checkpoint safety and four-family observation adapter.
+- Paper candle / evidence-ledger workflow [46673661274](https://github.com/islamomanpk-boop/okxtester/actions/runs/46673661274) — SUCCESS, including exact source-manifest and candidate-ledger validation.
+- Candidate event replay test confirms idempotent append and that candidate-availability ledger time equals the exact first-minute observation time.
+- Support and resistance engine routes, breakout continuation and failed-breakout reversal have synthetic lifecycle coverage.
+- The read-only G0-04/G0-05 reference audit is documented in Section 3.1. Historical data was not fed into the prospective engine or written as prospective observations.
 
-## 5. Explicit exclusions and current safety state
+Stage 2 is technically complete. This is programme-stage acceptance only; it does not close any formal Phase 3 research gate or authorize live capture, paper orders, fills or PnL.
+
+
+## 5. Next stage and current safety state
 
 - No live OKX WebSocket capture has been performed by this programme.
 - No unattended or scheduled capture is enabled.
@@ -73,7 +78,7 @@ This is an artifact-to-artifact historical reference reconciliation. It did not 
 - PR #6 and PR #7 remain unmerged drafts; no whole-branch merge or wholesale port was performed.
 - Historical reference data remains test evidence only. The prospective engine consumes verified prospective candle-ledger records only.
 
-Next step: complete the isolated historical-reference parity harness, then review Stage 2 acceptance before starting Stage 3 paper-order protocol work.
+Next step: freeze Stage 3 paper-order protocol using the existing E0/E1/E2/E3 and execution-aware simulation contracts. Any unresolved sizing, concurrency or fill policy keeps paper-fill generation disabled.
 
 ## 6. Validation refresh — 2026-12-01 15:10 UTC
 
