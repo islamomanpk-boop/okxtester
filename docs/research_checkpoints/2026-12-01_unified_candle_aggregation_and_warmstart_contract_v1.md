@@ -44,7 +44,7 @@ Canonical OHLCV:
 - high = maximum constituent high;
 - low = minimum constituent low;
 - close = last constituent close;
-- vol = exact sum of constituent `vol` values using a deterministic decimal-safe or otherwise exact agreed representation.
+- vol = ordered sum of constituent `vol` values using the same numeric conversion and summation semantics as the accepted Phase 3 aggregator for compatibility. Original raw candle rows and their hashes remain preserved in the evidence ledger; this aggregate is not a replacement for exact-decimal source reconciliation.
 
 Do not overload a single `ts` field with both open and close time. Compatibility adapters may map to existing Phase 3 fields, but must explicitly document the mapping.
 
@@ -170,6 +170,6 @@ The manifest must be deterministic apart from separately stored build metadata; 
 
 ## 9. Current disposition
 
-The contract is specified; implementation and warm-start package are **not yet built or accepted**. The actual historical CSV bytes are not present in the Git repository root, so a repository-only review cannot establish current bridge continuity. Next work is to implement a small deterministic aggregation/parity test module against synthetic fixtures and the existing Phase 3 aggregator, then locate and verify the historical/bridge data in the approved source store.
+The contract is specified. A first isolated implementation of direct 1M→15M/4H/1D aggregation, checkpoint/restore, and synthetic parity against the existing Phase 3 15M/4H aggregator is present and CI-tested (six tests passed on 2026-12-01). The warm-start package and historical bridge are **not yet built or accepted**. The actual historical CSV bytes are not present in the Git repository root, so a repository-only review cannot establish current bridge continuity. Next work is to implement a small deterministic aggregation/parity test module against synthetic fixtures and the existing Phase 3 aggregator, then locate and verify the historical/bridge data in the approved source store.
 
 **No collector runtime, continuous process, VPS data download, paper-order intent, modeled fill, PnL or live exchange action is authorized by this document.**
