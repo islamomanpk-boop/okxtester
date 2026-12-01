@@ -142,6 +142,8 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
     mismatch = {name: 0 for name in TIMEFRAMES}
     cascade_mismatch = 0
     source_rows = {"vps": 0, "rest": 0}
+    source_first = {"vps": None, "rest": None}
+    source_last = {"vps": None, "rest": None}
     last_ts = None
 
     def consume(minute: dict):
@@ -187,6 +189,9 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
         )
         for minute in iterator:
             source_rows[source_name] += 1
+            if source_first[source_name] is None:
+                source_first[source_name] = minute["ts"]
+            source_last[source_name] = minute["ts"]
             if source_name == "rest" and minute["ts"] <= vp["last_ts_ms"]:
                 raise ValueError(f"{asset} REST bridge overlaps VPS confirmed tail")
             if minute["ts"] <= common_end:
@@ -194,6 +199,18 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
 
     if last_ts != common_end:
         raise ValueError(f"{asset} did not end at the common replay timestamp")
+    if source_rows != {"vps": vp["rows"], "rest": bp["rows"]}:
+        raise ValueError(f"{asset} source row counts differ from pins")
+    if source_first != {
+        "vps": pins["vps_snapshot"]["first_ts_ms"],
+        "rest": bp["first_ts_ms"],
+    } or source_last != {
+        "vps": vp["last_ts_ms"],
+        "rest": bp["last_ts_ms"],
+    }:
+        raise ValueError(f"{asset} source timestamp bounds differ from pins")
+    if bp["first_ts_ms"] != vp["last_ts_ms"] + MINUTE_MS:
+        raise ValueError(f"{asset} REST source does not begin after VPS tail")
     for name in TIMEFRAMES:
         left = digests[name]["unified"]
         right = digests[name]["independent"]
@@ -207,9 +224,6 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
         or cascade_digest.sha.hexdigest() != direct_4h_digest.sha.hexdigest()
     ):
         cascade_mismatch += 1
-    if source_rows != {"vps": vp["rows"], "rest": bp["rows"]}:
-        raise ValueError(f"{asset} source row counts differ from pins")
-
     return {
         "asset": asset,
         "source_rows_verified": source_rows,
