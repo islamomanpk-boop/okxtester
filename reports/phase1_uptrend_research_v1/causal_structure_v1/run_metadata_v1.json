@@ -2,10 +2,10 @@
   "study": "Phase 1 causal uptrend price-structure descriptive study V1",
   "protocol": "docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md",
   "protocol_commit_sha": "39123a9de6093e2aa89cc2ea9ee6572fca0dd37d",
-  "code_commit_sha": "08ef720488a0577777f2ab993adba6bf648a71a5",
+  "code_commit_sha": "771550ccac32d79200c9beeab4107e22213e97cc",
   "preflight_metadata_sha256": "aa72e75f4b3a770e8595ba46277d3f897e034370b972b3b408d20060a0423049",
-  "workflow_run_id": "46588682741",
-  "workflow_run_url": "https://github.com/islamomanpk-boop/okxtester/actions/runs/46588682741",
+  "workflow_run_id": "46588700003",
+  "workflow_run_url": "https://github.com/islamomanpk-boop/okxtester/actions/runs/46588700003",
   "assets": [
     "BTC",
     "ETH",
