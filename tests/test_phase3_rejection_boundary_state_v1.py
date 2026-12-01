@@ -1,5 +1,8 @@
 import unittest
 
+import pandas as pd
+
+from research.sideways_boundary_events_historical_v1 import process_snapshot
 from src.phase3_rejection_boundary_state_v1 import (
     FIFTEEN_MIN_MS,
     RejectionBoundarySnapshotState,
@@ -101,6 +104,47 @@ class RejectionBoundaryStateTests(unittest.TestCase):
             s.observe_bar({"ts": NEXT, "open": 105, "high": 106, "low": 104, "close": 105})
         with self.assertRaises(ValueError):
             s.observe_bar({"ts": SNAPSHOT + 1, "open": 105, "high": 106, "low": 104, "close": 105})
+
+
+    def test_incremental_events_match_accepted_historical_batch_contract(self):
+        bars = [
+            bar(1, 109.5, 109.5, 105, 109.2),
+            bar(2, 109.4, 109.4, 105, 108.5),
+            bar(3, 107.5, 108.0, 105, 107.9),
+            bar(5, 100.5, 105, 100.5, 101.5),
+        ]
+        incremental = state()
+        emitted = []
+        for item in bars:
+            emitted.extend(incremental.observe_bar(item))
+        incremental.finalize()
+
+        feature = pd.Series({
+            "upper": 110.0,
+            "lower": 100.0,
+            "available_at_ts_ms": SNAPSHOT,
+        })
+        reference_tests, _ = process_snapshot(
+            pd.DataFrame(bars), feature, "BTC", "broad", 10, NEXT, True
+        )
+        reference_events = [
+            row for row in reference_tests
+            if pd.notna(row["first_strong_rejection_ts_ms"])
+        ]
+        self.assertEqual(
+            {rejection_physical_identity(row) for row in emitted},
+            {rejection_physical_identity(row) for row in reference_events},
+        )
+        for row in emitted:
+            match = next(
+                item for item in reference_events
+                if rejection_physical_identity(item) == rejection_physical_identity(row)
+            )
+            self.assertEqual(row["first_strong_rejection_ts_ms"], match["first_strong_rejection_ts_ms"])
+            self.assertEqual(row["rejection_open"], match["rejection_open"])
+            self.assertEqual(row["rejection_high"], match["rejection_high"])
+            self.assertEqual(row["rejection_low"], match["rejection_low"])
+            self.assertEqual(row["rejection_close"], match["rejection_close"])
 
     def test_invalid_checkpoint_and_post_finalize_input_fail_closed(self):
         s = state()
