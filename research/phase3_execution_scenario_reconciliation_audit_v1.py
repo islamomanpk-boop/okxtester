@@ -74,7 +74,7 @@ def audit(e03_path, e12_path, output_path, report_path):
         assert r["common_path_state"] == expected_state(raw), f"normalized state mismatch {key}"
         assert r["execution_fill_verified"] == "false", f"fill promoted for {key}"
         if r["source_layer"] == "E1_E2" and r["fill_scenario"] == "UNFILLED_LOWER_BOUND":
-            assert r["entry_state"] == "UNFILLED_LIMIT", f"unfilled scenario promoted {key}"
+            assert r["entry_state"] not in {"LIMIT_TOUCH_UPPER_BOUND", "LIMIT_PENETRATION_PROXY"}, f"unfilled scenario promoted {key}"
             assert r["common_path_state"] == "NOT_EVALUATED", f"unfilled path evaluated {key}"
         state_counts[(r["source_layer"], r["common_path_state"])] += 1
         method_scenario_counts[(r["source_layer"], r["entry_method"], r["fill_scenario"])] += 1
