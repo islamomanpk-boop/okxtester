@@ -2,10 +2,10 @@
   "study": "Phase 2 causal downtrend price-structure descriptive study V1",
   "protocol": "docs/research_checkpoints/2026-12-01_phase2_downtrend_causal_price_structure_protocol_v1.md",
   "protocol_commit_sha": "ef37500b51005c26b388b7d49dc2308ce80ba525",
-  "code_commit_sha": "f652309fa5d7dfbb722ce63d4196b40549bccdce",
+  "code_commit_sha": "88dc2c5e96428ff092c0c52274ebe8ab80b61024",
   "preflight_metadata_sha256": "aa72e75f4b3a770e8595ba46277d3f897e034370b972b3b408d20060a0423049",
-  "workflow_run_id": "46592145433",
-  "workflow_run_url": "https://github.com/islamomanpk-boop/okxtester/actions/runs/46592145433",
+  "workflow_run_id": "46592172892",
+  "workflow_run_url": "https://github.com/islamomanpk-boop/okxtester/actions/runs/46592172892",
   "assets": [
     "BTC",
     "ETH",
