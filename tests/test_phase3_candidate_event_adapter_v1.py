@@ -8,6 +8,7 @@ from src.phase3_candidate_event_adapter_v1 import (
     build_failed_breakout_candidate_event,
     build_rejection_candidate_event,
     candidate_ledger_event_id,
+    resolve_first_minute_candidate,
     validate_candidate_event,
 )
 from src.phase3_range_context_v1 import EXPECTED_FEATURE_GIT_BLOBS
@@ -180,6 +181,30 @@ class RejectionCandidateAdapterTests(unittest.TestCase):
         self.assertEqual(event["causal_cohort_label"], "BROAD_ONLY")
         self.assertEqual(event["causal_cohort_memberships"], ["BROAD_P40"])
         self.assertEqual(event["source_definition_rows"], ["BROAD_P40"])
+
+    def test_pending_rejection_resolves_only_on_exact_first_minute(self):
+        pending = build_rejection_candidate_event(
+            [rejection_row("broad"), rejection_row("strict")],
+            rejection_context(),
+        )
+        expected = pending["first_eligible_minute_open_ts_ms"]
+        eligible = resolve_first_minute_candidate(
+            pending, status="PRESENT", observed_at_ts_ms=expected + 60_000
+        )
+        self.assertEqual(eligible["candidate_state"], "ELIGIBLE")
+        self.assertEqual(eligible["first_eligible_minute_status"], "PRESENT")
+        censored = resolve_first_minute_candidate(
+            pending, status="MISSING", observed_at_ts_ms=expected + 2 * 60_000
+        )
+        self.assertEqual(censored["candidate_state"], "CENSORED")
+        self.assertEqual(
+            censored["censoring_reason"],
+            "MISSING_OR_GAPPED_FIRST_ELIGIBLE_MINUTE",
+        )
+        with self.assertRaises(CandidateEventError):
+            resolve_first_minute_candidate(
+                pending, status="PRESENT", observed_at_ts_ms=expected + 30_000
+            )
 
     def test_strict_rejection_cannot_drop_broad_source_row(self):
         with self.assertRaises(CandidateEventError):
