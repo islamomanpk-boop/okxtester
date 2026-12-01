@@ -166,6 +166,48 @@ def summarize_paths(paths, by_daily=False):
         rows.append(r)
     return pd.DataFrame(rows)
 
+
+def summarize_episode_metrics(episodes):
+    if episodes.empty: return pd.DataFrame()
+    rows=[]
+    for asset,g in episodes.groupby("asset",sort=True):
+        row={"asset":asset,"episodes":int(g.episode_id.nunique())}
+        for col in ("er","rv","rv_threshold","rv_percentile_rank","duration_4h_bars"):
+            x=pd.to_numeric(g[col],errors="coerce").dropna()
+            row[col+"_median"]=float(x.median()) if len(x) else None
+            row[col+"_p75"]=float(x.quantile(.75)) if len(x) else None
+            row[col+"_max"]=float(x.max()) if len(x) else None
+        row["censored_episode_count"]=int(g.episode_end_censored.astype(bool).sum())
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+def annotate_partial_periods(calendar, metas):
+    if calendar.empty: return calendar
+    source_start=min(int(x["source_first_ts_ms"]) for x in metas)
+    source_end=max(int(x["source_last_ts_ms"]) for x in metas)+MINUTE_MS
+    starts=[]; ends=[]; partial=[]
+    for row in calendar.to_dict("records"):
+        period=row["period"]; kind=row["period_type"]
+        if kind=="month":
+            start=pd.Timestamp(period+"-01",tz="UTC")
+            end=start+pd.DateOffset(months=1)
+        elif kind=="quarter":
+            year,q=period.split("-Q"); month=(int(q)-1)*3+1
+            start=pd.Timestamp(year=int(year),month=month,day=1,tz="UTC")
+            end=start+pd.DateOffset(months=3)
+        else:
+            start=pd.to_datetime(period+"-1",format="%G-W%V-%u",utc=True)
+            end=start+pd.Timedelta(days=7)
+        a,b=int(start.value//1_000_000),int(end.value//1_000_000)
+        starts.append(start.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        ends.append(end.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        partial.append(bool(source_start>a or source_end<b))
+    out=calendar.copy()
+    out["period_start_utc"]=starts
+    out["period_end_exclusive_utc"]=ends
+    out["partial_at_source_edges"]=partial
+    return out
+
 def process_asset(asset, minute):
     b4=aggregate_complete_bars(minute,240); b1=aggregate_complete_bars(minute,1440)
     s4=structure_labels(b4.high,b4.low,b4.ts,BAR_MS)
@@ -210,7 +252,7 @@ def process_asset(asset, minute):
           "4h_insufficient_volatility_history_runs":count_state_runs(lab.regime.tolist(),"INSUFFICIENT_HISTORY"),
           "4h_choppy_high_vol_bars":int((lab.regime_label=="CHOPPY_HIGH_VOL").sum()),
           "choppy_high_vol_episodes":len(episodes),
-          "daily_insufficient_structure_bars":int((s1.state=="INSUFFICIENT_STRUCTURE").sum()),
+          "daily_insufficient_structure_bars":int((s1.state=="INSUFFICIENT_STRUCTURE").sum()),\n          "daily_insufficient_structure_runs":count_state_runs(s1.state.tolist(),"INSUFFICIENT_STRUCTURE"),
           "data_end_available_ts_ms":int(lab.iloc[-1].available_ts_ms)}
     return episodes,paths,meta
 
@@ -227,12 +269,26 @@ def run(data_dir,output,preflight):
     output.mkdir(parents=True,exist_ok=True)
     edf=pd.DataFrame(eps); pdf=pd.DataFrame(paths)
     sm=summarize_paths(pdf); ds=summarize_paths(pdf,True)
-    cal=build_calendar_coverage(edf); daily=summarize_daily_context(edf)
+    pooled_paths=pdf.copy()
+    if not pooled_paths.empty: pooled_paths["asset"]="ALL_ASSETS_POOLED"
+    pooled_sm=summarize_paths(pooled_paths)
+    pooled_ds=summarize_paths(pooled_paths,True)
+    dependence="Secondary descriptive pool only; episodes overlap across assets and calendar time and are not independent observations."
+    if not pooled_sm.empty: pooled_sm["dependence_warning"]=dependence
+    if not pooled_ds.empty: pooled_ds["dependence_warning"]=dependence
+    metric_summary=summarize_episode_metrics(edf)
+    cal=annotate_partial_periods(build_calendar_coverage(edf),metas)
+    daily=summarize_daily_context(edf)
     ends={x["asset"]:x["data_end_available_ts_ms"] for x in metas}
     overlap=overlap_diagnostics(edf,ends)
+    overlap["peak_concurrent_choppy_high_vol_episodes_across_assets"]=overlap.pop("peak_concurrent_bearish_episodes_across_assets")
+    overlap["overlap_definition"]="Half-open [episode_start_available, first_nonqualifying_or_insufficient_close); censored episodes end at the final complete 4H close. Pairs counted only across different assets."
     prefix="phase4_choppy_high_vol"
     for name,frame in [(prefix+"_episode_ledger_v1.csv",edf),(prefix+"_forward_paths_v1.csv",pdf),
                        (prefix+"_forward_summary_v1.csv",sm),(prefix+"_daily_context_forward_summary_v1.csv",ds),
+                       (prefix+"_pooled_forward_summary_secondary_v1.csv",pooled_sm),
+                       (prefix+"_pooled_daily_context_forward_summary_secondary_v1.csv",pooled_ds),
+                       (prefix+"_episode_metric_summary_v1.csv",metric_summary),
                        (prefix+"_calendar_coverage_v1.csv",cal),(prefix+"_daily_context_summary_v1.csv",daily)]:
         frame.to_csv(output/name,index=False)
     metadata={"study":"Phase 4 causal choppy/high-volatility descriptive study V1",
@@ -248,7 +304,10 @@ def run(data_dir,output,preflight):
       "strategy_execution_profitability_claims":"not included or authorized",
       "asset_results":metas,"episode_count":len(edf),"path_row_count":len(pdf),
       "summary_row_count":len(sm),"daily_context_forward_summary_row_count":len(ds),
+      "pooled_summary_row_count":len(pooled_sm),"pooled_daily_context_summary_row_count":len(pooled_ds),
+      "episode_metric_summary_row_count":len(metric_summary),
       "calendar_coverage_row_count":len(cal),"daily_context_summary_row_count":len(daily),
+      "pooled_summary_warning":dependence,
       "overlap_diagnostics":overlap}
     (output/"run_metadata_v1.json").write_text(json.dumps(metadata,indent=2)+"\n",encoding="utf-8")
     return metadata
