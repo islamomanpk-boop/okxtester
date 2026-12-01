@@ -22,8 +22,9 @@ class DependenceMetadataError(ValueError):
 def rejection_repeated_signal_group_id(
     asset: str, direction: str, snapshot_index: int, segment_id: int,
 ) -> str:
-    if asset not in ASSETS or direction not in {"UPPER", "LOWER"}:
+    if asset not in ASSETS or not isinstance(direction, str) or direction.lower() not in {"upper", "lower"}:
         raise DependenceMetadataError("rejection repeated-group identity is incomplete")
+    direction = direction.lower()
     if isinstance(snapshot_index, bool) or isinstance(segment_id, bool):
         raise DependenceMetadataError("snapshot_index and segment_id must be integers")
     try:
