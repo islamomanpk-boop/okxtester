@@ -23,7 +23,7 @@ def make_record(ts, asset="BTC"):
     lo = op - 1.0
     cl = op + 0.5
     vol = 1.0
-    row = [str(ts), str(op), str(hi), str(lo), str(cl), str(vol), "1", str(cl), "1"]
+    row = [str(ts), str(op), str(hi), str(lo), str(cl), str(vol), "2", "3", "1"]
     raw = json.dumps({
         "arg": {"channel": CHANNEL, "instId": inst},
         "data": [row],
@@ -76,6 +76,9 @@ class UnifiedCandleAggregatorTests(unittest.TestCase):
         self.assertLess(daily["low"], daily["open"])
         self.assertGreater(daily["close"], daily["open"])
         self.assertEqual(daily["vol"], 1440.0)
+        self.assertEqual(daily["vol_ccy"], 2880.0)
+        self.assertEqual(daily["vol_ccy_quote"], 4320.0)
+        self.assertEqual(daily["volume_semantics"]["vol"], "OKX contract volume")
         self.assertEqual(len(daily["source_minute_event_ids"]), 1440)
         self.assertEqual(len(daily["source_minute_event_hashes"]), 1440)
         self.assertEqual(len(daily["source_manifest_sha256"]), 64)
