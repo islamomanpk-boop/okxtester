@@ -201,55 +201,74 @@ class BreakoutContinuationObserver:
         previous = self.previous_bar
         prior_ctx = self.previous_context
         if previous is not None and prior_ctx is not None and prior_ctx["snapshot_ms"] == ctx["snapshot_ms"]:
-            eligible = (
-                ctx["threshold_p25"] is not None
-                and ctx["efficiency"] <= 0.30
-                and ctx["overlap"] >= 0.70
+            regime_eligible = ctx["efficiency"] <= 0.30 and ctx["overlap"] >= 0.70
+            threshold_mature = ctx["threshold_p25"] is not None and ctx["threshold_p40"] is not None
+            broad_eligible = (
+                regime_eligible and threshold_mature
+                and ctx["channel_width_pct"] <= ctx["threshold_p40"]
             )
-            if eligible:
-                for direction, crossed in (
-                    ("UPPER", previous["close"] <= ctx["upper"] and current["close"] > ctx["upper"]),
-                    ("LOWER", previous["close"] >= ctx["lower"] and current["close"] < ctx["lower"]),
-                ):
-                    if crossed and ctx["channel_width_pct"] <= ctx["threshold_p40"]:
-                        cohort = "STRICT_P25" if ctx["channel_width_pct"] <= ctx["threshold_p25"] else "BROAD_ONLY"
-                        identity = {
-                            "asset": self.asset, "direction": direction,
-                            "signal_time_ms": current["available_at_ts_ms"],
-                            "context_snapshot_ms": ctx["snapshot_ms"],
-                        }
-                        event = {
-                            "event_id": _canonical_id(identity),
-                            **identity,
-                            "event_type": "RAW_BREAKOUT_CROSSING",
-                            "signal_candle_open_ts_ms": ts,
-                            "signal_candle_close_ts_ms": current["available_at_ts_ms"],
-                            "signal_available_at_ts_ms": current["available_at_ts_ms"],
-                            "signal_candle_open": current["open"],
-                            "signal_candle_high": current["high"],
-                            "signal_candle_low": current["low"],
-                            "signal_candle_close": current["close"],
-                            "previous_close": previous["close"],
-                            "frozen_upper_boundary": ctx["upper"],
-                            "frozen_lower_boundary": ctx["lower"],
-                            "channel_width_pct": ctx["channel_width_pct"],
-                            "efficiency": ctx["efficiency"],
-                            "overlap": ctx["overlap"],
-                            "threshold_p25": ctx["threshold_p25"],
-                            "threshold_p40": ctx["threshold_p40"],
-                            "threshold_policy_id": ctx["threshold_policy_id"],
-                            "threshold_population_id": ctx["threshold_population_id"],
-                            "threshold_prior_observation_count": ctx["threshold_prior_observation_count"],
-                            "threshold_calibration_start_ts_ms": ctx["threshold_calibration_start_ts_ms"],
-                            "threshold_calibration_end_ts_ms": ctx["threshold_calibration_end_ts_ms"],
-                            "source_sha256_manifest_id": ctx["source_sha256_manifest_id"],
-                            "source_file_paths": list(ctx["source_file_paths"]),
-                            "causal_cohort_label": cohort,
-                            "source_context_snapshot_ms": ctx["snapshot_ms"],
-                            "execution_mode": "NONE",
-                        }
-                        self.events.append(event)
-                        emitted.append(copy.deepcopy(event))
+            strict_eligible = (
+                broad_eligible and ctx["channel_width_pct"] <= ctx["threshold_p25"]
+            )
+            if not threshold_mature:
+                cohort = "THRESHOLD_WARMUP"
+            elif not regime_eligible:
+                cohort = "REGIME_INELIGIBLE"
+            elif not broad_eligible:
+                cohort = "ABOVE_BROAD_THRESHOLD"
+            elif strict_eligible:
+                cohort = "STRICT_P25"
+            else:
+                cohort = "BROAD_ONLY"
+
+            # Preserve every raw crossing first; cohort/regime classification is
+            # descriptive metadata and must never suppress the source event.
+            for direction, crossed in (
+                ("UPPER", previous["close"] <= ctx["upper"] and current["close"] > ctx["upper"]),
+                ("LOWER", previous["close"] >= ctx["lower"] and current["close"] < ctx["lower"]),
+            ):
+                if crossed:
+                    identity = {
+                        "asset": self.asset, "direction": direction,
+                        "signal_time_ms": current["available_at_ts_ms"],
+                        "context_snapshot_ms": ctx["snapshot_ms"],
+                    }
+                    event = {
+                        "event_id": _canonical_id(identity),
+                        **identity,
+                        "event_type": "RAW_BREAKOUT_CROSSING",
+                        "signal_candle_open_ts_ms": ts,
+                        "signal_candle_close_ts_ms": current["available_at_ts_ms"],
+                        "signal_available_at_ts_ms": current["available_at_ts_ms"],
+                        "signal_candle_open": current["open"],
+                        "signal_candle_high": current["high"],
+                        "signal_candle_low": current["low"],
+                        "signal_candle_close": current["close"],
+                        "previous_close": previous["close"],
+                        "frozen_upper_boundary": ctx["upper"],
+                        "frozen_lower_boundary": ctx["lower"],
+                        "channel_width_pct": ctx["channel_width_pct"],
+                        "efficiency": ctx["efficiency"],
+                        "overlap": ctx["overlap"],
+                        "threshold_p25": ctx["threshold_p25"],
+                        "threshold_p40": ctx["threshold_p40"],
+                        "threshold_policy_id": ctx["threshold_policy_id"],
+                        "threshold_population_id": ctx["threshold_population_id"],
+                        "threshold_prior_observation_count": ctx["threshold_prior_observation_count"],
+                        "threshold_calibration_start_ts_ms": ctx["threshold_calibration_start_ts_ms"],
+                        "threshold_calibration_end_ts_ms": ctx["threshold_calibration_end_ts_ms"],
+                        "source_sha256_manifest_id": ctx["source_sha256_manifest_id"],
+                        "source_file_paths": list(ctx["source_file_paths"]),
+                        "regime_eligible": regime_eligible,
+                        "threshold_mature": threshold_mature,
+                        "broad_eligible": broad_eligible,
+                        "strict_eligible": strict_eligible,
+                        "causal_cohort_label": cohort,
+                        "source_context_snapshot_ms": ctx["snapshot_ms"],
+                        "execution_mode": "NONE",
+                    }
+                    self.events.append(event)
+                    emitted.append(copy.deepcopy(event))
         self.previous_bar = current
         self.previous_context = ctx
         self.last_bar_open_ms = ts
