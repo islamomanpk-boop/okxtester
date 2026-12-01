@@ -159,5 +159,60 @@ class UnifiedCandleAggregatorTests(unittest.TestCase):
                     self.assertEqual(new[field], old[field])
 
 
+    def test_source_neutral_minutes_preserve_mixed_source_manifest(self):
+        agg = UnifiedCandleAggregator("BTC")
+        completed_4h = None
+        for i in range(240):
+            ts = BASE_TS + i * MINUTE_MS
+            source = "OKX_VPS_CONFIRMED_CSV" if i < 120 else "OKX_REST_HISTORY_CANDLES"
+            digest = hashlib.sha256(f"source-{i}".encode()).hexdigest()
+            minute = {
+                "asset": "BTC",
+                "instrument": "BTC-USDT-SWAP",
+                "ts": ts,
+                "open": 100.0,
+                "high": 102.0,
+                "low": 99.0,
+                "close": 100.5,
+                "vol": 1.0,
+                "vol_ccy": 2.0,
+                "vol_ccy_quote": 3.0,
+                "confirmed": True,
+                "source_type": source,
+                "source_event_id": f"historical:{i}",
+                "source_event_hash": digest,
+                "source_identity": hashlib.sha256(f"file-{i // 120}".encode()).hexdigest(),
+            }
+            result = agg.observe_minute(minute)
+            if result["completed_bars"]["4h"] is not None:
+                completed_4h = result["completed_bars"]["4h"]
+        self.assertIsNotNone(completed_4h)
+        self.assertEqual(completed_4h["component_minute_count"], 240)
+        self.assertEqual(set(completed_4h["source_minute_source_types"]), {
+            "OKX_VPS_CONFIRMED_CSV", "OKX_REST_HISTORY_CANDLES",
+        })
+        self.assertEqual(len(completed_4h["source_minute_source_identities"]), 240)
+        self.assertEqual(len(completed_4h["source_manifest_sha256"]), 64)
+
+    def test_source_neutral_input_rejects_unconfirmed_and_invalid_geometry(self):
+        agg = UnifiedCandleAggregator("BTC")
+        base = {
+            "asset": "BTC", "instrument": "BTC-USDT-SWAP", "ts": BASE_TS,
+            "open": 100.0, "high": 102.0, "low": 99.0, "close": 100.5,
+            "vol": 1.0, "vol_ccy": 2.0, "vol_ccy_quote": 3.0,
+            "confirmed": True, "source_type": "OKX_REST_HISTORY_CANDLES",
+            "source_event_id": "rest:one",
+            "source_event_hash": hashlib.sha256(b"row").hexdigest(),
+            "source_identity": hashlib.sha256(b"artifact").hexdigest(),
+        }
+        unconfirmed = dict(base, confirmed=False)
+        with self.assertRaises(CandleAggregationError):
+            agg.observe_minute(unconfirmed)
+        invalid = dict(base, high=98.0)
+        with self.assertRaises(CandleAggregationError):
+            agg.observe_minute(invalid)
+        self.assertIsNone(agg.last_minute_open_ms)
+
+
 if __name__ == "__main__":
     unittest.main()
