@@ -1,149 +1,82 @@
 # Prospective Paper Evidence Collector — V1 Build Plan
 
-**Status:** V1 PILOT PASSED; V2 COMPACTOR MODULE TESTED; CAPTURE INTEGRATION AND 30-MINUTE PILOT OPEN  
+**Status:** STAGES A–B BOUNDED ENGINEERING VALIDATION PASSED; STAGE C PROTOCOL FROZEN, IMPLEMENTATION NOT STARTED  
 **Date:** 2026-12-01  
 **Research repository:** `islamomanpk-boop/okxtester`  
 **Implementation branch:** `paper-evidence-v1`  
 **Base checkpoint:** final handoff commit `a78d074e569cac6a38037daaa1a21d167e9f42dc`
 
-## 1. Objective
+## 1. Objective and boundaries
 
-Create a prospective, append-only evidence system for the five existing OKX USDT swap instruments:
+Build a prospective, append-only evidence path for BTC, ETH, SOL, DOGE and AVAX USDT swaps. Keep raw exchange observations, reconstructed historical signals, simulated paper events and venue-provided paper fills clearly distinct.
 
-- BTC-USDT-SWAP
-- ETH-USDT-SWAP
-- SOL-USDT-SWAP
-- DOGE-USDT-SWAP
-- AVAX-USDT-SWAP
+- Public market data only in the initial collector.
+- No API keys, private/account endpoints, live orders, deposits, production account changes or real-money execution.
+- No strategy selection, profitability, win-rate, expectancy, drawdown or live-readiness claim.
+- Do not repeat fee/funding audits or start bulk historical L2 downloads.
+- Preserve the completed five-phase descriptive research and final handoff. The deferred execution-validation gates are not promoted by this engineering work.
+- Runtime evidence stays outside Git. Commit source, tests, protocols and summaries only.
+- Keep the private operations repository and self-hosted runner separate from the canonical research repository.
 
-The system records market observations, signal availability, simulated order intents and state transitions, explicitly labelled paper fills, fees/funding observations, instrument metadata and collector health. It must preserve the distinction between raw exchange observations, modelled paper events and verified venue-provided paper fills.
+## 2. Stage A — append-only evidence ledger
 
-## 2. Safety and research boundaries
+**Implemented and tested.**
 
-- Public market-data endpoints and public WebSocket channels only for the initial collector.
-- No private/account endpoints, API keys, deposits, live orders, or production account changes.
-- No real-money execution.
-- A `paper_fill` is never described as an exchange fill unless a venue explicitly supplies that paper-fill record; every record must state its fill basis.
-- No strategy selection, profitability claim, win rate, expectancy, drawdown or live-readiness claim is authorized by this collector.
-- Do not repeat fee/funding audits or initiate bulk historical L2 downloads.
-- Preserve the completed five-phase descriptive research and final handoff.
-- Keep all raw runtime evidence on the VPS, outside Git. Commit source code, schemas, tests and documentation only.
-- One writer per ledger file. Use daily file rotation and verify the full hash chain on restart.
-- Initial storage ceiling: 2 GiB for the collector. At the ceiling, stop capture and notify; do not silently delete or overwrite evidence.
-- Keep the existing self-hosted GitHub runner and its private operations repository separate from research code.
-
-## 3. Infrastructure check — passed 2026-12-01
-
-Read-only VPS health workflow run [46602408016](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46602408016) completed successfully on runner `ubuntu-s-1vcpu-1gb-blr1`.
-
-Observed:
-- Disk: 24 GiB total, 5.8 GiB used, 18 GiB available (25% used).
-- Memory: 961 MiB total, 549 MiB available; no swap.
-- Load average: 0.00 / 0.00 / 0.00.
-- Existing SQLite OHLCV database: 422,957,056 bytes.
-- The prior `download_okx.py` process was not running at check time.
-- The health workflow and NTFY notification both succeeded.
-
-No process was stopped, no files were deleted, and no historical download was started.
-
-## 4. Implementation stages
-
-### Stage A — event ledger foundation
-
-Implemented in this branch:
 - `src/paper_evidence_ledger_v1.py`
 - `tests/test_paper_evidence_ledger_v1.py`
 
-Contract:
-- JSONL append-only event records.
-- Monotonic sequence number and unique event ID.
-- UTC event and receipt timestamps.
-- SHA-256 hash chain with a genesis hash.
-- Full-ledger verification on startup.
-- Finite JSON only; malformed or incomplete records fail closed.
-- Order intent/state and paper-fill events must explicitly declare `execution_mode=PAPER`.
-- Paper fills must disclose `MODELLED`, `VENUE_PAPER`, or `SYNTHETIC_TEST` fill basis.
-- Live/exchange order identifiers are rejected from paper-fill records.
-- The ledger module itself performs no network or exchange actions.
+The JSONL ledger enforces monotonic sequence numbers, unique event IDs, UTC event/receipt timestamps, finite JSON and a SHA-256 hash chain. It verifies the full chain on startup. Order lifecycle events require `execution_mode=PAPER`; paper fills require an explicit `MODELLED`, `VENUE_PAPER` or `SYNTHETIC_TEST` basis and reject live/exchange order IDs. The ledger performs no network or exchange actions.
 
-### Stage B — bounded public market capture
+## 3. Stage B — bounded public market capture
 
-V1 implementation and five-minute pilot completed successfully. The final capture summary reported 16 subscription acknowledgements, 1,563 1m candle events, 9,281 ticker snapshots, 9,927 trade snapshots, zero connection gaps in the final capture, and no errors. All 19 offline tests passed; the 20,841-row ledger passed full SHA-256 chain verification. See [pilot volume audit](2026-12-01_paper_evidence_pilot_volume_audit_v1.md).
+**V1 raw capture:** bounded five-minute pilot passed. Its observed byte rate was approximately 6.3 GiB/day, so raw mode is not approved for continuous or scheduled operation.
 
-**Important:** the uncompressed ledger reached 23,465,178 bytes in five minutes (about 6.3 GiB/day at that observed rate). The 2 GiB ceiling would be reached in roughly 7.6 hours. Therefore the current all-events capture is not approved for scheduled or continuous operation. Storage-efficient V2 is required before a longer pilot.
+**V2 compaction:** implemented behind explicit `--compact-market-data`; V1 raw mode remains the default and was not silently changed. The compactor retains confirmed candles, latest ticker snapshots per instrument/exchange-second, and deterministic exact-decimal one-second trade aggregates. Aggregates are transformed observations, not raw tick-level evidence. Pending buckets and duplicate-ID tracking have fail-closed limits.
 
-V2 compactor module now exists as `src/okx_paper_event_compactor_v1.py` and is wired into `src/okx_paper_market_capture_v1.py` behind the explicit `--compact-market-data` flag. Raw V1 remains the default. Twelve focused V2 tests pass, including routing through the capture ledger, hash-chain verification, out-of-order ticker updates, exact decimal arithmetic, and fail-closed memory limits. It retains confirmed candles, samples the latest ticker per instrument/exchange-second, and creates exact-decimal one-second trade aggregates with deterministic ordering and source-message hashes. These aggregates are explicitly not raw tick-level evidence.
+**V2 bounded VPS pilot:** [workflow run 46611417999](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46611417999) passed capture, ledger verification, resource reporting, artifact upload and notification. Independent full-ledger verification passed. The 30-minute artifact contained 15,894 ledger rows, no reported connection gaps or capture errors, and used about 186 MiB maximum RSS. Available RAM changed from about 525 MiB to 496 MiB; swap use remained negligible.
 
-A bounded 30-minute compact V2 VPS pilot is now running in the private operations repository: [workflow run 46611417999](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46611417999). It uses an isolated output directory, a 2 GiB hard stop, preflight tests, resource reporting, ledger verification, artifact upload and NTFY notification. It is a one-time bounded run, not a recurring service.\n\nStill required after this pilot:
-- Integrate the compactor into a separate V2 capture path without changing the V1 baseline.
-- Preserve connection/subscription/heartbeat/gap records and instrument metadata; preserve raw-message hashes and receipt timestamps for retained/aggregated observations.
-- Record sampling/aggregation configuration and all observed/compacted/duplicate/invalid counts in the final summary.
-- Bound pending in-memory buckets and duplicate-ID tracking for the 30-minute pilot.
-- Add tests for late/out-of-order messages and reconnect-gap handling in the integrated capture path.
-- Run a bounded 30-minute V2 pilot, verify the full ledger, inspect memory/disk use and calculate a conservative daily storage estimate.
-- Keep the 2 GiB hard stop; do not schedule continuous capture until the pilot and restart/recovery tests pass.
-- No order-book depth capture in this initial V2 path.
+Observed storage was 24,232,694 bytes in 30 minutes, approximately 1.08 GiB/day—an 82.8% reduction versus V1, but still too large for unattended continuous capture under the 2 GiB ceiling. Therefore:
+- no schedule or persistent service is enabled;
+- only bounded, justified captures may be run;
+- do not delete evidence to make room;
+- further ticker/trade reduction, retention/rotation and restart/recovery design are deferred until a concrete evidence need justifies them.
 
-### Stage C — causal signal event adapter
+Full measurements and limitations are recorded in `2026-12-01_paper_evidence_pilot_volume_audit_v1.md`.
 
-- Bootstrap only from an existing local data snapshot after manifest/hash and timestamp coverage checks.
-- Derive 15m, 4h and 1d bars from completed 1m data with strict UTC boundaries and no forward-fill.
-- Reuse the existing OHLC-only price-structure and signal modules.
-- Record signal candle time separately from signal-available time.
-- Reject future higher-timeframe information.
-- Preserve the distinction between raw signal events and trade candidates.
-- Do not change or optimize signal definitions based on prospective outcomes.
+## 4. Stage C — causal signal event adapter
 
-### Stage D — frozen paper-order protocol
+**Protocol frozen; implementation not started.**
 
-Do not create simulated orders until a separate, versioned contract freezes:
-- candidate eligibility and duplicate/repeated-signal handling;
-- entry activation time and order type;
-- stop/target geometry and cancellation/expiry;
-- gap and same-candle ambiguity handling;
-- paper fill model and its evidence label;
-- fee/funding application and censoring rules.
+Controlling protocol: `2026-12-01_causal_signal_adapter_v1_protocol.md`.
 
-The existing historical work does not select a profitable strategy or a unique paper-order contract. The collector must not invent one.
+Inspected reusable modules on the canonical `price-action-v1` branch:
+- `src/price_action_signals.py`: existing 15m OHLC signal flags; ATR14 is used internally for zone sizing and displacement definitions.
+- `src/price_action_structure.py`: indicator-free higher-timeframe structure and BOS with explicit availability timestamps.
+- `src/signal_dataset_builder.py`: historical builder reads the legacy indicators directory and attaches a separate Model B indicator-assisted regime; do not call it wholesale for prospective bootstrap.
+- `src/trade_candidate_engine.py`: Model A trend-only candidate generator; it excludes SIDEWAYS/NO_TREND. Do not use it in this generic signal adapter.
 
-### Stage E — operations
+The adapter must bootstrap only from the existing five-asset 1m snapshot after exact path, row-count, coverage and SHA-256 checks. It must derive complete UTC-aligned 15m/4h/1d bars without forward-fill, reuse the existing detectors unchanged, record signal-candle time separately from signal-available time, and backward-align higher-timeframe structure. It emits raw `signal` events only—not candidates, orders, fills, stops, targets or PnL. No Model B regime, EMA filter or trend-direction permission is attached.
 
-- Runtime data stays under a dedicated path such as `~/okx_paper_evidence_v1/`, separate from historical market-data files and Git checkouts.
-- Use a single-writer service, daily JSONL rotation, disk-cap guard, integrity verification and NTFY health summaries.
-- Install as a persistent service only after bounded capture and restart/recovery tests pass.
-- Never stop or replace the GitHub Actions runner.
+The protocol lists fail-closed tests and acceptance criteria. A passing adapter does not pass Phase 3 Gate 0–7 and does not establish trading performance.
 
-## 5. Acceptance criteria
+## 5. Stage D — frozen paper-order protocol
 
-1. V1 raw mode retains complete observed market payloads with hashes and receipt timestamps. V2 compact mode retains every confirmed candle, selected ticker snapshots and deterministic trade aggregates with source-message hashes and receipt timestamps; V2 aggregates are not represented as raw tick-level records.
-2. Subscription and connection gaps are explicit; reconnects never silently bridge missing intervals.
-3. Candle close confirmation is required before a candle becomes signal input.
-4. Signal availability is never earlier than the close of all required input bars.
-5. Higher-timeframe joins are backward-only and checked.
-6. Every paper order lifecycle event is explicitly PAPER.
-7. Every paper fill discloses its evidence basis; no modelled fill is labelled an actual exchange fill.
-8. Restart resumes sequence and hash chain without overwriting prior events.
-9. Tampering, duplicate IDs, invalid timestamps, non-finite values and truncated final lines fail closed.
-10. Disk cap stops capture safely and produces an alert.
-11. No live-order or account endpoint exists in the initial collector code.
+**Not started; simulated orders remain blocked.**
 
-## 6. Current disposition
+A separate versioned contract must freeze candidate eligibility, repeated-signal handling, activation/expiry, order type, stop/target geometry, gap and same-candle ambiguity, fill basis/model, and fee/funding treatment. The adapter must not invent these rules. No simulated order or paper fill is authorized until this protocol is reviewed and accepted.
 
-- Stage A ledger foundation: implemented and covered by tests.
-- Stage B V1 public WebSocket capture: bounded five-minute pilot passed; the hash-chained evidence artifact was uploaded and verified.
-- Stage B V2 compaction and opt-in capture integration: implemented; 12/12 focused tests and GitHub-hosted ledger CI passed. The bounded 30-minute VPS pilot passed, including ledger integrity and resource checks. Measured storage remains approximately 1.08 GiB/day, so continuous or scheduled capture remains blocked pending further reduction and retention/rotation policy.
-- Stage C causal signal adapter: not started.
-- Stage D frozen paper-order protocol: not started; no simulated orders or fills are authorized yet.
-- Stage E persistent service: not started; do not install a continuous service at this stage.
+## 6. Stage E — persistent operations
 
-The pilot is valid evidence of a working public-data capture path, not proof of a production-ready collector or trading system. Existing completed five-phase descriptive research remains closed.
+**Not started; continuous service remains disabled.**
 
+Before considering a persistent service, require lower storage use, explicit retention/rotation, restart/recovery verification, one-writer protection, disk-cap stop/alert behavior and NTFY health reporting. Never stop or replace the existing GitHub runner.
 
-## V2 pilot disposition — 2026-12-01
+## 7. Overall disposition
 
-- Successful 30-minute VPS capture; 15,894 ledger records; 0 capture errors and 0 reported connection gaps.
-- Independent full-file hash-chain verification passed.
-- 82.8% lower byte rate than the V1 pilot, but estimated 1.08 GiB/day remains unsuitable for unattended continuous collection on the current VPS.
-- V2 bounded capture is validated as a one-shot research evidence mechanism. No recurring service is enabled.
-- Next engineering priority: assess research value versus storage cost for ticker/trade capture; add explicit retention/rotation and restart/recovery design before considering any persistent collector.
-- Paper trading has not started: no causal signal adapter, frozen paper-order protocol, simulated orders or modelled fills are present yet.
+- Stage A: implemented; ledger tests passed.
+- Stage B: bounded V1 and V2 capture validated; continuous capture blocked by measured storage rate.
+- Stage C: protocol frozen; adapter implementation and offline validation are next.
+- Stage D: not started; no simulated orders or fills.
+- Stage E: not started; no persistent collector service.
+
+A successful workflow or hash-chain check is engineering evidence only. It is not a research-gate pass, a strategy result, proof of fills, profitability or live readiness.
