@@ -20,7 +20,7 @@ This register is the navigation index for existing Price Action work. It records
 
 | Phase | Regime | Current register status | Boundary / next action |
 |---|---|---|---|
-| 1 | Uptrend / Bullish | **ACTIVE — first causal structure descriptive pass archived; independent review pending** | Review `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_structure_results_v1.md`; no strategy testing or pivot tuning. |
+| 1 | Uptrend / Bullish | **ACTIVE — first causal structure descriptive pass archived; independent detector implementation review pending; roll-up checks match** | Review `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_structure_results_v1.md`; no strategy testing or pivot tuning. |
 | 2 | Downtrend / Bearish | Not yet evidenced as started in this reconciliation | No completion claim. Start only after Phase 1 closeout. |
 | 3 | Sideways / Range | **RESTRICTED RESEARCH-ONLY SCOPE CLOSED; full execution-validation programme DEFERRED** | Formal closeout: `docs/research_checkpoints/2026-12-01_phase3_research_only_closeout_decision_v1.md`. Gate 0 remains conditional hold; full trading-system validation is not complete. |
 | 4 | Choppy / High Volatility | Not yet evidenced as started in this reconciliation | No completion claim. Start only after Phase 3 and preceding phases. |
@@ -1475,4 +1475,4 @@ Results checkpoint: `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_
 
 This is a first descriptive pass, not Phase 1 completion or strategy validation. Median episode duration was 20–24 hours; most 4H bullish episodes began while daily structure was not bullish. Seven-day favourable and adverse first-passage results are asset-specific, and median seven-day close returns were negative for all five assets. Cross-asset dependence is material: 566 overlapping episode pairs and peak concurrency of five.
 
-**Next:** independent review of causal timing, aggregation and summary formulas, then decide whether the frozen 4H structural definition is adequate as the Phase 1 descriptive regime label. Do not tune the pivot convention or infer profitability.
+**Next:** second implementation review of causal detector timing and aggregation; summary roll-ups have been independently reproduced, then decide whether the frozen 4H structural definition is adequate as the Phase 1 descriptive regime label. Do not tune the pivot convention or infer profitability.
