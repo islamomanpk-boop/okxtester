@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-01  
 **Branch:** `paper-trading-v1`  
-**Status:** EQUITY-BASIS GUARD UPDATED — 15/15 LOCAL MIRROR TESTS PASS; DEDICATED GITHUB CI NOT YET OBSERVED; RISK POLICY STILL BLOCKED
+**Status:** EQUITY-BASIS GUARD VALIDATED — 15/15 GITHUB ACTIONS TESTS PASS; RISK POLICY STILL BLOCKED; SIZING AND ORDER EMISSION DISABLED
 
 ## 1. Decision
 
@@ -63,7 +63,7 @@ Stage 3 overall remains BLOCKED / NOT ACCEPTED. Stage 4 bounded candle-only runt
 
 The original guard required an equity-basis label but did not require the operational rules that make that basis reproducible. It now requires an explicit currency, source, reset policy, replenishment policy and drawdown treatment. A fixed hypothetical USDT basis must supply a positive amount; a paper-venue basis must identify its equity source and cannot silently fall back to a fixed hypothetical amount.
 
-Three new regression tests cover missing/invalid fixed equity amounts, the paper-venue source distinction, and explicit reset/replenishment/drawdown rules. Synthetic values in the tests are fixtures only and do not establish recommended policy settings. The fetched source and test logic were mirrored into an isolated Python 3.12-compatible test run: **15/15 tests passed**. This is a local mirror check, not a GitHub Actions run. The dedicated GitHub workflow did not appear in the repository's workflow-run listing after the commits, so CI acceptance of this revision is explicitly pending. The prior 12/12 GitHub Actions result applies only to the earlier guard version.
+Three new regression tests cover missing/invalid fixed equity amounts, the paper-venue source distinction, and explicit reset/replenishment/drawdown rules. Synthetic values in the tests are fixtures only and do not establish recommended policy settings. Dedicated GitHub Actions workflow [46688266910](https://github.com/islamomanpk-boop/okxtester/actions/runs/46688266910) completed successfully on 2026-12-01. Compile, equity-control presence checks and isolated unit tests passed; **15/15 tests passed** on tested head `8faed497cbcb1ab8303bbec7860023ba83264b36`.
 
 
-The updated branch head includes the source, tests and workflow check changes. The workflow adds explicit presence checks for the reset, replenishment and drawdown fields. No claim of GitHub CI acceptance is made for this revision because no new run was returned by the Actions API during this review.
+The updated branch includes the source, tests and workflow checks. The workflow explicitly verifies that reset, replenishment and drawdown controls are present before running the unit tests.
