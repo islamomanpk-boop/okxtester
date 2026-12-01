@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-01  
 **Branch:** `paper-trading-v1`  
-**Status:** STAGE 3A TECHNICAL PASS — 17/17 SYNTHETIC TESTS; ORDER EMISSION DISABLED
+**Status:** EXPIRY-PRECEDENCE CORRECTION COMMITTED — REGRESSION CI PENDING; ORDER EMISSION DISABLED
 
 ## 1. Purpose and boundary
 
@@ -34,7 +34,7 @@ The order-hypothesis expiry timestamp is the earliest of:
 2. source expiry, when present;
 3. family-aware invalidation, when present.
 
-Expiry is exclusive. A family invalidation at or before the observation timestamp produces INVALIDATED. No source-expired or invalidated candidate is carried forward as an active hypothesis. Missing-minute gaps remain explicit censor states in the upstream candle and candidate pipeline; this protocol does not bridge or repair them.
+Expiry is exclusive. The terminal label follows the event that sets the earliest expiry: an earlier source expiry or timeout produces EXPIRED even if a later family invalidation has also occurred by the observation time; family invalidation produces INVALIDATED when it sets the earliest expiry (including a tie). No expired or invalidated candidate is carried forward as an active hypothesis. Missing-minute gaps remain explicit censor states in the upstream candle and candidate pipeline; this protocol does not bridge or repair them.
 
 ## 4. Explicit non-decisions
 
@@ -63,7 +63,7 @@ The test suite covers:
 - unknown entry method rejection;
 - pre-availability blocking;
 - earliest expiry among timeout/source expiry/invalidation;
-- invalidation terminal precedence and exclusive expiry;
+- earliest-expiry terminal-cause precedence, including source-expiry-before-invalidation, timeout-before-invalidation, invalidation-first and exclusive expiry;
 - explicit reference-proxy versus limit-hypothesis labels;
 - strict timestamp validation;
 - order-emission fail-closed behaviour.
@@ -77,3 +77,10 @@ This validates these code semantics only. It does not validate historical exchan
 Stage 3A is **TECHNICALLY VALIDATED** at the tested code head. The branch subsequently advanced with its checkpoint documentation commit; no protocol code changed after the passing run. Stage 3 as a whole remains **BLOCKED / NOT ACCEPTED** until a defensible, separately reviewed risk-sizing and concurrency policy exists and the fill/exit ambiguities are addressed without inventing evidence.
 
 Only after Stage 3 is formally accepted may Stage 4 bounded public candle-only runtime pilot be considered. Stage 4 itself still requires an explicitly bounded run approval and measured resource/recovery checks. No continuous or scheduled capture is authorized by this checkpoint.
+
+
+## 8. Corrective review — 2026-12-01
+
+A post-acceptance edge-case review found that the original classifier checked whether family invalidation had occurred by the observation time before checking whether an earlier source expiry or timeout had already ended the hypothesis. That could mislabel an already expired hypothesis as INVALIDATED, contrary to the earliest-expiry rule above.
+
+The classifier now assigns the terminal label from the event that actually sets the earliest expiry; ties are classified as INVALIDATED. Three regression tests cover source-expiry-first, timeout-first and invalidation-first cases. The correction is committed, and the dedicated workflow will determine the updated regression-test result. Until that run passes, the earlier 17/17 result remains historical evidence for the prior code only; it is not acceptance of this correction.
