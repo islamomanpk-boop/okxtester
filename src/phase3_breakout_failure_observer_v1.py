@@ -31,6 +31,8 @@ def _integer(value: Any, field: str) -> int:
 
 
 def _finite(value: Any, field: str) -> float:
+    if isinstance(value, bool):
+        raise ValueError(f"{field} must be finite numeric")
     try:
         result = float(value)
     except (TypeError, ValueError, OverflowError) as exc:
@@ -193,8 +195,11 @@ class BreakoutContinuationObserver:
                             "signal_candle_open_ts_ms": ts,
                             "signal_candle_close_ts_ms": ts + FIFTEEN_MIN_MS,
                             "signal_available_at_ts_ms": ts + FIFTEEN_MIN_MS,
+                            "signal_candle_open": current["open"],
+                            "signal_candle_high": current["high"],
+                            "signal_candle_low": current["low"],
+                            "signal_candle_close": current["close"],
                             "previous_close": previous["close"],
-                            "signal_close": current["close"],
                             "frozen_upper_boundary": ctx["upper"],
                             "frozen_lower_boundary": ctx["lower"],
                             "channel_width_pct": ctx["channel_width_pct"],
@@ -353,6 +358,10 @@ class FailedBreakoutObserver:
                 result.update({
                     "confirmation_candle_open_ts_ms": ts,
                     "confirmation_available_at_ts_ms": close_available,
+                    "confirmation_open": current["open"],
+                    "confirmation_high": current["high"],
+                    "confirmation_low": current["low"],
+                    "confirmation_close": current["close"],
                     "side": "SHORT" if source["direction"] == "UPPER" else "LONG",
                     "ambiguity_flags": flags,
                     "original_boundary": source["upper"] if source["direction"] == "UPPER" else source["lower"],
