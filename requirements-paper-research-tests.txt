@@ -1,0 +1,2 @@
+# Test-only dependency for historical equivalence fixtures; not a VPS runtime dependency.
+pandas==2.2.3
