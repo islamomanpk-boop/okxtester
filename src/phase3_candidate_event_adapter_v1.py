@@ -134,7 +134,7 @@ def attach_observation_bar_provenance(
                    or any(ch not in "0123456789abcdef" for ch in x)
                    for x in ids + hashes)
             or not isinstance(manifest, str) or len(manifest) != 64
-            or any(ch not in "0123456789abcdef" for ch in manifest):
+            or any(ch not in "0123456789abcdef" for ch in manifest)):
         raise CandidateEventError("observation bar lacks exact 15-minute source provenance")
     updated.update({
         "observation_15m_bar_open_ts_ms": _int(bar.get("ts"), "observation_15m_bar_open_ts_ms"),
