@@ -47,9 +47,9 @@ Keep this project separate from older adaptive-bot, EMA-pullback, and unrelated 
 
 ## 3. Current project status
 
-### Current active phase: Phase 5 — Transition / Expansion (protocol design next)
+### Current active phase: Phase 5 — Transition / Expansion (protocol frozen; implementation next)
 
-Phases 1, 2 and 4 are closed at restricted descriptive scope under their dated closeout records. Phase 3 is closed only at restricted descriptive/OHLC scenario scope; its full execution-validated programme remains deferred. Phase 5 has not yet begun outcome analysis. The next action is to freeze a Phase 5 causal descriptive protocol before implementation or outcome inspection.
+Phases 1, 2 and 4 are closed at restricted descriptive scope under their dated closeout records. Phase 3 is closed only at restricted descriptive/OHLC scenario scope; its full execution-validated programme remains deferred. Phase 5 outcome analysis has not begun. The frozen protocol is `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causal_protocol_v1.md`; next implement the detector and synthetic tests before running any five-asset outcome analysis.
 
 The five-asset 1M source preflight and 1M-to-15M/4H aggregation checks are already archived and reused across the descriptive phases. Do not repeat those audits absent a source hash change or concrete contradiction.
 
@@ -715,4 +715,4 @@ This closes the independent detector-reconstruction check for the frozen Phase 1
 
 The study remains descriptive: no entries, fills, execution, PnL, profitability or live readiness. Cross-asset overlap and bidirectional excursions are material; pooled results are secondary and dependence-labelled.
 
-**Phase 5 Transition/Expansion: NEXT — protocol design only.** Freeze the Phase 5 definition, causal timing, synthetic tests, outcome summaries and stopping rule before inspecting outcomes. Reuse frozen source hashes and avoid repeated source, fee, funding or account-provenance audits. Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED; this handoff does not change any execution gate.
+**Phase 5 Transition/Expansion: ACTIVE — protocol frozen.** Protocol: `docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causal_protocol_v1.md`. Expansion requires ER(24 changes) >=0.50 and 24-return population RV >= the linear Q75 of the previous 540 completed RV observations, excluding current; direction is the sign of the 24-bar close displacement. Four-state 4H and 1D structure are context only. Next implement detector and synthetic/no-look-ahead tests before five-asset outcomes. Reuse frozen source hashes; do not repeat completed source, fee, funding or account-provenance audits. Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED.
