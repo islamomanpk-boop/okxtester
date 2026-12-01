@@ -17,9 +17,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from paper_evidence_ledger_v1 import (
-    PaperEvidenceLedger, canonical_bytes, utc_now, verify_ledger,
-)
+try:
+    from .paper_evidence_ledger_v1 import (
+        PaperEvidenceLedger, canonical_bytes, utc_now, verify_ledger,
+    )
+except ImportError:
+    from paper_evidence_ledger_v1 import (
+        PaperEvidenceLedger, canonical_bytes, utc_now, verify_ledger,
+    )
 
 BUSINESS_WS_URL = "wss://ws.okx.com:8443/ws/v5/business"
 ASSETS = ("BTC", "ETH", "SOL", "DOGE", "AVAX")
