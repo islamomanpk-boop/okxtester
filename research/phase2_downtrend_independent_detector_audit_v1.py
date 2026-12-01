@@ -130,8 +130,8 @@ def reconstruct(asset, minutes):
         available = l4[i]["available_ts_ms"]
         next_nonbearish = next((k for k in range(i+1, len(l4))
                              if l4[k]["state"] != "BEARISH_STRUCTURE"), None)
-        end_available = l4[next_nonbull]["available_ts_ms"] if next_nonbull is not None else None
-        end_i = next_nonbull if next_nonbull is not None else len(l4)
+        end_available = l4[next_nonbearish]["available_ts_ms"] if next_nonbearish is not None else None
+        end_i = next_nonbearish if next_nonbearish is not None else len(l4)
         mi = bisect_left(minute_ts, available)
         d = utc_fields(available)
         di = bisect_right([x["available_ts_ms"] for x in ld], available) - 1
@@ -146,7 +146,7 @@ def reconstruct(asset, minutes):
             "start_utc_quarter": d[2], "start_utc_week": d[3],
             "start_4h_bar_ts_ms": l4[i]["bar_ts_ms"],
             "start_available_ts_ms": available, "end_available_ts_ms": end_available,
-            "episode_end_censored": next_nonbull is None,
+            "episode_end_censored": next_nonbearish is None,
             "duration_4h_bars": end_i-i,
             "reference_1m_ts_ms": minute_ts[mi] if mi < len(minute_ts) else None,
             "reference_open": minutes[mi]["open"] if mi < len(minutes) else None,
