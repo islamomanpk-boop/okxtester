@@ -18,7 +18,7 @@ from src.paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger
 from src.phase3_prospective_candidate_engine_v1 import (
     Phase3ProspectiveCandidatePortfolio,
 )
-from src.phase3_range_context_v1 import verify_threshold_seed
+from src.phase3_range_context_v1 import build_threshold_seed, verify_threshold_seed
 
 
 def atomic_write_json(path: Path, value: dict) -> None:
@@ -102,7 +102,10 @@ def main() -> int:
         default=Path.home() / "okx_paper_evidence_v1" / "phase3_candidate_engine_checkpoint.json",
     )
     parser.add_argument("--checkpoint-every", type=int, default=1000)
-    parser.add_argument("--max-candles", type=int, default=0)
+    parser.add_argument(
+        "--max-candles", type=int, default=50_000,
+        help="hard replay ceiling; use 0 only when the bounded source batch has been reviewed",
+    )
     parser.add_argument(
         "--finalize-source", action="store_true",
         help="censor unresolved first-minute candidates at the end of this source batch",
@@ -113,6 +116,9 @@ def main() -> int:
         raise ValueError("checkpoint-every must be positive and max-candles non-negative")
     seed = json.loads(args.threshold_seed.read_text(encoding="utf-8"))
     verify_threshold_seed(seed)
+    rebuilt_seed = build_threshold_seed(args.features_dir)
+    if rebuilt_seed["source_manifest_id"] != seed["source_manifest_id"]:
+        raise ValueError("local feature files do not reproduce the supplied threshold seed manifest")
 
     candle_paths = sorted({Path(path).resolve() for path in args.candle_ledger})
     if not candle_paths:
