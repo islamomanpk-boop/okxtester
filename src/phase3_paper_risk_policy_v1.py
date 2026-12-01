@@ -13,6 +13,11 @@ REQUIRED_FIELDS = (
     "policy_id",
     "scope",
     "equity_basis",
+    "equity_currency",
+    "equity_source",
+    "equity_reset_policy",
+    "equity_replenishment_policy",
+    "drawdown_treatment",
     "risk_fraction_per_position",
     "max_gross_leverage",
     "max_total_open_risk_fraction",
@@ -126,9 +131,27 @@ def validate_risk_policy_record(policy):
         "INDEPENDENT_HEDGED_POSITIONS",
     }:
         errors.append("portfolio_conflict_policy must be explicit")
-    for field in ("policy_id", "scope", "approval_reference"):
+    for field in (
+        "policy_id", "scope", "equity_currency", "equity_source",
+        "equity_reset_policy", "equity_replenishment_policy",
+        "drawdown_treatment", "approval_reference",
+    ):
         if not isinstance(policy.get(field), str) or not policy[field].strip():
             errors.append(f"{field} must be a non-empty string")
+
+    if policy.get("equity_basis") == "FIXED_HYPOTHETICAL_USDT":
+        try:
+            equity_amount = _decimal(
+                policy.get("fixed_hypothetical_equity_amount"),
+                "fixed_hypothetical_equity_amount",
+            )
+            if equity_amount <= 0:
+                errors.append("fixed_hypothetical_equity_amount must be positive")
+        except RiskPolicyError as exc:
+            errors.append(str(exc))
+    elif policy.get("equity_basis") == "PAPER_VENUE_EQUITY":
+        if policy.get("fixed_hypothetical_equity_amount") is not None:
+            errors.append("paper-venue equity must not include a fixed hypothetical equity amount")
 
     return {"valid": not errors, "missing_fields": [], "errors": errors}
 
