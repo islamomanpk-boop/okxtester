@@ -45,6 +45,35 @@ def load_verified_records(path: Path):
             yield json.loads(line)
 
 
+CHECKPOINT_SCHEMA = "PAPER_CANDIDATE_REPLAY_CHECKPOINT_V1"
+ZERO_HASH = "0" * 64
+
+
+def ledger_prefix_head(path: Path, rows: int) -> str:
+    if rows == 0:
+        return ZERO_HASH
+    seen = 0
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            seen += 1
+            if seen == rows:
+                return json.loads(line)["event_hash"]
+    raise ValueError("candidate ledger is shorter than its saved checkpoint prefix")
+
+
+def save_checkpoint(
+    path: Path,
+    portfolio: Phase3ProspectiveCandidatePortfolio,
+    candidate_ledger: PaperEvidenceLedger,
+) -> None:
+    atomic_write_json(path, {
+        "schema_version": CHECKPOINT_SCHEMA,
+        "candidate_ledger_rows": candidate_ledger.sequence - 1,
+        "candidate_ledger_head_hash": candidate_ledger.previous_hash,
+        "portfolio": portfolio.checkpoint(),
+    })
+
+
 def append_candidate_events(ledger: PaperEvidenceLedger, events: list[dict]) -> None:
     for event in events:
         ledger.append_idempotent(
@@ -103,18 +132,27 @@ def main() -> int:
         ]
         for asset in ("BTC", "ETH", "SOL", "DOGE", "AVAX")
     }
+    candidate_ledger = PaperEvidenceLedger(args.candidate_ledger)
     if args.checkpoint.is_file():
-        checkpoint = json.loads(args.checkpoint.read_text(encoding="utf-8"))
-        portfolio = Phase3ProspectiveCandidatePortfolio.restore(checkpoint, seed)
-        print("Checkpoint: restored")
+        envelope = json.loads(args.checkpoint.read_text(encoding="utf-8"))
+        if envelope.get("schema_version") != CHECKPOINT_SCHEMA:
+            raise ValueError("unsupported candidate replay checkpoint schema")
+        checkpoint_rows = int(envelope["candidate_ledger_rows"])
+        current_rows = candidate_ledger.sequence - 1
+        if current_rows < checkpoint_rows:
+            raise ValueError("candidate ledger is shorter than the saved checkpoint")
+        if ledger_prefix_head(args.candidate_ledger, checkpoint_rows) != envelope["candidate_ledger_head_hash"]:
+            raise ValueError("candidate ledger prefix does not match the saved checkpoint")
+        portfolio = Phase3ProspectiveCandidatePortfolio.restore(envelope["portfolio"], seed)
+        print("Checkpoint: restored; candidate ledger prefix verified")
+        if current_rows > checkpoint_rows:
+            print(f"Candidate ledger has {current_rows - checkpoint_rows} durable rows beyond the checkpoint; replay will verify them idempotently")
     else:
         states = verify_threshold_seed(seed)
         portfolio = Phase3ProspectiveCandidatePortfolio(seed, source_paths_by_asset)
         print("Checkpoint: new portfolio")
         print(f"Threshold manifest: {seed['source_manifest_id']}")
         print(f"Assets seeded: {len(states)}")
-
-    candidate_ledger = PaperEvidenceLedger(args.candidate_ledger)
     processed = 0
     skipped = 0
     event_counts: dict[str, int] = {}
@@ -144,7 +182,7 @@ def main() -> int:
             last_received_at_utc = record["received_at_utc"]
 
             if processed % args.checkpoint_every == 0:
-                atomic_write_json(args.checkpoint, portfolio.checkpoint())
+                save_checkpoint(args.checkpoint, portfolio, candidate_ledger)
                 print(
                     f"Processed candles: {processed}; skipped: {skipped}; "
                     f"candidate events: {sum(event_counts.values())}; "
@@ -165,7 +203,7 @@ def main() -> int:
         for event in final_events:
             event_counts[event["event_type"]] = event_counts.get(event["event_type"], 0) + 1
 
-    atomic_write_json(args.checkpoint, portfolio.checkpoint())
+    save_checkpoint(args.checkpoint, portfolio, candidate_ledger)
     candidate_summary = verify_ledger(args.candidate_ledger)
     print("PHASE 3 PROSPECTIVE CANDIDATE REPLAY")
     print(f"Processed market candles: {processed}")
