@@ -164,3 +164,18 @@ CI:
 - An earlier ER/RV checkpoint test exposed an in-memory tuple versus JSON-list restoration edge; the restore parser was corrected to accept both representations and the complete suite then passed.
 
 **Disposition:** isolated primitives are CI-accepted at synthetic-test scope only. They are not yet composed into complete Phase 1/2/4/5 detector adapters and have not been replayed across the five historical assets. Daily-context ordering, unified observation envelopes, independent historical parity, per-asset warm-start manifests and source-boundary state handling remain open. Phase 3 remains a separate route. No collector, paper order, fill, PnL or live runtime is connected or authorized.
+
+
+## 10. Shared Phase 1/2/4/5 projections — synthetic parity accepted
+
+Added `src/incremental_phase_labels_v1.py` to compose the shared structure and ER/RV observations without introducing new thresholds:
+- Phase 1 maps the frozen bullish-structure state.
+- Phase 2 maps the frozen bearish-structure state.
+- Phase 4 applies the frozen neutral-structure + ER <= 0.25 + current RV >= prior-only Q75 conjunction.
+- Phase 5 applies the frozen ER >= 0.50 + current RV >= prior-only Q75 rule and uses the causal 24-bar close displacement for direction. Equal endpoint closes remain insufficient, matching the batch definition.
+
+The projection rejects mismatched asset, bar-open or availability timestamps. A gap reset from either component propagates to the combined observation and the affected regime label remains insufficient.
+
+CI run [46722380314](https://github.com/islamomanpk-boop/okxtester/actions/runs/46722380314) completed SUCCESS: compile passed and all 19 isolated tests passed. The tests independently compare Phase 1, 2, 4 and 5 labels with their frozen batch implementations on deterministic synthetic input; ER/RV/threshold/rank parity is covered by the separate metric test.
+
+**Still open:** this is synthetic parity, not the full five-asset historical detector replay. The four phase projections are not yet run over the pinned historical data; daily-context availability ordering, complete per-bar observation ledgers, checkpointed combined state, independent historical reproduction, and per-asset warm-start manifests remain required. No strategy, execution, paper order, fill, PnL or runtime is created.
