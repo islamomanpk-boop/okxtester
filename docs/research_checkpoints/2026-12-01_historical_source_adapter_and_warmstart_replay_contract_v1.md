@@ -304,3 +304,37 @@ The audit is limited to aggregation parity; it does not run the historical
 WebSocket receipt-age validator, compare detector states, or establish
 strategy performance or paper/runtime readiness. No source data, runtime,
 orders, fills or PnL are changed or created.
+
+
+## 14. Parity implementation hardening and CI result
+
+The first full historical parity attempt, private run
+[46711117980](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46711117980),
+successfully replayed all five pinned sources but correctly failed the
+additional 1M→15M→4H cascade check. The direct unified 15M, 4H and 1D checks
+reported zero mismatches for every asset. The cascade's strict bit-for-bit
+volume comparison reported mismatches; this is consistent with floating-point
+addition not being associative when 240 minute volumes are summed directly
+versus grouped into sixteen 15M subtotals. This was not accepted as a pass.
+
+The cascade comparator was then hardened with an explicit numeric rule:
+OHLC and all structural fields remain exact; the three volume fields are
+compared with relative tolerance 1e-12 and absolute tolerance 1e-15. Ordered
+digest representations normalize only those volume values to 12 significant
+digits. The audit report also records maximum absolute and relative volume
+differences. A unit test verifies that rounding-level differences pass while
+a materially larger difference fails.
+
+A transient malformed newline in the report source caused CI run
+[46711394426](https://github.com/islamomanpk-boop/okxtester/actions/runs/46711394426)
+to fail at compile time. The source was corrected and verified on the branch.
+Main-repository CI run
+[46712850918](https://github.com/islamomanpk-boop/okxtester/actions/runs/46712850918)
+completed SUCCESS, including compilation and all isolated tests:
+8 unified aggregation tests, 3 source-adapter tests, 4 replay-manifest tests,
+and 3 parity-oracle tests (18 total).
+
+**Full five-asset tolerance-based parity execution remains pending.** The
+read-only private workflow is queued/running against the updated branch. No
+parity acceptance, detector-state parity, paper-readiness or trading claim is
+made until its final report is inspected. Source files remain unchanged.
