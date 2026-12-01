@@ -91,6 +91,8 @@ def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common
     bridge_path = bridge_dir / bridge_pin["file"]
     agg = UnifiedCandleAggregator(asset)
     source_rows = {"vps": 0, "rest": 0}
+    source_first = {"vps": None, "rest": None}
+    source_last = {"vps": None, "rest": None}
     included_rows = {"vps": 0, "rest": 0}
     timeframe_hashes = {
         name: hashlib.sha256() for name in TIMEFRAMES
@@ -105,6 +107,9 @@ def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common
     )
     for minute in vps_iter:
         source_rows["vps"] += 1
+        if source_first["vps"] is None:
+            source_first["vps"] = minute["ts"]
+        source_last["vps"] = minute["ts"]
         if minute["ts"] > common_end:
             continue
         result = agg.observe_minute(minute)
@@ -119,7 +124,9 @@ def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common
 
     if source_rows["vps"] != vps_pin["rows"]:
         raise ValueError(f"{asset} VPS row count differs from frozen snapshot audit")
-    if agg.last_minute_open_ms != vps_pin["last_ts_ms"]:
+    if source_first["vps"] != pins["vps_snapshot"]["first_ts_ms"]:
+        raise ValueError(f"{asset} VPS first timestamp differs from frozen snapshot audit")
+    if source_last["vps"] != vps_pin["last_ts_ms"]:
         raise ValueError(f"{asset} VPS final confirmed timestamp differs from frozen audit")
     if bridge_pin["first_ts_ms"] != vps_pin["last_ts_ms"] + 60_000:
         raise ValueError(f"{asset} REST bridge does not begin exactly after VPS boundary")
@@ -130,6 +137,9 @@ def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common
     )
     for minute in rest_iter:
         source_rows["rest"] += 1
+        if source_first["rest"] is None:
+            source_first["rest"] = minute["ts"]
+        source_last["rest"] = minute["ts"]
         if minute["ts"] <= vps_pin["last_ts_ms"]:
             raise ValueError(f"{asset} REST bridge overlaps the VPS tail")
         if minute["ts"] > common_end:
@@ -146,6 +156,10 @@ def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common
 
     if source_rows["rest"] != bridge_pin["rows"]:
         raise ValueError(f"{asset} REST bridge row count differs from frozen manifest")
+    if source_first["rest"] != bridge_pin["first_ts_ms"]:
+        raise ValueError(f"{asset} REST first timestamp differs from bridge manifest")
+    if source_last["rest"] != bridge_pin["last_ts_ms"]:
+        raise ValueError(f"{asset} REST last timestamp differs from bridge manifest")
     if agg.last_minute_open_ms != common_end:
         raise ValueError(f"{asset} replay did not terminate at the common five-asset endpoint")
     checkpoint = agg.checkpoint()
@@ -155,6 +169,8 @@ def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common
         "first_minute_ts_ms": pins["vps_snapshot"]["first_ts_ms"],
         "common_last_minute_ts_ms": agg.last_minute_open_ms,
         "source_rows_verified": source_rows,
+        "source_first_ts_ms": source_first,
+        "source_last_ts_ms": source_last,
         "source_rows_included": included_rows,
         "total_minutes_included": sum(included_rows.values()),
         "gap_count": agg.gap_count,
