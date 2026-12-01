@@ -1,6 +1,6 @@
 # OKX Price Action V1 — Repository Reconciliation and Research Register V1
 
-**Review date:** 2026-11-30  
+**Review date:** 2026-12-01  
 **Canonical repository/ref:** `islamomanpk-boop/okxtester@price-action-v1`  
 **Canonical tree commit reviewed:** `3587dc08bdd3ad932dc0cd61f74c8c76054210f6`  
 **Supporting repository/ref:** `islamomanpk-boop/okxtester_private@main`  
@@ -20,13 +20,13 @@ This register is the navigation index for existing Price Action work. It records
 
 | Phase | Regime | Current register status | Boundary / next action |
 |---|---|---|---|
-| 1 | Uptrend / Bullish | Preflight foundation only; not active | Five-asset source preflight script/test exists. Do not begin until Phase 3 is formally completed under the current user-directed sequence. |
+| 1 | Uptrend / Bullish | **ACTIVE — source preflight passed; causal price-structure protocol frozen; labels not yet generated** | Implement the frozen Phase 1 protocol at `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`; do not repeat source/aggregation audits. |
 | 2 | Downtrend / Bearish | Not yet evidenced as started in this reconciliation | No completion claim. Start only after Phase 1 closeout. |
-| 3 | Sideways / Range | **ACTIVE — descriptive core complete; execution research incomplete** | Continue the eight-gate roadmap below. |
+| 3 | Sideways / Range | **RESTRICTED RESEARCH-ONLY SCOPE CLOSED; full execution-validation programme DEFERRED** | Formal closeout: `docs/research_checkpoints/2026-12-01_phase3_research_only_closeout_decision_v1.md`. Gate 0 remains conditional hold; full trading-system validation is not complete. |
 | 4 | Choppy / High Volatility | Not yet evidenced as started in this reconciliation | No completion claim. Start only after Phase 3 and preceding phases. |
 | 5 | Transition / Expansion | Not yet evidenced as started in this reconciliation | No completion claim. Start only after preceding phases. |
 
-The agreed execution sequence is: **finish the currently active Phase 3 completely first; then Phase 1 → Phase 2 → Phase 4 → Phase 5**. Phase 1 remains paused until Phase 3 is formally completed or explicitly rejected. After the Phase 3 handoff, continue the remaining numbered phases in order without skipping. Do not use older handoff wording in historical closeout documents to override the current control center.
+The 2026-12-01 formal restricted research-only closeout authorizes the remaining descriptive regime sequence: **Phase 1 → Phase 2 → Phase 4 → Phase 5**. The restricted Phase 3 descriptive/OHLC scope is closed; its full execution-validated trading-system programme is deferred, not completed or erased. Do not treat this handoff as a Gate 0 pass or as authorization to claim Phase 3 strategy profitability.
 
 ## 3. Phase 3 research register
 
@@ -1456,3 +1456,14 @@ The full trading-system Phase 3 scope is deferred, not deleted. Stop broad repea
 - All seven combined five-asset independent-ledger results were negative. Common fixed baseline: 421 trades, -$136.25 across $5,000 total ring-fenced starting equity (-2.73%), expectancy -0.0648R, profit factor 0.85. Structural variants: -5.00% to -8.65%. No variant was positive across all five assets.
 - Fees/slippage included (0.05% taker each side; 2 bps each side); funding excluded. Results are before funding, not verified fills, not shared-capital portfolio results and not OOS validation. Drawdown uses closed trades only.
 - **Disposition:** do not promote or tune this resistance-rejection specification further. This user-authorized bounded test supersedes the previous no-PnL exclusion only for this one test; Gate 0 remains CONDITIONAL HOLD and no live-readiness or profitability claim is made.
+
+
+## 17. Phase 1 handoff and protocol freeze — 2026-12-01
+
+The Phase 3 restricted research-only closeout is the controlling handoff decision. It closes the bounded descriptive/OHLC scope, leaves Gate 0 CONDITIONAL HOLD, and defers the full execution-validated Phase 3 trading-system programme. The next descriptive regime phase is Phase 1.
+
+Phase 1 source preflight passed for BTC, ETH, SOL, DOGE and AVAX; the independent 1M-to-15M/4H aggregation audit also passed all ten comparisons. Do not repeat those audits absent a material source change or contradiction.
+
+Frozen pre-analysis contract: `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`. The protocol defines causal 4H higher-high/higher-low structure using confirmed pivots, keeps 1D structure as separate context, and predeclares episode and forward-path measurements. It is descriptive only. As of this register update, no Phase 1 regime labels or outcome summaries have been generated under this protocol.
+
+**Next task:** implement the causal label ledger and synthetic/no-look-ahead tests; only run the predeclared descriptive outcome analysis after those checks pass.
