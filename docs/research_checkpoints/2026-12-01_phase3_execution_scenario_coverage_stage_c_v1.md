@@ -56,10 +56,10 @@ Counts below are geometry-path rows among proxy-entry states only; each candidat
 |---|---:|---:|---:|---:|---:|
 | E1 touch upper bound | 6,420 | 1,125 | 3,784 | 236 | 1,275 |
 | E1 penetration proxy | 6,018 | 1,048 | 3,536 | 230 | 1,204 |
-| E2 touch upper bound | 4,206 | 2,482 | 1,294 | 64 | 370 |
-| E2 penetration proxy | 3,294 | 1,996 | 946 | 56 | 300 |
+| E2 touch upper bound | 4,206 | 2,482 | 1,290 | 64 | 370 |
+| E2 penetration proxy | 3,294 | 1,996 | 942 | 56 | 300 |
 
-*Stop events include stop-gap, exact stop-open and ordinary stop-touch states; target events remain fill-unresolved. The table does not treat these as wins/losses or realized exits.
+*Stop events include stop-gap, exact stop-open and ordinary stop-touch states; target events remain fill-unresolved. The E2 expiry totals include four `EXPIRED_NO_BARRIER` rows per scenario; those four rows are counted only under “No barrier / expiry”, not as stop events. The table does not treat these as wins/losses or realized exits.
 
 The high invalid-geometry share in E2 conditional paths is material: 2,482/4,206 touch-upper-bound geometry rows and 1,996/3,294 penetration-proxy geometry rows were not evaluated because their frozen geometry was invalid. Do not repair those geometries after observing path outcomes.
 
