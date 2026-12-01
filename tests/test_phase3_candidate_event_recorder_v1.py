@@ -44,7 +44,7 @@ def build(state="PENDING"):
         "ts": signal_open,
         "available_at_ts_ms": signal_close,
         "source_minute_event_ids": [
-            hashlib.sha256(f"observation-id-{i}".encode()).hexdigest()
+            "okx-candle1m-" + hashlib.sha256(f"observation-id-{i}".encode()).hexdigest()
             for i in range(15)
         ],
         "source_minute_event_hashes": [
@@ -58,7 +58,7 @@ def build(state="PENDING"):
         event = attach_first_minute_source_provenance(
             event,
             {
-                "event_id": hashlib.sha256(b"first-minute-event").hexdigest(),
+                "event_id": "okx-candle1m-" + hashlib.sha256(b"first-minute-event").hexdigest(),
                 "event_hash": hashlib.sha256(b"first-minute-hash").hexdigest(),
             },
             status="PRESENT",
