@@ -100,9 +100,11 @@ class ExpandingPriorThresholdState:
 
         calibration_width_pct must be the G0-04 historical_breakout_context width
         at snapshot_ms (one 4H bar lagged), not the current detector feature width.
-        completed_15m_rows counts the 16 15M bars in that snapshot's following
-        4H window. In the live sequence, evaluate threshold_for(t) first, then
-        commit the prior snapshot t-4H once its following window is complete.
+        completed_15m_rows counts the 16 joined 15M bars whose close labels lie
+        in [snapshot_ms, snapshot_ms + 4H), equivalently open labels in
+        [snapshot_ms - 15M, snapshot_ms + 4H - 15M). At current snapshot t,
+        commit every earlier context whose 4H coverage window has completed
+        before calling threshold_for(t); do not commit context t until later.
         """
         snapshot = _integer(snapshot_ms, "snapshot_ms")
         rows = _integer(completed_15m_rows, "completed_15m_rows")
