@@ -1,0 +1,75 @@
+# Stage D Paper-Order Protocol — Readiness Assessment V1
+
+**Date:** 2026-12-01  
+**Status:** READINESS REVIEW COMPLETE; PAPER-ORDER PROTOCOL NOT FROZEN; NO ORDER GENERATION AUTHORIZED  
+**Implementation branch:** `paper-evidence-v1`  
+**Purpose:** Establish which already-audited Phase 3 decisions can be reused and which missing decisions must be frozen before a paper-order engine can safely emit intents or fills.
+
+## 1. Executive decision
+
+Stage C's causal signal adapter is engineering-complete, but it is not a trade-candidate engine and its bootstrap is reconstructed historical evidence. It emits 576,664 generic detector-flag events across five assets, all labelled `HISTORICAL_BOOTSTRAP` and `execution_mode=NONE`.
+
+Do not connect those raw flags directly to paper orders. Doing so would invent candidate eligibility, duplicate-signal handling, order activation, entry/fill assumptions, stop/target selection and sizing.
+
+The existing Phase 3 execution research already contains useful frozen scenario contracts and a reconciled 2,856-candidate cohort. Those artifacts describe historical OHLC scenarios, not a selected executable policy. Stage D therefore starts with a narrow protocol-freeze task, not order-generation code.
+
+## 2. Reusable evidence and contracts
+
+1. **Candidate population:** retain the canonical G0-05 eligible cohort and its original candidate IDs, four Phase 3 families, assets, sides, overlap-cluster IDs and repeated-signal groups. Do not regenerate or optimize the historical cohort from path outcomes.
+2. **Causal timing:** signal availability is the completed 15m candle close. No order intent may be timestamped or activated before its source signal/candidate is knowable.
+3. **Entry scenario definitions:** the existing execution-aware simulation protocol already defines E0 immediate 1m reference, E3 completed 3m/5m confirmation, E1 midpoint limit hypotheses and E2 boundary retest hypotheses. It also defines timeout, source expiry, family-aware invalidation, open-through and same-candle ambiguity states.
+4. **Stop/target geometry:** the existing structural geometry audit defines SIGNAL_EXTREME, FAMILY_INVALIDATION_BOUNDARY and OUTER_OF_BOTH stops, plus family-dependent range-midpoint, opposite-boundary and one-range-width targets. These are alternatives, not a selected policy.
+5. **Fill uncertainty:** the existing evidence register explicitly distinguishes reference-price proxies, optimistic touch upper bounds, penetration proxies and unfilled lower bounds. OHLC touch is not a verified fill; queue position, partial fills, market impact, exact trigger source and intrabar ordering remain unobserved or unresolved.
+6. **Cost convention:** use the already documented fee/funding assumptions if a later paper-accounting contract requires them. Do not repeat fee/funding audits absent material new evidence.
+7. **Ledger:** the existing append-only hash-chain supports `signal`, `order_intent`, `order_state` and `paper_fill` events. Order lifecycle events must declare `execution_mode=PAPER`; each paper fill must declare a distinct basis (`MODELLED`, `VENUE_PAPER` or `SYNTHETIC_TEST`). Live/exchange order identifiers are rejected.
+
+## 3. Critical integration boundary
+
+- `causal_signal_adapter_v1.py` is historical-bootstrap-only and emits detector flags, not Phase 3 lifecycle candidates. Its historical events must never be represented as prospective live observations.
+- `trade_candidate_engine.py` is Model A trend-only. It excludes SIDEWAYS/NO_TREND and is not the Phase 3 range candidate contract. Do not use it to create Phase 3 Range paper candidates.
+- The prospective market collector is a bounded public-data capture tool. Its measured compact rate remains too high for continuous unattended operation; continuous capture stays disabled.
+- The historical 2,856-candidate cohort is not itself a live candidate generator. A separate causal Phase 3 candidate/lifecycle adapter, with explicit source provenance and availability timing, is needed before prospective order intents can be emitted.
+
+## 4. Decisions that must be frozen before any order intent
+
+| Decision | Existing evidence | Required Stage D disposition |
+|---|---|---|
+| Candidate families and eligibility | G0-05 four-family eligible cohort | Map each family to a prospective causal candidate rule; preserve all reject/expire reasons |
+| Duplicate/repeated signals | Candidate and repeated-signal IDs preserved | Freeze one-position/one-order policy, cooldown, supersession and cluster exposure rules |
+| Entry arms | E0/E3 references and E1/E2 limit hypotheses | Decide which arms are paper-observed; keep each arm separately identified; no best-method selection from pooled counts |
+| Order activation/expiry | Availability, 60m timeout, source expiry and family invalidation contracts | Freeze exact event ordering and cancellation precedence |
+| Fill semantics | OHLC touch/penetration bounds; no queue evidence | Choose a conservative modelled fill rule or use venue paper fills only if independently supported; never call an OHLC touch an actual fill |
+| Stops and targets | Three stop geometries and family-specific target geometries | Freeze one or more named variants without outcome-driven selection; define stop trigger source and gap handling |
+| Position sizing and concurrency | Existing backtester baseline is not a paper-order authorization | Freeze notional/risk budget, max concurrent exposure, per-asset and cluster caps, and rounding/contract rules |
+| Paper account lifecycle | Ledger supports order intent/state/fill evidence | Define submit/activate/partial/cancel/expire/reject/close states and idempotent event identities |
+| Data interruptions | Collector connection and candle events available | Freeze stale-data, reconnect, duplicate, out-of-order, missing-candle and restart behavior |
+| Audit/reporting | Append-only ledger and bounded capture | Define daily reconciliation and hard storage/resource stops before any persistent run |
+
+## 5. Required safeguards
+
+- No API keys, private/account endpoints, exchange order submission, deposits or real-money actions.
+- No actual OKX demo order submission until a separate explicit authorization and dedicated safety review; this Stage D scope is evidence-ledger paper simulation only.
+- No paper fill may be emitted from a raw candle touch without a named fill basis and the matching conservative/optimistic scenario label.
+- Keep modelled fills, venue paper fills and synthetic test fills disjoint in every report.
+- Preserve candidate identity and overlap/repeated-signal dependence; do not count geometry variants as independent trades.
+- Do not calculate or claim profitability, win rate, expectancy or live readiness until the relevant execution and research gates are formally satisfied.
+- Continuous collector service remains disabled until storage reduction, retention/rotation, restart recovery, single-writer protection and disk-cap stop/alert behavior are validated.
+
+## 6. Next bounded implementation sequence
+
+1. Build a read-only mapping from the frozen G0-05 candidate contract to the prospective Phase 3 lifecycle fields; do not generate orders.
+2. Identify the minimum causal Phase 3 candidate adapter inputs and source hashes, reusing the already-frozen signal/availability rules where applicable.
+3. Produce a compact decision table for candidate deduplication, entry arms, fill basis, stop/target variants, risk limits and interruption handling.
+4. Add synthetic tests for the chosen protocol before any market replay.
+5. Only after protocol review, add a paper-intent adapter that writes `order_intent` and `order_state` events. Keep `paper_fill` disabled until fill semantics are separately validated.
+
+**Stopping rule:** if a required execution fact is not supported by the available evidence, label it unresolved and keep it out of the baseline. Do not invent a fill, trigger source, strategy choice or risk budget to make the pipeline appear complete.
+
+## 7. Current disposition
+
+- Stage C causal signal adapter: ENGINEERING-COMPLETE within frozen scope.
+- Stage D paper-order protocol: NOT FROZEN.
+- Prospective Phase 3 candidate/lifecycle adapter: NOT BUILT.
+- Paper order intents/fills: DISABLED.
+- Continuous capture: DISABLED.
+- Phase 3 Gate 0: CONDITIONAL HOLD; no Phase 3 gate is passed by this readiness review.
