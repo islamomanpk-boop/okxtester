@@ -330,7 +330,7 @@ class FailedBreakoutObserver:
             raise ValueError("duplicate source breakout candidate identity")
         if source.get("asset") != self.asset:
             raise ValueError("source breakout asset mismatch")
-        signal_time = _integer(source.get("signal_time_ms"), "source.signal_time_ms")
+        signal_time = _integer(source.get("signal_candle_close_ts_ms"), "source.signal_candle_close_ts_ms")
         available = _integer(source.get("signal_available_at_ts_ms"), "source.signal_available_at_ts_ms")
         if signal_time <= 0 or signal_time % FIFTEEN_MIN_MS or available != signal_time:
             raise ValueError("source breakout signal time and availability must be the same completed 15m close")
