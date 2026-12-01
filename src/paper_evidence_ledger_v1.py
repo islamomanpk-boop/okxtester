@@ -199,9 +199,11 @@ class PaperEvidenceLedger:
                         or not isinstance(signal_hashes, list) or len(signal_hashes) != 15
                         or any(not isinstance(x, str) or not x.startswith("okx-candle1m-")
                                or len(x.removeprefix("okx-candle1m-")) != 64
+                               or any(ch not in "0123456789abcdef" for ch in x.removeprefix("okx-candle1m-"))
                                for x in signal_ids)
                         or any(not isinstance(x, str) or len(x) != 64 for x in signal_hashes)
-                        or not isinstance(signal_manifest, str) or len(signal_manifest) != 64):
+                        or not isinstance(signal_manifest, str) or len(signal_manifest) != 64
+                        or any(ch not in "0123456789abcdef" for ch in signal_manifest)):
                     raise ValueError("Candidate signal requires exact 15-minute source candle provenance")
             if event_type == "candidate_available":
                 first_id = payload.get("first_eligible_minute_source_event_id")
@@ -209,7 +211,9 @@ class PaperEvidenceLedger:
                 if (payload.get("first_eligible_minute_status") != "PRESENT"
                         or not isinstance(first_id, str) or not first_id.startswith("okx-candle1m-")
                         or len(first_id.removeprefix("okx-candle1m-")) != 64
-                        or not isinstance(first_hash, str) or len(first_hash) != 64):
+                        or any(ch not in "0123456789abcdef" for ch in first_id.removeprefix("okx-candle1m-"))
+                        or not isinstance(first_hash, str) or len(first_hash) != 64
+                        or any(ch not in "0123456789abcdef" for ch in first_hash)):
                     raise ValueError("candidate_available requires the exact first eligible minute ledger row")
             if (event_type == "candidate_disposition"
                     and payload.get("first_eligible_minute_status") == "MISSING"):
@@ -217,7 +221,9 @@ class PaperEvidenceLedger:
                 later_hash = payload.get("first_later_minute_after_gap_source_event_hash")
                 if (not isinstance(later_id, str) or not later_id.startswith("okx-candle1m-")
                         or len(later_id.removeprefix("okx-candle1m-")) != 64
-                        or not isinstance(later_hash, str) or len(later_hash) != 64):
+                        or any(ch not in "0123456789abcdef" for ch in later_id.removeprefix("okx-candle1m-"))
+                        or not isinstance(later_hash, str) or len(later_hash) != 64
+                        or any(ch not in "0123456789abcdef" for ch in later_hash)):
                     raise ValueError("missing first minute disposition requires the first later observed row")
             if event_type == "candidate_source_observed" and payload.get("candidate_state") not in {
                 "PENDING_FIRST_MINUTE", "ELIGIBLE", "REJECTED", "EXPIRED", "CENSORED"
