@@ -32,6 +32,11 @@ def context(snapshot, upper=110.0, lower=90.0, width=10.0, p25=10.0, p40=12.0):
         "threshold_calibration_start_ts_ms": FOUR_HOUR_MS,
         "threshold_calibration_end_ts_ms": snapshot - FOUR_HOUR_MS,
         "source_sha256_manifest_id": "a" * 64,
+        "context_source_manifest_sha256": "b" * 64,
+        "context_source_bar_timestamps_ms": [
+            snapshot - (13 - i) * FOUR_HOUR_MS for i in range(13)
+        ],
+        "context_kind": "HISTORICAL_BREAKOUT_CONTEXT_V1",
         "source_file_paths": ["data/market_1m/BTC_USDT_USDT_1m.csv"],
     }
 
