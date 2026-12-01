@@ -5,32 +5,43 @@ from pathlib import Path
 
 from okx_instrument_ws_monitor import INST_IDS
 from okx_paper_market_capture_v1 import (
+    BUSINESS_MARKET_CHANNELS,
+    BUSINESS_WS_URL,
     DailyLedgerRouter,
-    MARKET_CHANNELS,
+    PUBLIC_MARKET_CHANNELS,
+    PUBLIC_WS_URL,
     build_subscription_args,
     decode_json_object,
     iter_market_events,
     sha256_hex,
     subscription_key,
+    subscriptions_by_endpoint,
 )
 from paper_evidence_ledger_v1 import verify_ledger
 
 
 class PublicMarketCaptureTests(unittest.TestCase):
-    def test_subscription_scope_is_exactly_five_assets_and_public_channels(self):
-        args = build_subscription_args()
-        expected = {
-            (channel, inst_id)
-            for inst_id in INST_IDS
-            for channel in MARKET_CHANNELS
-        }
-        expected.add(("instruments", "SWAP"))
-        actual = {
-            (arg["channel"], arg.get("instId") or arg.get("instType"))
-            for arg in args
-        }
-        self.assertEqual(actual, expected)
-        self.assertEqual(len(args), 16)
+    def test_subscription_scope_is_split_between_public_and_business(self):
+        endpoints = subscriptions_by_endpoint()
+        public = endpoints[PUBLIC_WS_URL]
+        business = endpoints[BUSINESS_WS_URL]
+        self.assertEqual(len(public), 11)
+        self.assertEqual(len(business), 5)
+        self.assertEqual(
+            {x["channel"] for x in public},
+            {"tickers", "trades", "instruments"},
+        )
+        self.assertEqual(
+            {x["channel"] for x in business},
+            {"candle1m"},
+        )
+        self.assertEqual(len(build_subscription_args()), 16)
+        self.assertEqual(
+            {x.get("instId") for x in business},
+            set(INST_IDS),
+        )
+        self.assertEqual(PUBLIC_MARKET_CHANNELS, ("tickers", "trades"))
+        self.assertEqual(BUSINESS_MARKET_CHANNELS, ("candle1m",))
 
     def test_subscription_ack_key(self):
         self.assertEqual(
