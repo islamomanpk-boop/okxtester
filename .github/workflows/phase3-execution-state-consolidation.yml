@@ -1,0 +1,62 @@
+name: Phase 3 Execution State Consolidation
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - "research/phase3_execution_state_consolidation_v1.py"
+      - "tests/test_phase3_execution_state_consolidation_v1.py"
+      - ".github/workflows/phase3-execution-state-consolidation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase3-execution-state-consolidation
+  cancel-in-progress: false
+jobs:
+  consolidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: price-action-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run contract tests
+        run: python -m unittest discover -s tests -p "test_phase3_execution_state_consolidation_v1.py" -v
+      - name: Download and verify frozen source artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/entry /tmp/path /tmp/follow /tmp/consolidated
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15408643862/zip" -o /tmp/entry/source.zip
+          echo "ddc0c789fbc56f7d9343b7a22aa9ea996f42215abb61c1ece348c25df66a00e7  /tmp/entry/source.zip" | sha256sum --check
+          unzip -q /tmp/entry/source.zip -d /tmp/entry/unpacked
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15412151006/zip" -o /tmp/path/source.zip
+          echo "8dc592fab14c1510fa178ee102d9441c4a1109d7f95b539f04c751735ee0939a  /tmp/path/source.zip" | sha256sum --check
+          unzip -q /tmp/path/source.zip -d /tmp/path/unpacked
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15447814118/zip" -o /tmp/follow/source.zip
+          echo "a66d12b76aef42f7e432e7438a99321e55c2c2c1f969870e4048503a2960232a  /tmp/follow/source.zip" | sha256sum --check
+          unzip -q /tmp/follow/source.zip -d /tmp/follow/unpacked
+          echo "ENTRY_CSV=$(find /tmp/entry/unpacked -name 'phase3_entry_opportunity_by_candidate_method.csv' -print -quit)" >> "$GITHUB_ENV"
+          echo "PATH_CSV=$(find /tmp/path/unpacked -name 'phase3_stop_target_path_by_candidate_v1.csv' -print -quit)" >> "$GITHUB_ENV"
+          echo "FOLLOW_CSV=$(find /tmp/follow/unpacked -name 'phase3_target_touch_unfilled_later_stop_v1.csv' -print -quit)" >> "$GITHUB_ENV"
+      - name: Build frozen execution-state accounting ledger
+        run: |
+          test -n "$ENTRY_CSV"
+          test -n "$PATH_CSV"
+          test -n "$FOLLOW_CSV"
+          python research/phase3_execution_state_consolidation_v1.py \
+            --entry-csv "$ENTRY_CSV" \
+            --path-csv "$PATH_CSV" \
+            --follow-csv "$FOLLOW_CSV" \
+            --out-dir /tmp/consolidated
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-execution-state-consolidation-${{ github.run_id }}
+          path: /tmp/consolidated/
+          if-no-files-found: error
+          retention-days: 30
