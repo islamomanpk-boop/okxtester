@@ -23,6 +23,11 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from research.sideways_boundary_events_historical_v1 import process_snapshot
+from research.phase3_g0_04_causal_breakout_reconstruction_v1 import (
+    bars as aggregate_g004_bars,
+    historical_breakout_context,
+)
+from src.expanding_prior_threshold_v1 import ExpandingPriorThresholdState
 
 ASSETS = ("BTC", "ETH", "SOL", "DOGE", "AVAX")
 MINUTE_MS = 60_000
@@ -134,7 +139,7 @@ def load_features(root: Path, asset: str) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
-def load_1m_and_build_15m(root: Path, asset: str) -> tuple[pd.DataFrame, dict]:
+def load_1m_and_build_15m(root: Path, asset: str) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
     path = root / "data" / "market_1m" / f"{asset}_USDT_USDT_1m.csv"
     if not path.is_file():
         fail(f"missing pinned 1m source {path}")
@@ -188,7 +193,77 @@ def load_1m_and_build_15m(root: Path, asset: str) -> tuple[pd.DataFrame, dict]:
         "derived_15m_sha256": derived_sha,
         "aggregation": "15 consecutive 1m open timestamps; left-closed 15m bins; output ts is 15m candle open; incomplete bins excluded; no forward-fill",
     }
-    return bars, meta
+    return bars, meta, minute
+
+
+def audit_prequential_threshold_parity(asset: str, minute: pd.DataFrame, bars15_open: pd.DataFrame, thresholds: dict) -> dict:
+    """Recompute selected thresholds from lagged G0-04 contexts and matured 15m coverage."""
+    bars4 = aggregate_g004_bars(minute, "4h", 240)
+    legacy = historical_breakout_context(bars4)
+    legacy = legacy.dropna(subset=["upper", "lower", "channel_width", "efficiency", "overlap"]).sort_index()
+    if legacy.empty:
+        fail(f"{asset} has no finite lagged G0-04 contexts")
+
+    snapshot_times = legacy.index.astype("int64").to_numpy() // 1_000_000
+    close_labels = bars15_open.ts.to_numpy(dtype=np.int64) + FIFTEEN_MS
+    state = ExpandingPriorThresholdState(asset, minimum_prior_contexts=180)
+    committed = 0
+    mismatches = []
+    computed_rows = 0
+    for index, (snapshot_ms, row) in enumerate(zip(snapshot_times, legacy.itertuples())):
+        while committed < index:
+            prior_ms = int(snapshot_times[committed])
+            if prior_ms + FOUR_HOUR_MS > int(snapshot_ms):
+                break
+            left = bisect_left(close_labels, prior_ms)
+            right = bisect_left(close_labels, prior_ms + FOUR_HOUR_MS)
+            completed_rows = right - left
+            state.observe_context(
+                prior_ms,
+                float(legacy.iloc[committed]["channel_width"]),
+                completed_rows,
+            )
+            committed += 1
+
+        actual = state.threshold_for(int(snapshot_ms))
+        expected = thresholds.get((asset, int(snapshot_ms)))
+        if actual is None and expected is None:
+            continue
+        if actual is None or expected is None:
+            mismatches.append({
+                "snapshot_ms": int(snapshot_ms),
+                "reason": "THRESHOLD_PRESENT_ON_ONLY_ONE_SIDE",
+                "helper_has_threshold": actual is not None,
+                "artifact_has_threshold": expected is not None,
+            })
+            continue
+        computed_rows += 1
+        checks = {
+            "p25": math.isclose(actual["p25"], expected["p25"], rel_tol=0.0, abs_tol=1e-12),
+            "p40": math.isclose(actual["p40"], expected["p40"], rel_tol=0.0, abs_tol=1e-12),
+            "prior_context_count": actual["prior_context_count"] == expected["prior_context_count"],
+            "first_prior_context_ms": actual["first_prior_context_ms"] == expected["first_prior_context_ms"],
+            "last_prior_context_ms": actual["last_prior_context_ms"] == expected["last_prior_context_ms"],
+        }
+        if not all(checks.values()):
+            mismatches.append({
+                "snapshot_ms": int(snapshot_ms),
+                "failed_fields": [name for name, passed in checks.items() if not passed],
+                "helper": actual,
+                "artifact": expected,
+            })
+
+    selected_expected = sum(1 for key in thresholds if key[0] == asset)
+    return {
+        "asset": asset,
+        "finite_lagged_contexts": len(legacy),
+        "selected_artifact_threshold_rows": selected_expected,
+        "helper_threshold_rows_recomputed": computed_rows,
+        "mismatch_count": len(mismatches),
+        "mismatch_examples": mismatches[:10],
+        "calibration_series": "G0-04 historical_breakout_context channel_width; one 4H bar lagged",
+        "coverage_rule": "16 right-labelled 15m closes in [snapshot_ms, snapshot_ms + 4h); prior context committed before current threshold lookup only after its coverage window has ended",
+    }
 
 
 def physical_key(row: dict) -> tuple:
@@ -501,10 +576,12 @@ def run(root: Path, artifact_dir: Path, output_dir: Path) -> dict:
     all_prospective_strict = set()
     market_meta = {}
     snapshot_meta = {}
+    threshold_parity = {}
 
     for asset in ASSETS:
         features = load_features(root, asset)
-        bars, market = load_1m_and_build_15m(root, asset)
+        bars, market, minute = load_1m_and_build_15m(root, asset)
+        threshold_parity[asset] = audit_prequential_threshold_parity(asset, minute, bars, thresholds)
         prospective, prospective_strict, counts = reconstruct_causal_population(
             asset, bars, features, thresholds
         )
@@ -522,7 +599,7 @@ def run(root: Path, artifact_dir: Path, output_dir: Path) -> dict:
         "audit_id": "PHASE3_REJECTION_POPULATION_SELECTION_RECONCILIATION_V1",
         "status": (
             "RECONCILIATION_HAS_UNEXPLAINED_IDENTITY_OR_PAYLOAD_DIFFERENCES"
-            if result["unexplained_historical_only_total"] or result["unexplained_prospective_only_total"] or result["common_identity_payload_mismatches"] or not result["historical_g005_causal_dispositions_match_accepted_source_audit"]
+            if result["unexplained_historical_only_total"] or result["unexplained_prospective_only_total"] or result["common_identity_payload_mismatches"] or not result["historical_g005_causal_dispositions_match_accepted_source_audit"] or result["prequential_threshold_parity_mismatches_total"]
             else "RECONCILIATION_COMPLETED_POPULATION_DELTA_REQUIRES_REVIEW"
         ),
         "historical_boundary_ledger_git_blob_sha1": git_blob_sha1(ledger_path),
@@ -534,6 +611,8 @@ def run(root: Path, artifact_dir: Path, output_dir: Path) -> dict:
             "selected_threshold_rows": len(thresholds),
         },
         "pinned_1m_sources_and_derived_15m": market_meta,
+        "prequential_threshold_parity": threshold_parity,
+        "prequential_threshold_parity_mismatches_total": sum(v["mismatch_count"] for v in threshold_parity.values()),
         "snapshot_reconstruction_audit": snapshot_meta,
         "scope": "read-only historical population-selection reconciliation; no candidates, orders, fills, PnL or strategy evaluation",
     })
@@ -549,6 +628,7 @@ def run(root: Path, artifact_dir: Path, output_dir: Path) -> dict:
         "historical_only": result["historical_only_physical_identities"],
         "prospective_only": result["prospective_only_physical_identities"],
         "unexplained_prospective_only": result["unexplained_prospective_only_total"],
+        "threshold_parity_mismatches": result["prequential_threshold_parity_mismatches_total"],
         "unexplained_historical_only": result["unexplained_historical_only_total"],
         "payload_mismatches": result["common_identity_payload_mismatches"],
     }, sort_keys=True))
