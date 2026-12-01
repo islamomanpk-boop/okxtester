@@ -302,11 +302,18 @@ class FailedBreakoutObserver:
     def add_source_breakout(self, source: dict) -> None:
         if not isinstance(source, dict):
             raise ValueError("source breakout must be an object")
-        source_id = source.get("event_id")
-        if not isinstance(source_id, str) or not source_id:
-            raise ValueError("source breakout event_id is required")
+        source_id = source.get("candidate_id")
+        source_event_id = source.get("source_event_id")
+        if not isinstance(source_id, str) or len(source_id) != 64 or any(ch not in "0123456789abcdef" for ch in source_id):
+            raise ValueError("eligible source breakout candidate_id must be a SHA-256 identity")
+        if not isinstance(source_event_id, str) or not source_event_id:
+            raise ValueError("source breakout source_event_id is required")
+        if source.get("family") != "BREAKOUT_CONTINUATION":
+            raise ValueError("failed-breakout source must be a BREAKOUT_CONTINUATION candidate")
+        if source.get("candidate_status") != "ELIGIBLE_FOR_FURTHER_VALIDATION":
+            raise ValueError("failed-breakout source candidate is not eligible")
         if source_id in self.sources:
-            raise ValueError("duplicate source breakout identity")
+            raise ValueError("duplicate source breakout candidate identity")
         if source.get("asset") != self.asset:
             raise ValueError("source breakout asset mismatch")
         direction = source.get("direction")
@@ -323,7 +330,8 @@ class FailedBreakoutObserver:
         if self.last_bar_open_ms is not None and available <= self.last_bar_open_ms:
             raise ValueError("source breakout was added after its first eligible observation bar")
         self.sources[source_id] = {
-            "event_id": source_id, "asset": self.asset, "direction": direction,
+            "candidate_id": source_id, "source_event_id": source_event_id,
+            "asset": self.asset, "direction": direction,
             "signal_time_ms": signal_time,
             "signal_available_at_ts_ms": available,
             "horizon_end_ts_ms": signal_time + FAILURE_HORIZON_MS,
@@ -420,7 +428,8 @@ class FailedBreakoutObserver:
     def _result(source: dict, status: str, reason: str | None) -> dict:
         result = {
             "event_type": "FAILED_BREAKOUT_OBSERVATION",
-            "source_breakout_event_id": source["event_id"],
+            "source_breakout_candidate_id": source["candidate_id"],
+            "source_breakout_source_event_id": source["source_event_id"],
             "asset": source["asset"],
             "source_direction": source["direction"],
             "signal_time_ms": source["signal_time_ms"],
@@ -476,6 +485,6 @@ class FailedBreakoutObserver:
         if not isinstance(obj.sources, dict) or not isinstance(obj.results, list):
             raise ValueError("invalid failed-breakout checkpoint contents")
         for source_id, source in obj.sources.items():
-            if source.get("event_id") != source_id or source.get("asset") != obj.asset:
+            if source.get("candidate_id") != source_id or source.get("asset") != obj.asset:
                 raise ValueError("failed-breakout checkpoint source identity mismatch")
         return obj
