@@ -338,3 +338,30 @@ and 3 parity-oracle tests (18 total).
 read-only private workflow is queued/running against the updated branch. No
 parity acceptance, detector-state parity, paper-readiness or trading claim is
 made until its final report is inspected. Source files remain unchanged.
+
+
+## 15. Direct Phase 3 aggregation-method parity added
+
+The historical audit now also exercises the actual Phase 3 aggregation
+functions, without weakening or bypassing the strict WebSocket receipt
+validator:
+- `complete_15m_bar` receives the same exact 15 consecutive normalized
+  minute constituents and is compared with the independent 15M result.
+- `Phase3CandleAggregator._append_15m_to_4h` receives the completed 15M bars
+  and is compared against the independent direct 4H stream on common fields:
+  open/availability timestamps, OHLC, contract volume and 240-minute
+  constituent count.
+- Audit-only source-manifest hashes are deterministic placeholders required
+  by the Phase 3 aggregation method; they are not presented as original
+  WebSocket event provenance. The legacy receipt validator is not replayed.
+- The separate three-volume independent 4H cascade remains as an additional
+  check, with explicit bounded floating-point comparison.
+
+This direct Phase 3 reference path is committed in
+`eddde9c531ade9613da0b38398f8b0c2329b375e`; console summary compatibility
+was updated in `e712e657341cce6302a33cf249d069f56b34ce66`.
+CI run [46713343892](https://github.com/islamomanpk-boop/okxtester/actions/runs/46713343892)
+completed SUCCESS on the direct Phase 3 integration revision. The latest
+console-summary revision has its own CI run queued. Full five-asset execution
+of this direct Phase 3 reference path is still pending; do not accept the
+parity gate until its report is inspected.
