@@ -19,6 +19,9 @@ MINUTE = 60_000
 CONFIRM_MS = 3 * MINUTE
 MAX_CONFIRM_WAIT = 60 * MINUTE
 MAX_HOLD = 240 * MINUTE
+EXPECTED_COMMON_START = 1760950200000  # 2025-10-20 08:50 UTC
+EXPECTED_COMMON_END = 1795097640000    # 2026-11-19 14:14 UTC
+EXPECTED_COMMON_ROWS = 569125
 FEE_RATE = 0.0005
 SLIPPAGE_BPS = 2.0
 RISK_FRACTION = 0.005
@@ -211,9 +214,26 @@ def metrics(trades,starting_equity):
 def run(ledger_path,data_dir,out_dir,run_sha="UNKNOWN"):
     cohort=load_ledger(ledger_path)
     bars={a:MinuteBars(Path(data_dir)/(a+"_USDT_USDT_1m.csv")) for a in ASSETS}
-    ref=list(bars[ASSETS[0]].ts)
+    # The canonical five-asset source is the exact common timestamp intersection.
+    # Trim in memory only; never rewrite the committed source files.
+    common_start=max(bars[a].ts[0] for a in ASSETS)
+    common_end=min(bars[a].ts[-1] for a in ASSETS)
+    if common_start!=EXPECTED_COMMON_START or common_end!=EXPECTED_COMMON_END:
+        raise ValueError(f"common source bounds changed: {common_start}..{common_end}")
+    expected_count=(common_end-common_start)//MINUTE+1
+    if expected_count!=EXPECTED_COMMON_ROWS:
+        raise ValueError(f"common source row count {expected_count} != {EXPECTED_COMMON_ROWS}")
+    for a in ASSETS:
+        b=bars[a]
+        left=bisect_left(b.ts,common_start)
+        right=bisect_left(b.ts,common_end+MINUTE)
+        for field in ("ts","o","h","l","c"):
+            setattr(b,field,getattr(b,field)[left:right])
+        if len(b.ts)!=EXPECTED_COMMON_ROWS or b.ts[0]!=common_start or b.ts[-1]!=common_end:
+            raise ValueError(f"{a}: does not fully cover the frozen common 1m window")
+    ref=bars[ASSETS[0]].ts
     for a in ASSETS[1:]:
-        if list(bars[a].ts)!=ref: raise ValueError(f"{a}: 1m timeline differs from common five-asset timeline")
+        if bars[a].ts!=ref: raise ValueError(f"{a}: 1m timeline differs from common five-asset timeline")
     if len(ref)<MAX_HOLD//MINUTE+2: raise ValueError("insufficient 1m source window")
     entry_rows=[]
     for row in cohort:
@@ -304,7 +324,7 @@ def run(ledger_path,data_dir,out_dir,run_sha="UNKNOWN"):
         "authorization_protocol":"docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_executable_strategy_test_protocol_v1.md",
         "git_commit":run_sha,"candidate_ledger_artifact_id":LEDGER_ARTIFACT_ID,"candidate_ledger_zip_sha256":LEDGER_SHA256,
         "candidate_ledger_csv_sha256":sha256(ledger_path),"source_1m_sha256":source_hashes,
-        "frozen_candidates":len(cohort),"assets":list(ASSETS),"entry_rule":"completed 3m close below completed 15m signal close; next 1m open",
+        "frozen_candidates":len(cohort),"assets":list(ASSETS),"common_1m_window":{"start_ts_ms":EXPECTED_COMMON_START,"end_ts_ms":EXPECTED_COMMON_END,"rows":EXPECTED_COMMON_ROWS},"entry_rule":"completed 3m close below completed 15m signal close; next 1m open",
         "max_confirmation_wait_minutes":60,"max_holding_minutes":240,
         "fee_rate_per_side":FEE_RATE,"slippage_bps_per_side":SLIPPAGE_BPS,"risk_fraction":RISK_FRACTION,
         "initial_equity_per_asset":INITIAL_EQUITY,"max_gross_leverage_per_asset":MAX_LEVERAGE,
