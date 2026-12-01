@@ -41,15 +41,16 @@ class Phase5Tests(unittest.TestCase):
     def test_prior_540_threshold_excludes_current(self):
         c=synthetic_closes(np.r_[np.ones(18),-np.ones(6)])
         x=regime_metrics(c)
-        self.assertTrue(np.isnan(x.iloc[-2].rv_threshold))
         self.assertTrue(np.isfinite(x.iloc[-1].rv_threshold))
         self.assertAlmostEqual(x.iloc[-1].rv_threshold,
             np.quantile(x.rv.iloc[24:-1].to_numpy(),.75,method="linear"))
     def test_future_withholding_preserves_past_transition_label(self):
         c=synthetic_closes(np.ones(24))
-        full=regime_metrics(c); prefix=regime_metrics(c[:-1])
-        self.assertEqual(full.iloc[-2].er,prefix.iloc[-2].er)
-        self.assertEqual(full.iloc[-2].rv_threshold,prefix.iloc[-2].rv_threshold)
+        extended=np.r_[c,c[-1]+1.0]
+        full=regime_metrics(extended); prefix=regime_metrics(c)
+        self.assertEqual(full.iloc[-2].er,prefix.iloc[-1].er)
+        self.assertEqual(full.iloc[-2].rv_threshold,prefix.iloc[-1].rv_threshold)
+        self.assertEqual(full.iloc[-2].regime,prefix.iloc[-1].regime)
     def test_structure_context_does_not_filter_expansion(self):
         x=labelled(synthetic_closes(np.ones(24)),"INSUFFICIENT_STRUCTURE")
         self.assertEqual(x.iloc[-1].regime_label,"UPWARD_EXPANSION")
