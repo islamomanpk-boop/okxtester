@@ -120,7 +120,7 @@ The known SOL gap must be represented explicitly. It is acceptable for the first
 
 ## 7. Warm-start readiness boundary
 
-The latest verified bridge contains 45,247 confirmed 1M candles across the five assets through a common 2026-12-01 17:28 UTC endpoint. Starting from the first complete 4H bucket after the known SOL gap (2026-08-28 12:00 UTC), there are 571 consecutive complete 4H bars through the latest complete 4H bar (2026-12-01 12:00 UTC). This exceeds the 565-bar Phase 4/5 warm-up requirement by six bars.
+The latest verified bridge contains 45,247 confirmed 1M candles across the five assets through a common 2026-12-01 17:29 UTC endpoint. Starting from the first complete 4H bucket after the known SOL gap (2026-08-28 12:00 UTC), there are 571 consecutive complete 4H bars through the latest complete 4H bar (2026-12-01 12:00 UTC). This exceeds the 565-bar Phase 4/5 warm-up requirement by six bars.
 
 This is a raw-history sufficiency calculation only. It is not a completed warm-start build, does not prove historical detector parity and does not create detector state snapshots. Those remain separate acceptance requirements.
 
@@ -167,3 +167,38 @@ Added isolated adapter tests in `tests/test_unified_historical_source_adapter_v1
 The unified aggregator provenance schema was bumped to V2 because source type and source identity are now part of the checkpointed minute state and bar manifests.
 
 **Still open:** verify and parse the REST manifest itself; configure the five pinned VPS file hashes and five bridge CSV hashes; verify the bridge manifest's all-five/common-end and overlap audit flags; run the five-asset joined historical replay; compare exact 15M/4H/1D bars and source manifests; then build and parity-test the incremental detector warm-start states. No historical full replay has yet been run and no runtime is authorized.
+
+
+## 10. Pinned five-asset source manifest and replay runner
+
+Added `data/manifests/unified_historical_source_pins_v1.json` (commit
+`26f8787d9f5a072109c8f0345cadaaa69f5b0d81`). It pins all five VPS CSV SHA-256
+values and row/timestamp bounds from the read-only snapshot audit, plus all
+five REST bridge CSV hashes and manifest values. The REST artifact is pinned
+to private workflow run `46703778123`, artifact `15516878537`, and ZIP SHA-256
+`340b89a1c2decb44290502ab676f2f7aedf34e308d2bbc8d8a162197f9df5e6d`. Its
+extracted bridge manifest SHA-256 is
+`925ce920013ee8ec3824d0b7f4c17e740b3d6603710900f8238291fd646a5e1d`.
+
+The replay policy truncates every asset at the shared 2026-12-01 17:29 UTC
+confirmed endpoint. This intentionally excludes the one later 17:30 candle
+present for SOL, DOGE and AVAX, ensuring identical cross-asset observation
+bounds. No forward-fill or synthetic minute is permitted.
+
+Added `src/unified_historical_replay_v1.py`. It verifies the artifact ZIP
+digest, exact archive file set, manifest digest and five-asset overlap flags;
+then independently verifies each VPS/REST CSV hash, exact schema, row count,
+first/last timestamp and VPS-to-REST boundary before feeding normalized
+minutes into the shared aggregator. It writes only a compact derived report
+with per-timeframe ordered-bar-stream hashes and checkpoint hashes.
+
+Added four fail-closed manifest tests in
+`tests/test_unified_historical_replay_v1.py` and included the replay module,
+pin manifest and tests in the existing CI workflow.
+
+**Replay has not yet been executed on the five full source files.** The next
+acceptance step is to run it on the self-hosted VPS runner, where the original
+VPS CSV snapshot is available, using the already verified private bridge
+artifact. Then compare output bars against the independent Phase 3 15M/4H
+aggregator and frozen 1D batch aggregation before creating detector warm-start
+snapshots. This remains offline research replay only.
