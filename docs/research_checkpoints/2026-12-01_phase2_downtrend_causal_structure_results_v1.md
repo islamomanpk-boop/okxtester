@@ -23,16 +23,16 @@ Directional sign convention: positive close return and MFE mean favourable downw
 
 ## 3. Episode population
 
-| Asset | Complete 4H bars | Insufficient-structure 4H bars | Bearish episodes |
+| Asset | Complete 4H bars | Insufficient-structure 4H bars / episodes | Bearish episodes |
 |---|---:|---:|---:|
-| BTC | 2,370 | 14 | 83 |
-| ETH | 2,370 | 21 | 88 |
-| SOL | 2,370 | 15 | 88 |
-| DOGE | 2,370 | 21 | 91 |
-| AVAX | 2,370 | 16 | 93 |
-| **Total** | **11,850** | **87** | **443** |
+| BTC | 2,370 | 14 / 1 | 83 |
+| ETH | 2,370 | 21 / 1 | 88 |
+| SOL | 2,370 | 15 / 1 | 88 |
+| DOGE | 2,370 | 21 / 1 | 91 |
+| AVAX | 2,370 | 16 / 1 | 93 |
+| **Total** | **11,850** | **87 / 5** | **443** |
 
-There are 2,215 forward-path rows (five horizons per episode with a valid 1M reference). At 168 hours, 443 episodes have 428 complete horizons and 15 incomplete horizons.
+There are 2,215 forward-path rows (five horizons per episode with a valid 1M reference). At 168 hours, 443 episodes have **435 complete horizons and 8 incomplete horizons**.
 
 ## 4. Seven-day forward-path description
 
@@ -47,6 +47,11 @@ All figures below use complete 168-hour horizons only. Thresholds are first-pass
 | AVAX | 91 / 93 | 0.00% | 6.13% | 6.83% | 56.0% | 41.8% | 30.8% | 61.5% | 25.3% |
 
 **Interpretation:** the frozen bearish label does not imply a persistent downward path over the following week. BTC's median directional close is slightly adverse; ETH is nearly flat; SOL and DOGE show positive median downward-direction returns; AVAX is flat. Downward favourable excursions can be substantial, but upward adverse excursions are also material—especially AVAX. The 10% downward first-passage rate ranges from 13.6% to 30.8%, not a typical outcome. These are gross OHLC paths, not captured returns.
+
+
+## 6.1 Secondary pooled summary
+
+The archived summary also includes an explicitly secondary `ALL_ASSETS_POOLED` row. Across 435 complete seven-day horizons, the pooled median directional close is +0.66%, median downward MFE is 5.33%, median adverse upward MAE is 4.69%, favourable downward -5% first passage is 51.7%, and adverse upward +5% first passage is 46.9%. This pooled view is not an independent-observation estimate: cross-asset episodes overlap materially, so the five per-asset results remain primary.
 
 ## 5. Daily context — descriptive only
 
