@@ -226,7 +226,7 @@ def test_failed_upper_breakout_uses_original_boundary_and_first_return_only():
     assert len(first) == 1
     assert first[0]["confirmation_status"] == "CONFIRMED"
     assert first[0]["signal_time_ms"] == src["signal_candle_close_ts_ms"]
-    assert first[0]["horizon_end_ts_ms"] == src["signal_time_ms"] + FAILURE_HORIZON_MS
+    assert first[0]["horizon_end_ts_ms"] == src["signal_candle_close_ts_ms"] + FAILURE_HORIZON_MS
     assert first[0]["side"] == "SHORT"
     assert first[0]["original_boundary"] == 110.0
     assert set(first[0]["ambiguity_flags"]) == {
@@ -268,13 +268,14 @@ def test_late_first_failure_observation_is_censored():
 
 def test_failure_checkpoint_restart_preserves_source_and_boundary():
     observer = FailedBreakoutObserver("BTC")
-    observer.add_source_breakout(source("UPPER"))
+    src = source("UPPER")
+    observer.add_source_breakout(src)
     restored = FailedBreakoutObserver.restore(observer.checkpoint())
     result = restored.observe(
         bar(FIFTEEN_MIN_MS, open_=111, high=112, low=109, close=109)
     )
     assert result[0]["source_breakout_candidate_id"] == src["candidate_id"]
-    assert result[0]["source_breakout_source_event_id"] == "source-event-1"
+    assert result[0]["source_breakout_source_event_id"] == src["source_event_id"]
     assert result[0]["original_boundary"] == 110.0
 
 
