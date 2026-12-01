@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import tempfile
 from pathlib import Path
 
@@ -48,6 +49,33 @@ def _bar_summary(bar: dict) -> dict:
             "component_minute_count",
         )
     }
+
+
+_VOLUME_FIELDS = ("vol", "vol_ccy", "vol_ccy_quote")
+
+
+def _cascade_equal(left: dict, right: dict) -> bool:
+    for key in left:
+        if key in _VOLUME_FIELDS:
+            if not math.isclose(
+                float(left[key]), float(right[key]),
+                rel_tol=1e-12, abs_tol=1e-15,
+            ):
+                return False
+        elif left[key] != right[key]:
+            return False
+    return True
+
+
+def _digest_normalized(bar: dict) -> dict:
+    compact = _bar_summary(bar)
+    # A 1M->4H sum and a 1M->15M->4H sum can differ in the last
+    # floating-point bits because addition is not associative. Normalize
+    # only the digest representation to 12 significant digits; per-bar
+    # comparisons still enforce the explicit 1e-12 relative volume tolerance.
+    for key in _VOLUME_FIELDS:
+        compact[key] = float(format(float(compact[key]), ".12g"))
+    return compact
 
 
 class _Bucket:
@@ -141,6 +169,8 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
     cascade_digest = _Digest()
     mismatch = {name: 0 for name in TIMEFRAMES}
     cascade_mismatch = 0
+    cascade_max_abs_volume_diff = {name: 0.0 for name in _VOLUME_FIELDS}
+    cascade_max_rel_volume_diff = {name: 0.0 for name in _VOLUME_FIELDS}
     source_rows = {"vps": 0, "rest": 0}
     source_first = {"vps": None, "rest": None}
     source_last = {"vps": None, "rest": None}
@@ -175,8 +205,21 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
             if phase3_4h is not None:
                 cascade_digest.add(phase3_4h)
                 direct_4h = oracle_bars["4h"]
-                if direct_4h is None or _bar_summary(phase3_4h) != direct_4h:
+                if direct_4h is None or not _cascade_equal(
+                    _bar_summary(phase3_4h), direct_4h
+                ):
                     cascade_mismatch += 1
+                elif direct_4h is not None:
+                    cascade_summary = _bar_summary(phase3_4h)
+                    for field in _VOLUME_FIELDS:
+                        delta = abs(float(cascade_summary[field]) - float(direct_4h[field]))
+                        scale = max(abs(float(cascade_summary[field])), abs(float(direct_4h[field])), 1e-300)
+                        cascade_max_abs_volume_diff[field] = max(
+                            cascade_max_abs_volume_diff[field], delta
+                        )
+                        cascade_max_rel_volume_diff[field] = max(
+                            cascade_max_rel_volume_diff[field], delta / scale
+                        )
         return
 
     for source_name, path, pin, source_type in (
@@ -247,7 +290,7 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
         "phase3_two_stage_4h": {
             "bar_count": cascade_digest.count,
             "stream_sha256": cascade_digest.sha.hexdigest(),
-            "mismatch_count_vs_direct_4h": cascade_mismatch,
+            "mismatch_count_vs_direct_4h": cascade_mismatch,\n            "max_abs_volume_difference": cascade_max_abs_volume_diff,\n            "max_relative_volume_difference": cascade_max_rel_volume_diff,
         },
         "pass": all(value == 0 for value in mismatch.values()) and cascade_mismatch == 0,
     }
