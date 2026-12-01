@@ -1,6 +1,6 @@
 # Prospective Paper Evidence Collector — V1 Build Plan
 
-**Status:** V1 BOUNDED PILOT PASSED; CONTINUOUS CAPTURE BLOCKED PENDING STORAGE-EFFICIENT V2  
+**Status:** V1 PILOT PASSED; V2 COMPACTOR MODULE TESTED; CAPTURE INTEGRATION AND 30-MINUTE PILOT OPEN  
 **Date:** 2026-12-01  
 **Research repository:** `islamomanpk-boop/okxtester`  
 **Implementation branch:** `paper-evidence-v1`  
@@ -72,15 +72,17 @@ V1 implementation and five-minute pilot completed successfully. The final captur
 
 **Important:** the uncompressed ledger reached 23,465,178 bytes in five minutes (about 6.3 GiB/day at that observed rate). The 2 GiB ceiling would be reached in roughly 7.6 hours. Therefore the current all-events capture is not approved for scheduled or continuous operation. Storage-efficient V2 is required before a longer pilot.
 
-V2 requirements: retain confirmed candles; bound provisional candle writes; sample tickers at a documented interval; aggregate trades into deterministic one-second buckets with source-message hashes and explicit aggregation metadata; count dropped/aggregated messages; and test bucket boundaries, ordering, duplicate handling, gaps and reproducibility. Do not call aggregates raw tick-level evidence.
+V2 compactor module now exists as `src/okx_paper_event_compactor_v1.py`, with eight passing focused tests and its own GitHub Actions workflow. It retains confirmed candles, samples the latest ticker per instrument/exchange-second, and creates exact-decimal one-second trade aggregates with deterministic ordering and source-message hashes. These aggregates are explicitly not raw tick-level evidence.
 
-Next implementation:
-- Subscribe to completed 1-minute candles for the five instruments.
-- Capture public ticker/trade observations only where needed for event-time and quote context.
-- Reuse the existing instrument-change monitor rather than duplicate its metadata logic.
-- Preserve raw payloads, SHA-256 hashes, local UTC receipt times, connection IDs, subscription acknowledgements, heartbeats, reconnects and explicit gap markers.
-- Start with a bounded five-minute connection test, then a longer bounded pilot before enabling any persistent service.
-- No order-book depth capture in the initial version.
+Still required before any longer capture:
+- Integrate the compactor into a separate V2 capture path without changing the V1 baseline.
+- Preserve connection/subscription/heartbeat/gap records and instrument metadata; preserve raw-message hashes and receipt timestamps for retained/aggregated observations.
+- Record sampling/aggregation configuration and all observed/compacted/duplicate/invalid counts in the final summary.
+- Bound pending in-memory buckets and duplicate-ID tracking for the 30-minute pilot.
+- Add tests for late/out-of-order messages and reconnect-gap handling in the integrated capture path.
+- Run a bounded 30-minute V2 pilot, verify the full ledger, inspect memory/disk use and calculate a conservative daily storage estimate.
+- Keep the 2 GiB hard stop; do not schedule continuous capture until the pilot and restart/recovery tests pass.
+- No order-book depth capture in this initial V2 path.
 
 ### Stage C — causal signal event adapter
 
@@ -129,7 +131,7 @@ The existing historical work does not select a profitable strategy or a unique p
 
 - Stage A ledger foundation: implemented and covered by tests.
 - Stage B V1 public WebSocket capture: bounded five-minute pilot passed; the hash-chained evidence artifact was uploaded and verified.
-- Stage B V2 storage efficiency: **open**. Continuous or scheduled capture is blocked until the storage policy is implemented and a 30-minute pilot establishes a conservative daily storage estimate.
+- Stage B V2 compaction module: implemented and 8/8 focused tests passed; GitHub-hosted ledger and compactor CI both passed. Capture integration, bounded-memory safeguards, 30-minute pilot and storage-rate validation remain **open**. Continuous or scheduled capture remains blocked.
 - Stage C causal signal adapter: not started.
 - Stage D frozen paper-order protocol: not started; no simulated orders or fills are authorized yet.
 - Stage E persistent service: not started; do not install a continuous service at this stage.
