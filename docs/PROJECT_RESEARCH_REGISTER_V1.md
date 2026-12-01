@@ -20,7 +20,7 @@ This register is the navigation index for existing Price Action work. It records
 
 | Phase | Regime | Current register status | Boundary / next action |
 |---|---|---|---|
-| 1 | Uptrend / Bullish | **ACTIVE — source preflight passed; causal price-structure protocol frozen; labels not yet generated** | Implement the frozen Phase 1 protocol at `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`; do not repeat source/aggregation audits. |
+| 1 | Uptrend / Bullish | **ACTIVE — first causal structure descriptive pass archived; independent review pending** | Review `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_structure_results_v1.md`; no strategy testing or pivot tuning. |
 | 2 | Downtrend / Bearish | Not yet evidenced as started in this reconciliation | No completion claim. Start only after Phase 1 closeout. |
 | 3 | Sideways / Range | **RESTRICTED RESEARCH-ONLY SCOPE CLOSED; full execution-validation programme DEFERRED** | Formal closeout: `docs/research_checkpoints/2026-12-01_phase3_research_only_closeout_decision_v1.md`. Gate 0 remains conditional hold; full trading-system validation is not complete. |
 | 4 | Choppy / High Volatility | Not yet evidenced as started in this reconciliation | No completion claim. Start only after Phase 3 and preceding phases. |
@@ -1467,3 +1467,12 @@ Phase 1 source preflight passed for BTC, ETH, SOL, DOGE and AVAX; the independen
 Frozen pre-analysis contract: `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`. The protocol defines causal 4H higher-high/higher-low structure using confirmed pivots, keeps 1D structure as separate context, and predeclares episode and forward-path measurements. It is descriptive only. As of this register update, no Phase 1 regime labels or outcome summaries have been generated under this protocol.
 
 **Next task:** implement the causal label ledger and synthetic/no-look-ahead tests; only run the predeclared descriptive outcome analysis after those checks pass.
+
+
+## 18. Phase 1 causal structure V1 first descriptive pass — 2026-12-01
+
+Results checkpoint: `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_structure_results_v1.md`. GitHub Actions [run 46588313620](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588313620) succeeded; 9/9 synthetic tests passed. Frozen source hashes matched. The study generated 408 causal 4H bullish-structure episodes across BTC, ETH, SOL, DOGE and AVAX, 2,040 forward-path rows, monthly/quarterly/ISO-week coverage, daily-context summaries and cross-asset overlap diagnostics.
+
+This is a first descriptive pass, not Phase 1 completion or strategy validation. Median episode duration was 20–24 hours; most 4H bullish episodes began while daily structure was not bullish. Seven-day favourable and adverse first-passage results are asset-specific, and median seven-day close returns were negative for all five assets. Cross-asset dependence is material: 566 overlapping episode pairs and peak concurrency of five.
+
+**Next:** independent review of causal timing, aggregation and summary formulas, then decide whether the frozen 4H structural definition is adequate as the Phase 1 descriptive regime label. Do not tune the pivot convention or infer profitability.
