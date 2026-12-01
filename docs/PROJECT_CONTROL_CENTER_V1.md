@@ -628,3 +628,13 @@ Fixed E3-3m / family target / OUTER_OF_BOTH screen:
 The next step is a separately predeclared, bounded time-segment and overlap-cluster robustness review of resistance rejection only, keeping candidate IDs, E3 definition, midpoint target and OUTER_OF_BOTH scenario fixed. Define the segmentation and stopping rules before inspecting subgroup results; do not inspect a reserved final OOS set.
 
 All results are descriptive OHLC scenarios, not verified fills, PnL or profitability. Gate 0 remains CONDITIONAL HOLD (G0-03/G0-08 unresolved; G0-07/G0-09 accepted only as limitations); Gate 1 complete; Gates 2+ not thereby closed. Phase 3 remains open pending the user's formal scope decision; no Phase 1 handoff.
+
+## 15. Resistance rejection robustness results — 2026-12-01
+
+**Status: predeclared robustness description complete; descriptive consistency observed in four eligible UTC quarters.**
+
+Checkpoint: `docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_robustness_results_v1.md`. Workflow [46578428895](https://github.com/islamomanpk-boop/okxtester/actions/runs/46578428895) succeeded; 5/5 tests passed; artifact `15453671647`, digest `sha256:e1f04c458d8785298600449e39c96354ca84a3d186f8e94c0bff64864c70e025`. Frozen ledger and E0/E3 path archives were SHA-256 verified.
+
+The unchanged eligible resistance-rejection cohort has 563 candidates / 243 overlap clusters / five assets. Fixed E3-3m / RANGE_MIDPOINT / OUTER_OF_BOTH scenario: 490 valid geometry paths, 200 STOP_FIRST (40.8%), 118 TARGET_FIRST (24.1%), 172 NO_BARRIER (35.1%). Four eligible UTC quarters (2026-Q1 through 2026-Q4 partial) met the protocol's descriptive direction rule; 2025-Q4 was coverage-only. Across 219 valid-path cluster groups: 55 STOP_FIRST, 34 TARGET_FIRST, 42 NO_BARRIER, 88 MIXED (40.2%). Stop-first remained more common than target-first in every eligible quarter; mixed-cluster dependence remains material.
+
+**Disposition:** resistance rejection remains a FOLLOW-UP RESEARCH CANDIDATE ONLY, not a selected strategy. Stop adding robustness variants. Next is a formal Phase 3 scope decision: whether to accept G0-03/G0-08 as limitations for a restricted research-only closeout or keep Phase 3 open. G0-07/G0-09 remain user-accepted limitations. Gate 0 CONDITIONAL HOLD; no technical pass, PnL/profitability claim or Phase 1 handoff.
