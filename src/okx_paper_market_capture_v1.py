@@ -397,7 +397,7 @@ def capture(
 
         sockets = {}
         for session in sessions:
-            underlying = session["ws"].sock.sock
+            underlying = session["ws"].sock
             if underlying is None:
                 raise RuntimeError("WebSocket underlying socket is unavailable")
             sockets[underlying] = session
@@ -484,6 +484,8 @@ def capture(
         and counts["connections"] == 2
         and counts["subscription_acks"] == expected_acks
         and counts["rest_baselines"] == len(INST_IDS)
+        and counts["market_candle"] > 0
+        and counts["market_snapshot"] > 0
         else "CAPTURE_INCOMPLETE"
     )
     summary = {
