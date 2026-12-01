@@ -142,7 +142,7 @@ class IncrementalERVState:
             raise ValueError("invalid prior RV history")
         normalized_closes = []
         for item in closes:
-            if not isinstance(item, list) or len(item) != 2:
+            if not isinstance(item, (list, tuple)) or len(item) != 2:
                 raise ValueError("invalid close checkpoint row")
             ts, close = item
             if isinstance(ts, bool) or not isinstance(ts, int) or ts % BAR_MS:
