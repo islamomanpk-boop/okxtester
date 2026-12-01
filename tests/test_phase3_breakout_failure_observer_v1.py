@@ -208,8 +208,12 @@ def test_source_signal_time_must_equal_completed_close_availability():
     observer = FailedBreakoutObserver("BTC")
     invalid = source()
     invalid["signal_candle_close_ts_ms"] -= FIFTEEN_MIN_MS
-    with pytest.raises(ValueError, match="same completed 15m close"):
+    with pytest.raises(ValueError, match="completed 15m candle close"):
         observer.add_source_breakout(invalid)
+    invalid_open = source()
+    invalid_open["signal_candle_open_ts_ms"] -= FIFTEEN_MIN_MS
+    with pytest.raises(ValueError, match="completed 15m candle close"):
+        observer.add_source_breakout(invalid_open)
 
 
 def test_failed_upper_breakout_uses_original_boundary_and_first_return_only():
