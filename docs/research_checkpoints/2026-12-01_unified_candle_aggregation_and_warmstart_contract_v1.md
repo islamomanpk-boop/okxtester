@@ -1,0 +1,175 @@
+# Unified Five-Phase Candle Aggregation and Warm-Start Contract V1
+
+**Date:** 2026-12-01  
+**Branch:** `paper-trading-v1`  
+**Status:** CONTRACT / READ-ONLY DESIGN — NO RUNTIME AUTHORIZATION  
+**Scope:** shared confirmed-1M input, exact 15M/4H/1D aggregation, historical warm-start and source continuity.
+
+## 1. Purpose
+
+Define the single candle foundation required by all five prospective phase observers without changing the frozen detector definitions or weakening the accepted Phase 3 source-provenance path.
+
+This contract is a design and test specification. It does not start collection, download data, modify the VPS, enable reconnection, or authorize paper orders/fills/PnL.
+
+## 2. Frozen source and universe
+
+- Instruments: BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, DOGE-USDT-SWAP, AVAX-USDT-SWAP.
+- Input: confirmed OKX public 1-minute candles only; canonical OHLCV fields `ts,open,high,low,close,vol`.
+- Timestamp: Unix milliseconds, UTC, candle **open** time.
+- Only records with source confirmation `confirm=1` may enter the evidence ledger.
+- Preserve raw WebSocket message, receipt timestamp, source event ID/hash and candle hash from the existing collector/ledger.
+- No private/account/order channels; no ticker, trades, orderbook, or unconfirmed candle input.
+
+The frozen historical preflight in `reports/phase1_uptrend_research_v1/data_preflight_v1/run_metadata_v1.json` records five source hashes and row counts:
+- BTC 569,125
+- ETH 569,125
+- SOL 569,126
+- DOGE 569,126
+- AVAX 569,127
+- Common timestamp intersection: 569,125; union: 569,127.
+All five source files had zero duplicate timestamps, zero unexpected one-minute intervals and valid OHLCV in that historical preflight.
+
+The canonical files are not in the Git repository's root tree under `data/`; the manifest is present, but the actual CSVs must be located and re-verified in the approved source store before any warm-start build. A manifest/hash is not a substitute for possessing the bytes.
+
+## 3. Canonical bar contract
+
+### 3.1 Time and fields
+
+All bars use epoch-aligned, left-closed, left-labelled UTC intervals. Every bar record must expose both:
+- `bar_open_ts_ms`: interval start;
+- `available_ts_ms`: interval end, when all constituent candles are confirmed and the bar becomes knowable.
+
+Canonical OHLCV:
+- open = first constituent open;
+- high = maximum constituent high;
+- low = minimum constituent low;
+- close = last constituent close;
+- vol = exact sum of constituent `vol` values using a deterministic decimal-safe or otherwise exact agreed representation.
+
+Do not overload a single `ts` field with both open and close time. Compatibility adapters may map to existing Phase 3 fields, but must explicitly document the mapping.
+
+### 3.2 Completeness
+
+A 15M bar requires exactly 15 consecutive, minute-aligned confirmed 1M candles.
+A 4H bar requires exactly 240 consecutive, minute-aligned confirmed 1M candles.
+A 1D bar requires exactly 1,440 consecutive, minute-aligned confirmed 1M candles.
+
+A missing, duplicate, conflicting, unconfirmed, stale or out-of-order constituent prevents the affected interval from being emitted as complete. Do not forward-fill, bridge, interpolate, fabricate, or relabel a partial bucket as complete.
+
+At a gap:
+- record the gap and affected interval;
+- discard any incomplete in-progress higher-timeframe bucket;
+- resume only at the next natural epoch boundary for the target interval;
+- retain explicit incomplete/gap status in the manifest.
+
+### 3.3 Provenance
+
+Every completed bar must include:
+- asset/instrument and timeframe;
+- open and availability timestamps;
+- exact constituent count;
+- ordered constituent source event IDs and hashes, or a deterministic manifest hash that commits to the ordered list;
+- source-manifest schema/version;
+- deterministic bar hash;
+- completeness and gap status.
+
+A compact manifest hash may be used in the streaming record, but the underlying ordered source IDs/hashes must remain recoverable from the append-only evidence ledger. The 4H manifest must commit to all 240 source 1M candles. The 1D manifest must commit to all 1,440.
+
+## 4. Phase 3 compatibility boundary
+
+The existing `src/phase3_candle_aggregator_v1.py`:
+- validates confirmed OKX candle ledger records and source provenance;
+- aggregates exact 1M→15M→4H;
+- requires 15 complete 1M candles per 15M and 16 consecutive 15M bars per 4H;
+- emits the Phase 3 4H `ts` as the interval **end** and carries source manifest hashes;
+- has existing checkpoint/restore and gap-reset behaviour.
+
+The historical Phase 1/2/4/5 batch aggregation instead uses direct 1M→4H and 1M→1D resampling, with left-labelled interval-open timestamps and availability at open plus interval width.
+
+**Do not replace or modify the accepted Phase 3 aggregator as part of the first common-foundation change.** Build a parity harness/adapter first:
+1. Feed identical synthetic and historical confirmed 1M inputs through direct 1M→15M→4H and the existing Phase 3 path.
+2. Compare exact OHLCV, interval boundaries and source constituent identity.
+3. Explicitly normalize only the timestamp representation (Phase 3 end timestamp versus canonical open timestamp) in the comparison adapter.
+4. Add a separate direct 1M→1D output and verify its exact 1,440 constituents.
+5. Prove gap, duplicate, out-of-order, incomplete first/last bucket and restart cases.
+6. Preserve the Phase 3 accepted engine's input contract until an independently reviewed adapter is accepted.
+
+The earlier audit `2026-11-22_1m_to_15m_4h_aggregation_audit.md` already verified the historical 1M→15M/4H OHLCV convention across all five assets (37,941 15M and 2,370 4H bars per asset, with no timestamp or OHLCV differences). Do not repeat that historical batch audit absent a source or code contradiction; the new tests target the prospective common implementation and exact Phase 3 compatibility.
+
+## 5. Historical warm-start requirements
+
+### 5.1 Phase 4 and Phase 5 volatility state
+
+The frozen detector uses:
+- ER from 25 completed 4H closes / 24 close-to-close changes;
+- RV as population standard deviation (ddof=0) of the latest 24 completed 4H log returns;
+- current RV compared with the linear-interpolated Q75 of the **previous 540 finite RV observations**, excluding current RV.
+
+A full first valid current threshold therefore needs 540 prior RV observations, and each RV itself needs 24 prior close-to-close returns. The warm-start package must supply at least **565 consecutive complete 4H closes** per asset (approximately 94.2 days), not merely 540 bars / 90 days. This is a minimum computational history for the first thresholded label; any source gaps or invalid intervals reset or invalidate the affected continuity according to the frozen policy.
+
+Do not shorten the 540-history window, use current RV in its own threshold, or backfill missing history. Until the full prior history is present and verified, Phase 4 and Phase 5 output `INSUFFICIENT_HISTORY`.
+
+### 5.2 Structure and daily context
+
+- Phase 1/2/4/5 4H structure needs confirmed two-left/two-right strict swing pivots. A pivot cannot be used until the second following complete 4H bar closes.
+- Daily structure/context is calculated independently from complete 1D bars, using the same strict confirmation rule. It is metadata, not a hidden primary filter.
+- Warm-start enough complete 4H and 1D history to reconstruct the exact pivot state at the prospective start. Store pivot candle time and confirmation/availability time separately.
+- No state may be initialized from a pivot whose confirmation time is after the prospective observation start.
+
+### 5.3 Phase 3 threshold seed
+
+Phase 3 retains its accepted expanding-prior threshold seed and source manifest. The current threshold state requires a minimum 180 prior contexts. Reuse the exact verified seed and source-manifest identity; do not rebuild or substitute thresholds from the new warm-start dataset unless a separate, explicit parity decision authorizes it.
+
+## 6. Historical-to-prospective bridge
+
+The existing canonical historical dataset ends around 2026-11-19 14:14 UTC (asset tails differ slightly). The current project date is 2026-12-01. Therefore, the historical archive does not by itself provide an uninterrupted bridge to a new prospective start.
+
+Required bridge procedure:
+1. Locate the actual five canonical historical CSVs in the approved source store; verify their bytes against the frozen SHA-256 values in the Phase 1 preflight manifest.
+2. Locate the already audited VPS snapshot or another approved public-source archive that covers the post-2026-11-19 interval. Preserve the source identity and confirmation semantics; do not assume the VPS export is identical to the canonical historical files.
+3. Reconcile overlap per asset using exact timestamps and decimal OHLCV comparisons. Respect the documented `vol` ↔ `volCcy` mapping where that specific source pair applies; do not generalize volume semantics to other feeds.
+4. Explicitly classify source-status conflicts, including the known historical SOL canonical-only timestamp at 2026-08-28 08:30 UTC which was `confirm=0` in the audited VPS/OKX source. It must not be silently treated as a confirmed candle.
+5. Establish the exact contiguous confirmed 1M run through the intended warm-start cutoff for each asset. Build per-asset gap/duplicate/conflict manifests and a five-asset common-intersection report.
+6. Recompute warm-start bars/states from the verified contiguous data and compare historical overlap to frozen research outputs. Any mismatch blocks that asset/detector; no automatic repair or relaxed rule.
+7. Begin the seven-day observation clock only after warm-start and prospective stream continuity are verified and the separate runtime gates are approved.
+
+The known historical preflight had two tail timestamps not shared across all five assets. For combined cross-asset comparisons use the common timestamp intersection; never forward-fill another asset's missing candle. Asset-specific detector states may continue on each asset's own verified sequence, but combined portfolio diagnostics must mark incomplete cross-asset coverage.
+
+## 7. Warm-start manifest schema requirements
+
+A versioned manifest must contain, per asset:
+- instrument and source-store identifier;
+- original source file names, SHA-256, row counts, first/last timestamps;
+- post-archive bridge source identity, retrieval window, confirmation policy and file/object hashes;
+- overlap reconciliation counts and exact mismatch/conflict counts;
+- contiguous confirmed 1M coverage start/end and every gap/duplicate/conflict;
+- complete 15M/4H/1D bar counts, first/last open and availability timestamps;
+- source-manifest roots/hashes for each timeframe;
+- Phase 1/2/4/5 detector-state snapshot hashes, including pivot history and Phase 4/5 rolling RV state;
+- Phase 3 threshold seed identity/hash (reference only; do not rewrite);
+- code commit, schema versions, protocol versions and deterministic build timestamp;
+- explicit pass/fail/insufficient status per asset and detector.
+
+The manifest must be deterministic apart from separately stored build metadata; it must not embed credentials, account data or secrets.
+
+## 8. Acceptance tests before any runtime request
+
+- [ ] Exact 15M/4H/1D boundaries and OHLCV on complete synthetic fixtures.
+- [ ] Exact 240/1,440 constituent counts and ordered provenance.
+- [ ] Direct and Phase 3 4H OHLCV parity with explicit open/end timestamp mapping.
+- [ ] Missing minute invalidates the affected 15M, 4H and 1D buckets; no later bucket is fabricated.
+- [ ] Duplicate, conflicting, unconfirmed, stale and out-of-order inputs fail closed.
+- [ ] Partial initial/final buckets are never emitted complete.
+- [ ] Restart in the middle of a 15M/4H/1D bucket restores exact state or safely discards the incomplete bucket.
+- [ ] Phase 4/5 first threshold is unavailable until 540 prior finite RV values plus the 24-return warm-up exist.
+- [ ] Prior-only Q75 excludes current RV and matches the frozen NumPy linear quantile exactly.
+- [ ] Strict pivot tie and two-right-bar confirmation timing match frozen batch logic.
+- [ ] Historical source hashes, overlap bridge, confirmation status and warm-start continuity are independently verified.
+- [ ] Combined cross-asset coverage distinguishes common intersection from asset-specific tails.
+- [ ] No order, fill, PnL or sizing event is created; existing emission and ledger hard-off controls remain unchanged.
+
+## 9. Current disposition
+
+The contract is specified; implementation and warm-start package are **not yet built or accepted**. The actual historical CSV bytes are not present in the Git repository root, so a repository-only review cannot establish current bridge continuity. Next work is to implement a small deterministic aggregation/parity test module against synthetic fixtures and the existing Phase 3 aggregator, then locate and verify the historical/bridge data in the approved source store.
+
+**No collector runtime, continuous process, VPS data download, paper-order intent, modeled fill, PnL or live exchange action is authorized by this document.**
