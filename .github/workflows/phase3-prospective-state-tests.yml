@@ -1,6 +1,7 @@
 name: Prospective Phase 3 State Components
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "src/phase3_rejection_boundary_state_v1.py"
