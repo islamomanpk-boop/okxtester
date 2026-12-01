@@ -312,6 +312,17 @@ class FailedBreakoutObserver:
             raise ValueError("failed-breakout source must be a BREAKOUT_CONTINUATION candidate")
         if source.get("candidate_status") != "ELIGIBLE_FOR_FURTHER_VALIDATION":
             raise ValueError("failed-breakout source candidate is not eligible")
+        candidate_rule_version = source.get("candidate_rule_version")
+        if candidate_rule_version != "G0_05_CANDIDATE_RULE_V1":
+            raise ValueError("unsupported G0-05 source candidate rule version")
+        expected_candidate_id = hashlib.sha256(
+            "\\x1f".join((source_event_id, "BREAKOUT_CONTINUATION", candidate_rule_version)).encode("utf-8")
+        ).hexdigest()
+        if source_id != expected_candidate_id:
+            raise ValueError("source breakout candidate_id does not match its canonical identity")
+        expected_side = "LONG" if direction == "UPPER" else "SHORT"
+        if source.get("boundary_side") != direction or source.get("side") != expected_side:
+            raise ValueError("source breakout candidate direction/side mapping mismatch")
         if source_id in self.sources:
             raise ValueError("duplicate source breakout candidate identity")
         if source.get("asset") != self.asset:
