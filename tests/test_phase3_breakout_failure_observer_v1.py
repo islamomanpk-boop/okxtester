@@ -10,6 +10,8 @@ from src.phase3_breakout_failure_observer_v1 import (
     complete_15m_bar,
 )
 
+SNAPSHOT_MS = 181 * FOUR_HOUR_MS
+
 
 def context(snapshot, upper=110.0, lower=90.0, width=10.0, p25=10.0, p40=12.0):
     return {
@@ -35,9 +37,6 @@ def bar(ts, open_=100.0, high=None, low=None, close=100.0):
     high = max(105.0, open_, close) if high is None else high
     low = min(95.0, open_, close) if low is None else low
     return {"ts": ts, "open": open_, "high": high, "low": low, "close": close}
-
-
-SNAPSHOT_MS = 181 * FOUR_HOUR_MS;
 
 
 def source(direction="UPPER", available=FIFTEEN_MIN_MS):
@@ -73,16 +72,19 @@ def test_upper_crossing_uses_equal_prior_close_and_strict_current_close():
     observer = BreakoutContinuationObserver("BTC")
     ctx = context(SNAPSHOT_MS)
     assert observer.observe(bar(SNAPSHOT_MS, close=110), ctx) == []
-    events = observer.observe(bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, open_=110, high=112, close=110.01), ctx)
+    events = observer.observe(
+        bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, open_=110, high=112, close=110.01), ctx
+    )
     assert len(events) == 1
     assert events[0]["direction"] == "UPPER"
     assert events[0]["causal_cohort_label"] == "STRICT_P25"
     assert events[0]["execution_mode"] == "NONE"
+    assert events[0]["source_sha256_manifest_id"] == "a" * 64
 
 
 def test_lower_crossing_uses_equal_prior_close_and_strict_current_close():
     observer = BreakoutContinuationObserver("ETH")
-    ctx = context(FIFTEEN_MIN_MS)
+    ctx = context(SNAPSHOT_MS)
     observer.observe(bar(SNAPSHOT_MS, close=90), ctx)
     events = observer.observe(
         bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, open_=90, low=88, close=89.99), ctx
@@ -93,7 +95,10 @@ def test_lower_crossing_uses_equal_prior_close_and_strict_current_close():
 
 def test_no_crossing_across_context_change_or_first_bar_after_change():
     observer = BreakoutContinuationObserver("BTC")
-    observer.observe(bar(SNAPSHOT_MS, close=110), context(SNAPSHOT_MS))
+    old_snapshot = SNAPSHOT_MS - FOUR_HOUR_MS
+    observer.observe(
+        bar(SNAPSHOT_MS - FIFTEEN_MIN_MS, close=110), context(old_snapshot)
+    )
     assert observer.observe(
         bar(SNAPSHOT_MS, close=111), context(SNAPSHOT_MS)
     ) == []
@@ -104,22 +109,33 @@ def test_no_crossing_across_context_change_or_first_bar_after_change():
 
 def test_gap_resets_prior_close_and_duplicate_or_reordered_bar_fails():
     observer = BreakoutContinuationObserver("BTC")
-    ctx = context(FIFTEEN_MIN_MS)
-    observer.observe(bar(FIFTEEN_MIN_MS, close=110), ctx)
-    assert observer.observe(bar(SNAPSHOT_MS + 2 * FIFTEEN_MIN_MS, close=111), ctx) == []
+    ctx = context(SNAPSHOT_MS)
+    observer.observe(bar(SNAPSHOT_MS, close=110), ctx)
+    gap_bar_ts = SNAPSHOT_MS + 2 * FIFTEEN_MIN_MS
+    assert observer.observe(bar(gap_bar_ts, close=111), ctx) == []
     assert observer.gap_count == 1
     with pytest.raises(ValueError, match="duplicate or out-of-order"):
-        observer.observe(bar(SNAPSHOT_MS + 2 * FIFTEEN_MIN_MS, close=112), ctx)
+        observer.observe(bar(gap_bar_ts, close=112), ctx)
 
 
 def test_checkpoint_restart_preserves_prior_close_without_duplicate_crossing():
     observer = BreakoutContinuationObserver("BTC")
-    ctx = context(FIFTEEN_MIN_MS)
-    observer.observe(bar(FIFTEEN_MIN_MS, close=110), ctx)
+    ctx = context(SNAPSHOT_MS)
+    observer.observe(bar(SNAPSHOT_MS, close=110), ctx)
     restored = BreakoutContinuationObserver.restore(observer.checkpoint())
     events = restored.observe(bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, close=111), ctx)
     assert len(events) == 1
     assert restored.events[0]["event_id"] == events[0]["event_id"]
+
+
+def test_future_or_unproven_context_is_rejected():
+    observer = BreakoutContinuationObserver("BTC")
+    with pytest.raises(ValueError, match="future-dated"):
+        observer.observe(bar(SNAPSHOT_MS, close=100), context(SNAPSHOT_MS + FOUR_HOUR_MS))
+    bad = context(SNAPSHOT_MS)
+    bad["source_sha256_manifest_id"] = "not-a-hash"
+    with pytest.raises(ValueError, match="manifest identity"):
+        observer.observe(bar(SNAPSHOT_MS, close=100), bad)
 
 
 def test_failed_upper_breakout_uses_original_boundary_and_first_return_only():
