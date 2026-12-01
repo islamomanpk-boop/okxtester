@@ -86,8 +86,8 @@ jobs:
         with:
           name: causal-signal-bootstrap-v1
           path: |
-            \${{ runner.temp }}/causal-signal-bootstrap-v1/source_manifest.json
-            \${{ runner.temp }}/causal-signal-bootstrap-v1/signals_bootstrap.jsonl
-            \${{ runner.temp }}/causal-signal-bootstrap-v1/adapter_summary.json
+            ${{ runner.temp }}/causal-signal-bootstrap-v1/source_manifest.json
+            ${{ runner.temp }}/causal-signal-bootstrap-v1/signals_bootstrap.jsonl
+            ${{ runner.temp }}/causal-signal-bootstrap-v1/adapter_summary.json
           if-no-files-found: error
           retention-days: 30
