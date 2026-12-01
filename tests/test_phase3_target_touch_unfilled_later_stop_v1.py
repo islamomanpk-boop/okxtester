@@ -36,7 +36,7 @@ class FollowupTests(unittest.TestCase):
         self.assertEqual(m.scan_later_stop(b,self.t,self.t+120_000,"LONG",95)["status"],
                          "STOP_OPEN_TOUCH_AFTER_TARGET_UNFILLED")
     def test_no_later_stop(self):
-        b = Fake([(self.t+i*60_000,100,102,99) for i in (2,3)])
+        b = Fake([(self.t+i*60_000,100,102,99) for i in (1,2)])
         self.assertEqual(m.scan_later_stop(b,self.t,self.t+180_000,"LONG",95)["status"],
                          "NO_LATER_STOP_BY_WINDOW_END")
     def test_same_target_candle_excluded(self):
