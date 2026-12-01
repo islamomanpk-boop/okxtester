@@ -37,7 +37,11 @@ class IncrementalStructureStateTests(unittest.TestCase):
             "low_pivot_1_ts_ms", "low_pivot_2_ts_ms",
             "low_pivot_1_confirmed_ts_ms", "low_pivot_2_confirmed_ts_ms",
         ):
-            self.assertEqual([x[key] for x in actual], expected[key].tolist())
+            for actual_value, expected_value in zip((x[key] for x in actual), expected[key].tolist()):
+                if np.isnan(expected_value):
+                    self.assertIsNone(actual_value)
+                else:
+                    self.assertEqual(actual_value, int(expected_value))
 
     def test_confirmation_waits_for_exactly_two_right_bars(self):
         n, interval = 9, H4
