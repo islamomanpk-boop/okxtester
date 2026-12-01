@@ -263,7 +263,9 @@ def process_asset(asset: str, minute: pd.DataFrame) -> tuple[list[dict], list[di
         episodes.append(row)
         if reference_index < len(ts1m):
             for hours in HORIZONS_HOURS:
-                paths.append(measure_horizon(asset, episode_id, reference_index, minute, hours))
+                path_row = measure_horizon(asset, episode_id, reference_index, minute, hours)
+                path_row["daily_context"] = row["daily_context"]
+                paths.append(path_row)
     metadata = {
         "asset": asset, "one_minute_rows": int(len(minute)),
         "complete_4h_bars": int(len(bars4h)), "complete_1d_bars": int(len(bars1d)),
@@ -276,12 +278,18 @@ def process_asset(asset: str, minute: pd.DataFrame) -> tuple[list[dict], list[di
     return episodes, paths, metadata
 
 
-def summarize(paths: pd.DataFrame) -> pd.DataFrame:
+def summarize(paths: pd.DataFrame, by_daily_context: bool = False) -> pd.DataFrame:
     rows = []
     if paths.empty:
         return pd.DataFrame()
     numeric = ("close_return_pct", "mfe_pct", "mae_pct", "minutes_to_mfe", "minutes_to_mae")
-    for (asset, hours), group in paths.groupby(["asset", "horizon_hours"], sort=True):
+    group_columns = ["asset", "horizon_hours"] + (["daily_context"] if by_daily_context else [])
+    for key, group in paths.groupby(group_columns, sort=True):
+        if by_daily_context:
+            asset, hours, context = key
+        else:
+            asset, hours = key
+            context = None
         complete_mask = group["horizon_complete"].astype(bool)
         complete_group = group.loc[complete_mask]
         partial_group = group.loc[~complete_mask]
@@ -291,6 +299,8 @@ def summarize(paths: pd.DataFrame) -> pd.DataFrame:
             "complete_horizons": int(complete_mask.sum()),
             "incomplete_horizons": int((~complete_mask).sum()),
         }
+        if by_daily_context:
+            row["daily_context"] = context
         for col in numeric:
             complete_values = pd.to_numeric(complete_group[col], errors="coerce").dropna()
             partial_values = pd.to_numeric(partial_group[col], errors="coerce").dropna()
@@ -431,6 +441,7 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
     episodes_df = pd.DataFrame(all_episodes)
     paths_df = pd.DataFrame(all_paths)
     summary_df = summarize(paths_df)
+    daily_context_forward_df = summarize(paths_df, by_daily_context=True)
     calendar_df = build_calendar_coverage(episodes_df)
     daily_context_df = summarize_daily_context(episodes_df)
     data_end_by_asset = {x["asset"]: x["data_end_available_ts_ms"] for x in asset_metadata}
@@ -438,6 +449,7 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
     episodes_df.to_csv(output / "phase1_uptrend_episode_ledger_v1.csv", index=False)
     paths_df.to_csv(output / "phase1_uptrend_forward_paths_v1.csv", index=False)
     summary_df.to_csv(output / "phase1_uptrend_forward_summary_v1.csv", index=False)
+    daily_context_forward_df.to_csv(output / "phase1_uptrend_daily_context_forward_summary_v1.csv", index=False)
     calendar_df.to_csv(output / "phase1_uptrend_calendar_coverage_v1.csv", index=False)
     daily_context_df.to_csv(output / "phase1_uptrend_daily_context_summary_v1.csv", index=False)
     (output / "phase1_uptrend_overlap_diagnostics_v1.json").write_text(
@@ -466,6 +478,7 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
         "episode_count": int(len(episodes_df)),
         "path_row_count": int(len(paths_df)),
         "summary_row_count": int(len(summary_df)),
+        "daily_context_forward_summary_row_count": int(len(daily_context_forward_df)),
         "calendar_coverage_row_count": int(len(calendar_df)),
         "daily_context_summary_row_count": int(len(daily_context_df)),
         "overlap_diagnostics": overlap_meta,
