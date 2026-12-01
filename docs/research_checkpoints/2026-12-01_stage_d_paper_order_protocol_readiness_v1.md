@@ -32,7 +32,7 @@ The existing Phase 3 execution research already contains useful frozen scenario 
 
 ## 4. Candidate mapping audit and guard
 
-The read-only comparison is recorded in `2026-12-01_stage_d_causal_candidate_mapping_gap_audit_v1.md`. It confirms no direct mapping from Stage C's 14 generic flags to the four G0-05 candidate families. A small synthetic-tested guard now validates the six frozen family/direction combinations, rejects direct Stage C flag mapping, rejects historical-bootstrap origin, and enforces completed-15m availability plus exact first eligible minute. It does not generate candidate rows or orders. The guard CI passed in [run 46623913682](https://github.com/islamomanpk-boop/okxtester/actions/runs/46623913682): compile checks and 54 focused tests passed. A separate prospective Phase 3 adapter design is recorded in `2026-12-01_phase3_prospective_candidate_adapter_design_v1.md`; implementation remains blocked on source-provenance decisions and synthetic fixtures.
+The read-only comparison is recorded in `2026-12-01_stage_d_causal_candidate_mapping_gap_audit_v1.md`. It confirms no direct mapping from Stage C's 14 generic flags to the four G0-05 candidate families. A small synthetic-tested guard validates the six frozen family/direction combinations, rejects direct Stage C flag mapping, rejects historical-bootstrap origin, and enforces completed-15m availability plus exact first eligible minute. It does not generate candidate rows or orders. The guard CI passed in [run 46623913682](https://github.com/islamomanpk-boop/okxtester/actions/runs/46623913682): compile checks and 54 focused tests passed. The accepted G0-05 source manifest and exact G0-04 threshold artifact are now retrieved and pinned in `2026-12-01_stage_d_source_provenance_feasibility_audit_v1.md`. A prequential `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS` helper has been added with synthetic warm-up, causality, incomplete-context and restart tests; prospective boundary identity and artifact-wide threshold equivalence remain outstanding.
 
 ## 5. Decisions that must be frozen before any order intent
 
@@ -61,9 +61,9 @@ The read-only comparison is recorded in `2026-12-01_stage_d_causal_candidate_map
 
 ## 7. Next bounded implementation sequence
 
-1. Resolve the prospective input-provenance questions in the adapter design, especially causal reconstruction of rejection boundary-test identities and exact threshold-artifact availability.
-2. Build synthetic source/lifecycle fixtures for all four families and the frozen timing/expiry rules; no market replay yet.
-3. Independently review deterministic identities, restart/idempotency and gap/reconnect fail-closed behavior.
+1. Build and test the prospective rejection boundary-test state machine against the accepted identity rules; no historical labels may be copied into prospective events.
+2. Prove the new prequential threshold helper matches the pinned G0-04 threshold table across all available per-asset snapshots.
+3. Build synthetic source/lifecycle fixtures for breakout and failed-breakout linkage, all family/direction mappings, exact timing/expiry, restart/idempotency and gap/reconnect fail-closed behavior; no market replay yet.
 4. Separately freeze candidate deduplication, entry arms, fill basis, stop/target variants, risk limits and interruption handling.
 5. Only after protocol review, consider a paper-intent adapter that writes `order_intent` and `order_state` events. Keep `paper_fill` disabled until fill semantics are separately validated.
 
