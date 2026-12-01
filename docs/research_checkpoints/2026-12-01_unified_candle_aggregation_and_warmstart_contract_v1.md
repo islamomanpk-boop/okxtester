@@ -34,6 +34,7 @@ The canonical files are not in the Git repository's root tree under `data/`; the
 ## 3. Canonical bar contract
 
 ### 3.1 Time and fields
+**Volume-unit boundary:** OKX swap candle row[5] `vol` is contract volume; row[6] `volCcy` is base-currency volume; row[7] `volCcyQuote` is quote-currency volume. The existing Phase 3 aggregator consumes row[5] for its legacy `vol` field. The frozen historical canonical CSV's `vol` was reconciled to VPS/SQLite `volCcy` (row[6]), not contract volume. The unified aggregator therefore preserves all three outputs separately (`vol`, `vol_ccy`, `vol_ccy_quote`). Phase 1/2/4/5 detector definitions are price-structure/ER/RV based and do not consume volume. Any future volume-dependent detector must declare its exact unit and must not reuse an ambiguous `vol` field.
 
 All bars use epoch-aligned, left-closed, left-labelled UTC intervals. Every bar record must expose both:
 - `bar_open_ts_ms`: interval start;
