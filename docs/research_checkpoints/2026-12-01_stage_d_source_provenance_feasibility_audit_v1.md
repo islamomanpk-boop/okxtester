@@ -23,7 +23,7 @@ The accepted canonical source defines an immutable physical rejection identity f
 Evidence inspected:
 
 - `research/sideways_boundary_events_historical_v1.py`, Git blob `1a1c468cd28f3a01505b4c6b27fb803d4a7b13cf`.
-- `research/sideways_rejection_episode_retest_anatomy_v1.py`, Git blob `[source blob to be pinned by canonical checkout]`.
+- `research/sideways_rejection_episode_retest_anatomy_v1.py`, Git blob `674510d78c9d1a4656bf7cd781fb5061eeb593ae`.
 - `research/sideways_detector_original_v1.py`, Git blob `c7c8caa2428d33293e8a82376e23b4d412859598`.
 - `research/phase3_g0_05_candidate_contract_v1.py`, Git blob `0be9513e73413270f0a84fbd5c88de86fc7a632c`.
 
