@@ -1,0 +1,127 @@
+# Historical Source Adapter and Warm-Start Replay Contract V1
+
+**Date:** 2026-12-01  
+**Branch:** `paper-trading-v1`  
+**Status:** DESIGN / READ-ONLY REPLAY CONTRACT — NO RUNTIME AUTHORIZATION
+
+## 1. Why a separate adapter is required
+
+The first unified aggregator, `src/unified_candle_aggregator_v1.py`, currently accepts verified OKX business-WebSocket `market_candle` ledger records by calling the existing Phase 3 WebSocket validator. That is correct for prospective live candle evidence, but the verified warm-start sources are:
+- the existing confirmed VPS CSV snapshot, ending 2026-11-25 with per-asset tails;
+- a separately captured public REST history-candles bridge artifact, ending at the common 2026-12-01 17:28 UTC timestamp in the latest verified snapshot.
+
+REST rows and historical CSV rows are not WebSocket ledger records. They must not be forged into WebSocket evidence or passed through the WebSocket-only validator.
+
+**Required design:** add a source-neutral normalized-minute interface to the unified aggregator while retaining the existing strict WebSocket entry point unchanged. A separate historical adapter validates each CSV/REST source and converts only verified rows to that normalized interface.
+
+## 2. Normalized minute contract
+
+The normalized input to the common aggregator must contain:
+- `asset` and exact `instrument`;
+- 1M candle-open timestamp in Unix milliseconds;
+- OHLC values;
+- distinct `vol` (contract volume), `vol_ccy` (base-currency volume) and `vol_ccy_quote` (quote-currency volume);
+- `confirmed=true`;
+- source type, restricted to versioned values such as `OKX_BUSINESS_WS`, `OKX_VPS_CONFIRMED_CSV`, `OKX_REST_HISTORY_CANDLES`;
+- deterministic source event ID;
+- deterministic source event hash;
+- source file/object SHA-256 or immutable source-manifest reference.
+
+Validation:
+- timestamps are positive, minute-aligned and strictly increasing per asset;
+- prices are finite and positive; high/low geometry is valid;
+- all three volume values are finite and non-negative;
+- confirmed status must be exactly true;
+- source type and source identity must be present and match the adapter contract;
+- duplicate, conflicting, stale or out-of-order input fails closed.
+
+The common aggregator must commit source type alongside each ordered source ID/hash in the timeframe source manifest. A 4H/1D bar may legitimately contain both VPS CSV and REST rows if the source boundary falls inside that bar; the manifest must make the mixed provenance explicit.
+
+## 3. Historical source adapters
+
+### 3.1 VPS confirmed CSV prefix
+
+Use only:
+- `~/okx_market_data_v1/csv/BTC_USDT_SWAP_1m.csv`
+- `~/okx_market_data_v1/csv/ETH_USDT_SWAP_1m.csv`
+- `~/okx_market_data_v1/csv/SOL_USDT_SWAP_1m.csv`
+- `~/okx_market_data_v1/csv/DOGE_USDT_SWAP_1m.csv`
+- `~/okx_market_data_v1/csv/AVAX_USDT_SWAP_1m.csv`
+
+Before reading, verify the exact file SHA-256 values recorded by the successful read-only source audit:
+- BTC `749b80d0ff37203d4408c914542a7e6495c8077f25f4a5e69d40b035a744e0d9`
+- ETH `5df4d33682a95bf08af81994d9d05eebb0de49032048e708dbe3f8247bc7aaac`
+- SOL `307ea6fe4c9ce978b397e7ad0b4e0438da436cc498f23aeda859e5b955fb012e`
+- DOGE `68296bf9f7bf55d2360ba71d96207f6af7429c9c15c4a9e796e8f5c9ac665f50`
+- AVAX `215424b685594e6e3016e5351375b3611334daa3aa8f1e9a46a1a130f8fb91d2`
+
+Require `confirm=1` for every row. Preserve the exact CSV row text/hash and file hash in provenance. For this historical source pair, the project's previously frozen canonical `vol` field was reconciled to VPS `volCcy`; do not mislabel it as contract volume. The adapter must map:
+- VPS `vol` → normalized `vol` (contract volume);
+- VPS `volCcy` → normalized `vol_ccy` (base currency);
+- VPS `volCcyQuote` → normalized `vol_ccy_quote` (quote currency).
+
+### 3.2 Public REST bridge artifact
+
+Use the private `five-phase-public-history-bridge` artifact from the successful private workflow run. Verify its manifest and each bridge CSV SHA-256 before processing. Require nine fields in the exact OKX order:
+`ts,o,h,l,c,vol,volCcy,volCcyQuote,confirm`.
+
+Require `confirm=1`; preserve original row text and bridge manifest identity. Map volume units exactly as above. The artifact is a separate immutable source snapshot and must not be copied into or appended to VPS files as part of this replay.
+
+### 3.3 Overlap and boundary
+
+- The REST bridge overlaps the final VPS rows. Compare exact decimal OHLC and `volCcy` for all overlap rows before joining.
+- Keep VPS rows through each asset's last confirmed timestamp inclusive.
+- Add only REST rows strictly later than that asset's last confirmed timestamp.
+- Do not duplicate the boundary timestamp.
+- Verify the first REST bridge row is exactly one minute after the last confirmed VPS row and every following confirmed timestamp is exactly one minute later.
+- The known SOL 2026-08-28 08:30 UTC row remains unconfirmed in the historical SQLite/source evidence and is not present in the confirmed-only VPS CSV. Do not invent or insert it. It invalidates the 08:00–12:00 UTC 4H bucket; resume complete 4H bars from the next natural boundary, 12:00 UTC.
+- Preserve asset-specific tails. Combined cross-asset diagnostics use only timestamps available for all five assets.
+
+## 4. Aggregator interface refactor
+
+Add `observe_minute(normalized_minute)` to `UnifiedCandleAggregator`:
+- validate the normalized source-neutral contract;
+- preserve per-asset monotonic timestamp and gap rules;
+- feed the existing direct 15M/4H/1D bucket builders;
+- include source type in ordered timeframe provenance;
+- retain all three volume units separately.
+
+Keep `observe_record(websocket_ledger_record)` as the existing public-WebSocket path:
+1. validate using the existing Phase 3 candle record validator;
+2. normalize the record to the source-neutral minute shape with source type `OKX_BUSINESS_WS`;
+3. call `observe_minute`.
+
+Do not weaken or replace the Phase 3 validator or Phase 3 aggregator. This refactor only separates source validation from common bar aggregation.
+
+## 5. Historical replay output
+
+Run a read-only, per-asset stream from the pinned VPS CSV prefix plus the verified REST bridge:
+- write complete 4H and 1D bars to runner temporary storage;
+- 15M bars may be generated for parity but are not required in the warm-start output;
+- record every gap and incomplete bucket;
+- produce source-manifest hashes, bar counts, first/last open and availability timestamps, and exact per-asset coverage;
+- keep raw input files and outputs in private workflow artifacts only; do not write to VPS or public Git.
+
+The known SOL gap must be represented explicitly. It is acceptable for the first complete 4H bar after that gap to begin at 2026-08-28 12:00 UTC. All later 4H bars through the bridge end must be contiguous.
+
+## 6. Acceptance tests
+
+- WebSocket and historical normalized inputs produce identical bars when given identical OHLCV and volume values, while source types/manifests remain distinct.
+- Mixed VPS/REST source bar across the join boundary contains exactly 240 source minutes and both source types in its manifest.
+- All overlap OHLC and `volCcy` values compare exactly before join.
+- The boundary candle is present once only.
+- The first bridge timestamp equals last VPS confirmed timestamp plus 60,000 ms.
+- Missing SOL 08:30 row invalidates the 08:00–12:00 4H bucket and the next complete 4H bar starts at 12:00.
+- No fabricated or forward-filled candles.
+- All 15M/4H/1D bars have exact constituent counts and correct availability timestamps.
+- Direct 4H bars match the accepted Phase 3 aggregator on the historical overlap after explicit timestamp normalization; 1D bars match the frozen batch aggregation.
+- Restart/checkpoint/replay at the VPS/REST boundary is deterministic and idempotent.
+- All five assets have a common latest confirmed 1M timestamp and cross-asset coverage is explicit.
+
+## 7. Warm-start readiness boundary
+
+The latest verified bridge contains 45,239 confirmed 1M candles across the five assets through a common 2026-12-01 17:28 UTC endpoint. Starting from the first complete 4H bucket after the known SOL gap (2026-08-28 12:00 UTC), there are 571 consecutive complete 4H bars through the latest complete 4H bar (2026-12-01 12:00 UTC). This exceeds the 565-bar Phase 4/5 warm-up requirement by six bars.
+
+This is a raw-history sufficiency calculation only. It is not a completed warm-start build, does not prove historical detector parity and does not create detector state snapshots. Those remain separate acceptance requirements.
+
+No live collector, continuous runtime, order intent, paper fill, PnL or live trading is authorized by this contract.
