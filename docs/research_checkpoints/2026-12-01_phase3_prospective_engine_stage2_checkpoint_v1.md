@@ -1,0 +1,63 @@
+# Phase 3 Prospective Candidate Engine — Stage 2 Checkpoint
+
+**Date:** 2026-12-01  
+**Branch:** `paper-trading-v1`  
+**Verified head:** `e12c050c9f1f93d8cbcd8361034f9be71f747e4c`  
+**Status:** Prospective engine and synthetic replay validation pass; historical engine-reference replay and live capture have not been performed.
+
+## 1. Implemented on the isolated branch
+
+- Append-only, hash-chained paper evidence ledger.
+- Bounded public OKX `candle1m` collector for BTC/ETH/SOL/DOGE/AVAX USDT swaps; confirmed candles only.
+- Exact 1m-to-15m-to-4h aggregation with no forward-fill, gap repair or invented bars.
+- Five-asset expanding-prior threshold seed and incremental 4h range-context builder.
+- Reused rejection-boundary state machine and breakout/failed-breakout observers.
+- Four-family candidate mapping: SUPPORT_REJECTION, RESISTANCE_REJECTION, BREAKOUT_CONTINUATION and FAILED_BREAKOUT_REVERSAL.
+- Exact source-minute event IDs, event hashes and independently recomputed 15m source manifests.
+- First-eligible-minute resolution, explicit gap/source-end censoring, failed-breakout source linkage and deterministic event IDs.
+- Five-asset prospective candidate portfolio, checkpoint/restore and offline verified-ledger replay runner.
+- No order intents, fills, PnL, live exchange requests or demo orders are emitted.
+
+## 2. Exact-head validation
+
+- Prospective Phase 3 workflow: [46673661385](https://github.com/islamomanpk-boop/okxtester/actions/runs/46673661385) — **passed**.
+- Paper candle collector / evidence ledger workflow: [46673661274](https://github.com/islamomanpk-boop/okxtester/actions/runs/46673661274) — **passed**.
+- The prospective workflow covers rejection equivalence, expanding-prior thresholds, breakout/failure observers, range context, exact candle aggregation, dependence metadata, candidate adapter, candidate evidence ledger, prospective engine, replay runner, checkpoint safety and four-family observation adapter.
+- The replay-runner synthetic test processes 15 BTC minute records as 7 + 8 + 0 on initial run, resume and repeat. It verifies checkpoint recovery, no duplicate candidate events and a valid empty candidate ledger. This is a synthetic control test, not a market replay.
+
+## 3. Independent G0-05 canonical-ledger reference audit
+
+The downloaded G0-05 canonical artifact was checked independently. This audit validates canonical identities and family/source mappings; it does **not** claim that the new prospective engine has replayed raw historical candles.
+
+- G0-05 source manifest ID: `8458ca73f07db7d3ff4517123dd0d6b33acb39e99174ecd39056b585a9988c82`.
+- Canonical candidate CSV SHA-256: `325c714e5923612a711d18a855d1540e1f59b27d26d65636ebabd7578c81bb43`.
+- G0-05 artifact ZIP SHA-256: `0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935`.
+- 4,947 candidate rows / 60 columns.
+- Family counts: 2,861 BREAKOUT_CONTINUATION; 932 FAILED_BREAKOUT_REVERSAL; 596 RESISTANCE_REJECTION; 558 SUPPORT_REJECTION.
+- Candidate-ID formula: 4,947 / 4,947 matches.
+- Source identities: 1,154 rejection physical-event identities; 2,861 breakout source identities; 932 failed-breakout source identities — zero mismatches.
+- Failed-breakout source candidate links and repeated-signal-group inheritance: 932 / 932 exact.
+- Family direction/side mappings and repeated-signal-group formats: zero mismatches.
+- Source reconciliation: 2,861 EXACT_SOURCE_MATCH; 1,154 EXACT_PHYSICAL_EVENT_COLLAPSE; 932 EXACT_LINKED_SOURCE_BREAKOUT.
+- Failed-breakout dispositions: 735 eligible, 167 expired, 30 rejected as `NO_VALID_SOURCE_BREAKOUT`.
+
+The rejection group-ID case mismatch found during integration was corrected to preserve the canonical lowercase rejection direction. Breakout group IDs retain the canonical uppercase direction.
+
+## 4. Remaining Stage 2 acceptance work
+
+1. Build a separate historical-reference test harness that replays bounded G0-04/G0-05 reference cases without writing historical observations into the prospective candidate ledger or relabelling them as prospective.
+2. Reconcile the four family state transitions, exact 15-minute source manifests, first-minute eligibility, expiry/censoring and failed-breakout source linkage against those reference cases.
+3. Preserve unresolved differences as explicit failures; do not change accepted G0-05 definitions to make a replay pass.
+
+**Stage 2 is not yet formally accepted** until the bounded historical-reference reconciliation is complete.
+
+## 5. Explicit exclusions and current safety state
+
+- No live OKX WebSocket capture has been performed by this programme.
+- No unattended or scheduled capture is enabled.
+- No paper-order protocol, order intent, simulated fill, PnL or strategy-performance analysis has been started.
+- No G0/Gate status has been promoted.
+- PR #6 and PR #7 remain unmerged drafts; no whole-branch merge or wholesale port was performed.
+- Historical reference data remains test evidence only. The prospective engine consumes verified prospective candle-ledger records only.
+
+Next step: complete the isolated historical-reference parity harness, then review Stage 2 acceptance before starting Stage 3 paper-order protocol work.
