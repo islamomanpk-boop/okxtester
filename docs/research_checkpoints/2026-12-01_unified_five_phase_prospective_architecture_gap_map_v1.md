@@ -194,3 +194,8 @@ This is **partial G1 progress only**. It does not yet establish historical sourc
 **Next bounded work:** build historical replay/parity tooling only after the actual source bytes are located. In parallel, design and test the four incremental detector adapters using synthetic fixtures and frozen batch functions; do not connect them to a live collector yet.
 
 **Current disposition:** shared aggregation foundation has a first CI-tested implementation; the five-phase prospective system remains incomplete and runtime remains NOT AUTHORIZED.
+### Warm-start source audit follow-up
+
+Private read-only VPS audit [46702119660](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46702119660) verified all five frozen canonical SHA-256 hashes and found zero OHLC or canonical `vol`→VPS `volCcy` mismatches across the historical overlap. The VPS confirmed CSVs end between 2026-11-25 09:41 UTC (BTC, the earliest asset tail) and 11:40 UTC (AVAX). The known SOL 2026-08-28 08:30 UTC row remains absent from the confirmed-only CSV and is confirmed `confirm=0` in SQLite; SOL has one internal confirmed-sequence gap.
+
+Therefore G2 remains OPEN: the existing CSV set does not bridge to 2026-12-01, and the SQLite latest-confirmed coverage check is still pending. No final warm-start state should be built from the stale CSV snapshot alone.
