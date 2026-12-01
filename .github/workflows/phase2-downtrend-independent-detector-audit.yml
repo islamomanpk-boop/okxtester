@@ -68,6 +68,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: phase2-independent-downtrend-detector-audit-v1
-          path: reports/phase2_downtrend_research_v1/independent_detector_audit_v1/ reports/phase2_downtrend_research_v1/independent_rollup_audit_v1/
+          path: |
+            reports/phase2_downtrend_research_v1/independent_detector_audit_v1/
+            reports/phase2_downtrend_research_v1/independent_rollup_audit_v1/
           if-no-files-found: error
           retention-days: 90
