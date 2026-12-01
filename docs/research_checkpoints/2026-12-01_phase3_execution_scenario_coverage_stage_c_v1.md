@@ -54,10 +54,10 @@ Counts below are geometry-path rows among proxy-entry states only; each candidat
 
 | Method / scenario | Proxy-entry path rows | Invalid geometry | Stop events* | Target events* | No barrier / expiry |
 |---|---:|---:|---:|---:|---:|
-| E1 touch upper bound | 6,420 | 1,125 | 3,778 | 236 | 1,275 |
+| E1 touch upper bound | 6,420 | 1,125 | 3,784 | 236 | 1,275 |
 | E1 penetration proxy | 6,018 | 1,048 | 3,536 | 230 | 1,204 |
-| E2 touch upper bound | 4,206 | 2,482 | 1,290 | 64 | 370 |
-| E2 penetration proxy | 3,294 | 1,996 | 942 | 56 | 300 |
+| E2 touch upper bound | 4,206 | 2,482 | 1,294 | 64 | 370 |
+| E2 penetration proxy | 3,294 | 1,996 | 946 | 56 | 300 |
 
 *Stop events include stop-gap, exact stop-open and ordinary stop-touch states; target events remain fill-unresolved. The table does not treat these as wins/losses or realized exits.
 
