@@ -49,6 +49,12 @@ def project_observation(structure_observation, metrics_observation):
         "bar_ts_ms": structure_observation["bar_ts_ms"],
         "available_ts_ms": structure_observation["available_ts_ms"],
         "structure_state": structure,
+        **{key: structure_observation.get(key) for key in (
+            "high_pivot_1_ts_ms", "high_pivot_2_ts_ms",
+            "high_pivot_1_confirmed_ts_ms", "high_pivot_2_confirmed_ts_ms",
+            "low_pivot_1_ts_ms", "low_pivot_2_ts_ms",
+            "low_pivot_1_confirmed_ts_ms", "low_pivot_2_confirmed_ts_ms",
+        )},
         "phase1_label": phase1_label(structure),
         "phase2_label": phase2_label(structure),
         "phase4_label": phase4_label(structure, metrics_observation),
