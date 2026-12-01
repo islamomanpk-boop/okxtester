@@ -32,8 +32,8 @@ The 4h snapshot validity interval is half-open. A rejection must use the exact s
 **B. Range context layer**
 - Reconstruct the frozen original sideways detector feature set on complete 4h contexts only.
 - Attach a context only at its recorded availability timestamp; enforce half-open validity.
-- Obtain exact causal P25/P40 thresholds from the approved expanding-prior threshold artifact or a separately versioned, prequential threshold state whose values are proven equivalent. Do not silently recompute with full-sample values.
-- Require at least 180 prior completed contexts; preserve calibration start/end, count, policy and population IDs.
+- Use the exact G0-05-selected `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS` threshold rule. Historical artifact: `causal_thresholds_by_context.csv`, SHA-256 `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d`; source manifest ID `8458ca73f07db7d3ff4517123dd0d6b33acb39e99174ecd39056b585a9988c82`. The new prequential state helper is implemented, but must be proven equivalent before production use.
+- Require at least 180 prior fully covered contexts (exactly 16 completed 15m rows per 4h context); include only strictly earlier unique 4h feature rows in calibration. Preserve calibration start/end, count, policy and population IDs.
 - Keep frozen upper/lower boundary, channel width, efficiency, overlap, snapshot ID and source hashes with each event.
 
 **C. Family lifecycle layer**
@@ -68,7 +68,7 @@ The 4h snapshot validity interval is half-open. A rejection must use the exact s
 - Six family/direction mappings, including both failed-breakout directions.
 - Every 15m aggregation edge: 14/15 minutes, missing middle minute, duplicate minute, exact close and delayed minute.
 - 4h snapshot available exactly at signal, unavailable at signal, and expiry exactly at confirmation endpoint.
-- Threshold warm-up at 179 versus 180 prior contexts; P25/P40 boundary equality; calibration end must precede classified snapshot.
+- Threshold warm-up at 179 versus 180 prior contexts; P25/P40 boundary equality; calibration end must precede classified snapshot; compare prequential output to the pinned G0-04 table for all available per-asset snapshots.
 - Rejection repeated tests with distinct ranks and shared repeated-signal group.
 - Multiple breakout crossings in one context remain distinct.
 - Failed breakout at 12h minus 1ms accepted; exactly 12h excluded; after 12h excluded.
@@ -90,4 +90,4 @@ The 4h snapshot validity interval is half-open. A rejection must use the exact s
 
 This design does not select E0/E1/E2/E3 entry arms, choose fill semantics, choose stop/target geometry, set risk budgets or concurrency caps, emit order intents, model fills, calculate PnL, select a strategy, pass Gate 0/2, or authorize live/demo exchange orders.
 
-**Next authorized engineering task:** build synthetic fixtures for the source/lifecycle adapter and resolve the open input-provenance decisions. Do not connect it to continuous capture or paper-order generation yet.
+**Next authorized engineering task:** implement and test the prospective rejection boundary-test state machine, then compare the prequential threshold helper against the pinned historical G0-04 table. Source provenance and exact threshold selection are now identified; prospective equivalence remains unproven. Do not connect this work to continuous capture or paper-order generation yet.
