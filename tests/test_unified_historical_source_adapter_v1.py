@@ -59,8 +59,10 @@ class HistoricalSourceAdapterTests(unittest.TestCase):
             path.unlink()
 
     def test_only_explicit_exact_one_minute_gap_exception_is_allowed(self):
-        missing = BASE_TS + MINUTE_MS
-        path, digest = write_csv([row(BASE_TS), row(BASE_TS + 2 * MINUTE_MS)])
+        first = 1787905740000
+        missing = 1787905800000
+        last = 1787905860000
+        path, digest = write_csv([row(first), row(last)])
         try:
             with self.assertRaises(CandleAggregationError):
                 list(iter_verified_confirmed_csv(
@@ -73,7 +75,7 @@ class HistoricalSourceAdapterTests(unittest.TestCase):
                 allowed_gap_pairs={(BASE_TS, BASE_TS + 2 * MINUTE_MS)},
             ))
             self.assertEqual(len(rows), 2)
-            self.assertEqual(rows[1]["ts"], BASE_TS + 2 * MINUTE_MS)
+            self.assertEqual(rows[1]["ts"], last)
             self.assertNotIn(missing, [item["ts"] for item in rows])
         finally:
             path.unlink()
