@@ -84,7 +84,7 @@ def _validate_bridge_manifest(report: dict, pins: dict) -> None:
             raise ValueError(f"{asset} has base-volume overlap mismatches")
 
 
-def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common_end: int) -> dict:
+def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common_end: int, on_completed_bars=None) -> dict:
     vps_pin = pins["vps_snapshot"]["assets"][asset]
     bridge_pin = pins["bridge"]["assets"][asset]
     vps_path = vps_dir / vps_pin["file"]
@@ -113,6 +113,8 @@ def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common
         if minute["ts"] > common_end:
             continue
         result = agg.observe_minute(minute)
+        if on_completed_bars is not None:
+            on_completed_bars(asset, result["completed_bars"])
         included_rows["vps"] += 1
         for timeframe, bar in result["completed_bars"].items():
             if bar is not None:
@@ -145,6 +147,8 @@ def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common
         if minute["ts"] > common_end:
             continue
         result = agg.observe_minute(minute)
+        if on_completed_bars is not None:
+            on_completed_bars(asset, result["completed_bars"])
         included_rows["rest"] += 1
         for timeframe, bar in result["completed_bars"].items():
             if bar is not None:
@@ -189,7 +193,7 @@ def replay_asset(asset: str, vps_dir: Path, bridge_dir: Path, pins: dict, common
     }
 
 
-def run(vps_dir: Path, artifact_zip: Path, pins_path: Path, output_path: Path) -> dict:
+def run(vps_dir: Path, artifact_zip: Path, pins_path: Path, output_path: Path, on_completed_bars=None) -> dict:
     pins_bytes = pins_path.read_bytes()
     pins = json.loads(pins_bytes)
     if pins.get("schema") != "UNIFIED_HISTORICAL_SOURCE_PINS_V1":
@@ -212,7 +216,7 @@ def run(vps_dir: Path, artifact_zip: Path, pins_path: Path, output_path: Path) -
         _validate_bridge_manifest(bridge_report, pins)
 
         results = [
-            replay_asset(asset, vps_dir, bridge_dir, pins, pins["replay_policy"]["common_end_ts_ms"])
+            replay_asset(asset, vps_dir, bridge_dir, pins, pins["replay_policy"]["common_end_ts_ms"], on_completed_bars=on_completed_bars)
             for asset in ASSETS
         ]
 
