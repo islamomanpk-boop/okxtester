@@ -2,9 +2,9 @@
   "study": "Phase 5 causal transition/expansion descriptive study V1",
   "protocol": "docs/research_checkpoints/2026-12-01_phase5_transition_expansion_causal_protocol_v1.md",
   "protocol_commit_sha": "1e2139727980e467e7aa5d076317420d29bda770",
-  "code_commit_sha": "053937c8db00f000b341d801f1d9215dfbe6fba7",
+  "code_commit_sha": "ce49c739f467c65944b25f07e3c7c2916f8dd52c",
   "preflight_metadata_sha256": "aa72e75f4b3a770e8595ba46277d3f897e034370b972b3b408d20060a0423049",
-  "workflow_run_id": "46595666522",
+  "workflow_run_id": "46595731203",
   "assets": [
     "BTC",
     "ETH",
