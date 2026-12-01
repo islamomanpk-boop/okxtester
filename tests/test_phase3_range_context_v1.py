@@ -1,0 +1,165 @@
+import copy
+import unittest
+
+from src.expanding_prior_threshold_v1 import ExpandingPriorThresholdState, FOUR_HOURS_MS
+from src.phase3_range_context_v1 import (
+    ASSETS,
+    G0_04_ARTIFACT_ZIP_SHA256,
+    G0_04_THRESHOLD_CSV_SHA256,
+    G0_05_SOURCE_MANIFEST_ID,
+    EXPECTED_FEATURE_GIT_BLOBS,
+    COVERAGE_EXCEPTION_SNAPSHOT_MS,
+    COVERAGE_EXCEPTION_ROWS,
+    Phase3RangeContextBuilder,
+    RangeContextError,
+    _pair_overlap,
+    canonical_json_bytes,
+    sha256_hex,
+    verify_threshold_seed,
+)
+
+
+MANIFEST_ID = "a" * 64
+SOURCE_PATHS = ["reports/sideways_detector_original_v1/BTC_features_original_v1.csv",
+                "data/paper_evidence/confirmed_candles.jsonl"]
+
+
+def threshold_state(asset="BTC", count=180):
+    state = ExpandingPriorThresholdState(asset)
+    for index in range(1, count + 1):
+        state.observe_context(index * FOUR_HOURS_MS, float(index), 16)
+    return state
+
+
+def four_hour_bar(index, *, count=16):
+    return {
+        "ts": index * FOUR_HOURS_MS,
+        "open": 100.0,
+        "high": 101.0,
+        "low": 99.0,
+        "close": 100.0,
+        "vol": 1000.0,
+        "component_15m_count": count,
+    }
+
+
+class RangeContextFeatureTests(unittest.TestCase):
+    def test_requires_exact_16_complete_15m_component_bars(self):
+        builder = Phase3RangeContextBuilder(
+            "BTC", threshold_state(), MANIFEST_ID, SOURCE_PATHS
+        )
+        with self.assertRaises(ValueError):
+            builder.observe_4h_bar(four_hour_bar(181, count=15))
+
+    def test_12_bar_channel_and_13_close_efficiency_warmup(self):
+        builder = Phase3RangeContextBuilder(
+            "BTC", threshold_state(), MANIFEST_ID, SOURCE_PATHS
+        )
+        outputs = []
+        for index in range(181, 194):
+            outputs.append(builder.observe_4h_bar(four_hour_bar(index)))
+        self.assertTrue(all(item is None for item in outputs[:-1]))
+        context = outputs[-1]
+        self.assertEqual(context["snapshot_ms"], 193 * FOUR_HOURS_MS)
+        self.assertAlmostEqual(context["upper"], 101.0)
+        self.assertAlmostEqual(context["lower"], 99.0)
+        self.assertAlmostEqual(context["channel_width_pct"], (101 / 99 - 1) * 100)
+        self.assertAlmostEqual(context["efficiency"], 0.0)
+        self.assertAlmostEqual(context["overlap"], 1.0)
+        self.assertEqual(context["threshold_prior_observation_count"], 180)
+        self.assertIsNotNone(context["threshold_p25"])
+        self.assertIsNotNone(context["threshold_p40"])
+        self.assertEqual(context["snapshot_next_available_ts_ms"], 194 * FOUR_HOURS_MS)
+        self.assertEqual(context["execution_mode"], "NONE")
+
+    def test_prior_context_is_committed_only_after_following_4h_window(self):
+        builder = Phase3RangeContextBuilder(
+            "BTC", threshold_state(), MANIFEST_ID, SOURCE_PATHS
+        )
+        for index in range(181, 194):
+            builder.observe_4h_bar(four_hour_bar(index))
+        self.assertEqual(builder.threshold_state.prior_context_count, 180)
+        builder.observe_4h_bar(four_hour_bar(194))
+        self.assertEqual(builder.threshold_state.prior_context_count, 180)
+        builder.observe_4h_bar(four_hour_bar(195))
+        self.assertEqual(builder.threshold_state.prior_context_count, 181)
+        self.assertEqual(
+            builder.threshold_state._last_observed_snapshot_ms,
+            194 * FOUR_HOURS_MS,
+        )
+
+    def test_gap_resets_rolling_context_and_does_not_forward_fill(self):
+        builder = Phase3RangeContextBuilder(
+            "BTC", threshold_state(), MANIFEST_ID, SOURCE_PATHS
+        )
+        for index in range(181, 194):
+            builder.observe_4h_bar(four_hour_bar(index))
+        self.assertIsNone(builder.observe_4h_bar(four_hour_bar(195)))
+        self.assertEqual(builder.gap_count, 1)
+        self.assertEqual(len(builder.bars), 1)
+        self.assertEqual(builder.threshold_state.prior_context_count, 180)
+        for index in range(196, 208):
+            self.assertIsNone(builder.observe_4h_bar(four_hour_bar(index)))
+        context = builder.observe_4h_bar(four_hour_bar(208))
+        self.assertIsNotNone(context)
+        self.assertEqual(context["snapshot_ms"], 208 * FOUR_HOURS_MS)
+
+    def test_checkpoint_restore_preserves_feature_and_threshold_state(self):
+        left = Phase3RangeContextBuilder(
+            "BTC", threshold_state(), MANIFEST_ID, SOURCE_PATHS
+        )
+        right = Phase3RangeContextBuilder(
+            "BTC", threshold_state(), MANIFEST_ID, SOURCE_PATHS
+        )
+        for index in range(181, 194):
+            left.observe_4h_bar(four_hour_bar(index))
+            right.observe_4h_bar(four_hour_bar(index))
+        right = Phase3RangeContextBuilder.restore(right.checkpoint())
+        left_outputs = [left.observe_4h_bar(four_hour_bar(i)) for i in (194, 195)]
+        right_outputs = [right.observe_4h_bar(four_hour_bar(i)) for i in (194, 195)]
+        self.assertEqual(left_outputs, right_outputs)
+        self.assertEqual(left.checkpoint(), right.checkpoint())
+
+    def test_rejects_wrong_asset_and_invalid_manifest(self):
+        with self.assertRaises(ValueError):
+            Phase3RangeContextBuilder("XRP", threshold_state(), MANIFEST_ID, SOURCE_PATHS)
+        with self.assertRaises(ValueError):
+            Phase3RangeContextBuilder("BTC", threshold_state(), "not-a-hash", SOURCE_PATHS)
+
+    def test_pairwise_overlap_matches_original_intersection_over_smaller_range(self):
+        self.assertAlmostEqual(_pair_overlap(2.0, 0.0, 3.0, 1.0), 0.5)
+        self.assertIsNone(_pair_overlap(1.0, 1.0, 2.0, 1.0))
+
+
+class ThresholdSeedContractTests(unittest.TestCase):
+    def test_threshold_seed_manifest_hash_is_verified(self):
+        manifest = {
+            "schema_version": "PHASE3_THRESHOLD_SEED_V1",
+            "policy_id": "EXPANDING_PRIOR",
+            "population_id": "UNIQUE_4H_FEATURE_ROWS",
+            "g0_04_artifact_zip_sha256": G0_04_ARTIFACT_ZIP_SHA256,
+            "g0_04_threshold_csv_sha256": G0_04_THRESHOLD_CSV_SHA256,
+            "g0_05_source_manifest_id": G0_05_SOURCE_MANIFEST_ID,
+            "feature_git_blob_ids": EXPECTED_FEATURE_GIT_BLOBS,
+            "coverage_exception": {
+                "snapshot_ms": COVERAGE_EXCEPTION_SNAPSHOT_MS,
+                "completed_15m_rows": COVERAGE_EXCEPTION_ROWS,
+            },
+            "assets": {},
+        }
+        seed = {
+            "schema_version": "PHASE3_THRESHOLD_SEED_V1",
+            "source_manifest": manifest,
+            "source_manifest_id": sha256_hex(canonical_json_bytes(manifest)),
+            "states": {},
+        }
+        with self.assertRaises(RangeContextError):
+            verify_threshold_seed(seed)
+        altered = copy.deepcopy(seed)
+        altered["source_manifest"]["coverage_exception"]["completed_15m_rows"] = 16
+        with self.assertRaises(RangeContextError):
+            verify_threshold_seed(altered)
+
+
+if __name__ == "__main__":
+    unittest.main()
