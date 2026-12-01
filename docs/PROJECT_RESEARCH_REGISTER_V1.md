@@ -1627,3 +1627,16 @@ Architecture proposal: `docs/research_checkpoints/2026-12-01_multi_agent_researc
 - Initial scope is research-process improvement only. No exchange credentials, live orders, paper-trading actions, strategy mutation, gate promotion, or raw-data mutation are permitted.
 - The current 1-vCPU / approximately 1-GB VPS is not approved for a persistent agent installation without measured resource and cost feasibility.
 - Adoption stages E0–E4 and success/rollback criteria are defined in the architecture proposal. This does not change any Phase 3 execution gate or the deferred trading-system programme.
+
+### 12.93 Real five-asset incremental detector warm-start parity — 2026-12-01
+
+Acceptance record: `docs/research_checkpoints/2026-12-01_real_five_asset_detector_warmstart_replay_acceptance_v1.md`.
+
+- Private VPS workflow [46724697742](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46724697742): SUCCESS; derived artifact ID `15527989716`.
+- Independent inspection confirms all five assets present and `all_five_detector_parity_passed=true`.
+- 12,229 complete 4H observations, 2,034 complete 1D bars; mismatch count zero for every asset.
+- SOL has one explicit confirmed-source gap reset. Its unconfirmed 2026-08-28 08:30 UTC minute remains excluded; the batch oracle restarts at missing intervals.
+- Five state snapshots were produced and their checkpoint SHA-256 values match the report. No raw data upload or source modification.
+- No live runtime, orders/fills, PnL or paper observation.
+
+**Disposition:** accept historical incremental detector parity only. Do not promote any Phase 3 execution gate or infer strategy/operational readiness. Next work is unified five-phase observation-schema integration and prerequisite audit, with all runtime and paper stages remaining separately gated and unauthorized.
