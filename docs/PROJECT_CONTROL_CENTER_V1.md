@@ -566,3 +566,8 @@ Entry/path variant expansion is paused. Next bounded task: cluster-aware family 
 GitHub Actions [run 46570236987](https://github.com/islamomanpk-boop/okxtester/actions/runs/46570236987) succeeded; 8/8 tests passed. Frozen E0/E3 and E1/E2 path artifacts were combined under the fixed OUTER_OF_BOTH stop for dependence review, producing 208 family × asset × side × method/scenario cells. Mixed-within-cluster groups remain material (E0 739/2,174; E3 3m 603/1,999; E3 5m 581/1,967; E1 touch 201/1,207; E1 penetration 183/1,161; E2 touch 50/664; E2 penetration 30/535). Full checkpoint: docs/research_checkpoints/2026-12-01_phase3_family_asset_side_cluster_path_review_v1.md; research register section 12.87.
 
 Entry/path variant expansion is now frozen. Next prepare a Phase 3 evidence-and-readiness matrix: completed work, descriptive-only evidence, material Gate 0 blockers and minimum acceptance requirements. Gate 0 remains CONDITIONAL HOLD; Gate 2/3 remain not formally closed.
+### 2026-12-01 Phase 3 evidence/readiness matrix recorded
+
+Checkpoint: docs/research_checkpoints/2026-12-01_phase3_evidence_readiness_matrix_v1.md; research register section 12.88. Descriptive Phase 3 candidate, entry, stop/target geometry, OHLC path, conditional fill-scenario and cluster research is substantially complete. Verified exchange fills / execution-grade replay remain open.
+
+Formal status unchanged: G0-04/G0-05 accepted/closed; G0-03/G0-07/G0-08/G0-09 open; Gate 0 CONDITIONAL HOLD; Gate 1 complete; Gates 2+ not formally closed. Next bounded focus is G0-07 historical L2/replay semantics and G0-09 stop/funding trigger provenance. G0-03 is only a narrow exact settlement mark/time follow-up; G0-08 is materiality-only, with no repeat fee checks.
