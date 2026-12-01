@@ -415,7 +415,7 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
     summary_df.to_csv(output / "phase1_uptrend_forward_summary_v1.csv", index=False)
     calendar_df.to_csv(output / "phase1_uptrend_calendar_coverage_v1.csv", index=False)
     (output / "phase1_uptrend_overlap_diagnostics_v1.json").write_text(
-        json.dumps(overlap_meta, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(overlap_meta, indent=2) + "\n", encoding="utf-8"
     )
     metadata = {
         "study": "Phase 1 causal uptrend price-structure descriptive study V1",
