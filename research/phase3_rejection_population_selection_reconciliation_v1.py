@@ -374,7 +374,11 @@ def compare_populations(
         feature = features_by_asset[asset].iloc[snapshot_index]
         snapshot = int(feature.available_at_ts_ms)
         threshold = thresholds.get((asset, snapshot))
-        if threshold is None:
+        confirmation_ts = historical[key]["first_rejection_ts_ms"] + FIFTEEN_MS
+        snapshot_next = historical[key]["snapshot_next_available_ts_ms"]
+        if confirmation_ts >= snapshot_next:
+            reason = "SNAPSHOT_EXPIRED_BEFORE_CONFIRMATION"
+        elif threshold is None:
             reason = "CAUSAL_THRESHOLD_WARMUP"
         else:
             broad_ok = (
@@ -401,6 +405,43 @@ def compare_populations(
             else "POSSIBLE_15M_SOURCE_OR_STATE_MACHINE_MISMATCH"
         )
         prospective_only_reasons[reason] = prospective_only_reasons.get(reason, 0) + 1
+
+    historical_causal_dispositions = {}
+    for key, event in historical.items():
+        asset, _, snapshot_index, *_ = key
+        feature = features_by_asset[asset].iloc[snapshot_index]
+        snapshot = int(feature.available_at_ts_ms)
+        confirmation_ts = event["first_rejection_ts_ms"] + FIFTEEN_MS
+        if confirmation_ts >= event["snapshot_next_available_ts_ms"]:
+            disposition = "SNAPSHOT_EXPIRED_BEFORE_CONFIRMATION"
+        else:
+            threshold = thresholds.get((asset, snapshot))
+            if threshold is None:
+                disposition = "CAUSAL_THRESHOLD_WARMUP"
+            else:
+                width = float(feature.channel_width_pct)
+                efficiency = float(feature.directional_efficiency)
+                overlap_value = float(feature.mean_overlap)
+                strict_ok = width <= threshold["p25"] and efficiency <= 0.30 and overlap_value >= 0.70
+                broad_ok = width <= threshold["p40"] and efficiency <= 0.30 and overlap_value >= 0.70
+                if strict_ok and not broad_ok:
+                    fail(f"{asset} historical strict causal disposition is not nested in broad")
+                if not broad_ok:
+                    disposition = "CAUSAL_REGIME_NOT_ELIGIBLE"
+                elif strict_ok:
+                    disposition = "CAUSAL_STRICT_ELIGIBLE"
+                else:
+                    disposition = "CAUSAL_BROAD_ONLY_ELIGIBLE"
+        historical_causal_dispositions[disposition] = historical_causal_dispositions.get(disposition, 0) + 1
+
+    expected_g005_dispositions = {
+        "CAUSAL_STRICT_ELIGIBLE": 942,
+        "CAUSAL_BROAD_ONLY_ELIGIBLE": 141,
+        "CAUSAL_REGIME_NOT_ELIGIBLE": 2,
+        "CAUSAL_THRESHOLD_WARMUP": 29,
+        "SNAPSHOT_EXPIRED_BEFORE_CONFIRMATION": 40,
+    }
+    historical_dispositions_match_g005 = historical_causal_dispositions == expected_g005_dispositions
 
     strict_common = common & historical_strict & prospective_strict
     strict_membership_disagreement = {
@@ -433,6 +474,8 @@ def compare_populations(
         "prospective_only_physical_identities": len(prospective_only),
         "historical_only_physical_identities": len(historical_only),
         "historical_only_reason_counts": historical_only_reasons,
+        "historical_g005_causal_disposition_counts_recomputed": historical_causal_dispositions,
+        "historical_g005_causal_dispositions_match_accepted_source_audit": historical_dispositions_match_g005,
         "prospective_only_reason_counts": prospective_only_reasons,
         "unexplained_prospective_only_total": prospective_only_reasons.get("POSSIBLE_15M_SOURCE_OR_STATE_MACHINE_MISMATCH", 0),
         "unexplained_historical_only_identities": unexplained_historical_only[:100],
@@ -479,7 +522,7 @@ def run(root: Path, artifact_dir: Path, output_dir: Path) -> dict:
         "audit_id": "PHASE3_REJECTION_POPULATION_SELECTION_RECONCILIATION_V1",
         "status": (
             "RECONCILIATION_HAS_UNEXPLAINED_IDENTITY_OR_PAYLOAD_DIFFERENCES"
-            if result["unexplained_historical_only_total"] or result["unexplained_prospective_only_total"] or result["common_identity_payload_mismatches"]
+            if result["unexplained_historical_only_total"] or result["unexplained_prospective_only_total"] or result["common_identity_payload_mismatches"] or not result["historical_g005_causal_dispositions_match_accepted_source_audit"]
             else "RECONCILIATION_COMPLETED_POPULATION_DELTA_REQUIRES_REVIEW"
         ),
         "historical_boundary_ledger_git_blob_sha1": git_blob_sha1(ledger_path),
