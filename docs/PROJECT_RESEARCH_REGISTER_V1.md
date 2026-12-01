@@ -1388,3 +1388,12 @@ The user explicitly approved the research-only acceptance route for G0-07 and G0
 Checkpoint: `docs/research_checkpoints/2026-12-01_phase3_research_only_scenario_accounting_closeout_v1.md`. Consolidates the frozen 2,856-candidate / five-asset entry opportunity, E0/E3 path, E1/E2 conditional fill/path, target-unfilled counterfactual and dependence-aware cluster results. The seven scenario denominators remain separate; E1/E2 are conditional unverified fill proxies and path variants are not independent trades. No method selected and no asset excluded.
 
 **Disposition:** stop further entry/stop/target variant expansion absent material defect. Next bounded task: Phase 3 evidence synthesis and completion-scope decision. G0-07/G0-09 are accepted limitations, not technically passed; G0-03/G0-08 remain unresolved. Gate 0 CONDITIONAL HOLD; Gate 1 COMPLETE; Gates 2+ not formally closed. No fills, execution-grade replay, PnL or profitability claims.
+
+
+## 12.91 Phase 3 research-only completion-scope assessment — 2026-12-01
+
+Assessment: `docs/research_checkpoints/2026-12-01_phase3_research_only_completion_scope_assessment_v1.md`. Descriptive and OHLC scenario work is substantially complete; the full eight-gate trading-system roadmap is not. Gate 2 is not a complete same-cohort fill-validated 1M/3M/5M/15M comparison; Gates 3–5 remain partial/not accepted; Gates 6–7 have not run.
+
+G0-07/G0-09 are accepted limitations by user approval. G0-03 exact funding assessment mark/time and G0-08 historical effective-dated fee/instrument metadata remain unresolved. Recommendation: for a restricted research-only closeout, retain G0-03/G0-08 as limitations too, without repeating coverage/fee probes. They remain blockers to executable cost/funding/PnL claims.
+
+**Await explicit user decision** on accepting G0-03/G0-08 as limitations and closing Phase 3 at research-only scope. No automatic Phase 1 handoff. Gate 0 remains CONDITIONAL HOLD; no Gate 2–7 technical completion or profitability claim.
