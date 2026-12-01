@@ -73,7 +73,7 @@ def validate_candle_row(row: Any) -> list[str]:
 
 
 def parse_candle_message(message: dict[str, Any]) -> list[tuple[str, list[str]]]:
-    """Return confirmed project-asset candle rows; ignore unrelated channels."""
+    """Return project-asset rows; unconfirmed rows remain visible for counters."""
     if not isinstance(message, dict):
         raise ValueError("WebSocket message must be a JSON object")
     arg = message.get("arg")
@@ -89,10 +89,10 @@ def parse_candle_message(message: dict[str, Any]) -> list[tuple[str, list[str]]]
     for row in rows:
         if not isinstance(row, list) or len(row) < 9:
             raise ValueError("Malformed candle1m row")
-        # An unconfirmed current minute is normal and is deliberately ignored.
-        if str(row[8]) != "1":
-            continue
-        output.append((inst_id, validate_candle_row(row)))
+        if str(row[8]) == "1":
+            output.append((inst_id, validate_candle_row(row)))
+        else:
+            output.append((inst_id, [str(value) for value in row[:9]]))
     return output
 
 
@@ -115,16 +115,22 @@ class CandleLedgerTracker:
                         continue
                     payload = record["payload"]
                     if payload.get("channel") != CHANNEL:
-                        raise CaptureSafetyError("Existing ledger contains a non-candle market event")
+                        raise CaptureSafetyError(
+                            "Existing ledger contains a non-candle market event"
+                        )
                     inst_id = record.get("instrument")
                     row = payload.get("candle_row")
                     if inst_id not in INST_IDS:
-                        raise CaptureSafetyError("Existing ledger contains an unapproved instrument")
+                        raise CaptureSafetyError(
+                            "Existing ledger contains an unapproved instrument"
+                        )
                     values = validate_candle_row(row)
                     key = (inst_id, values[0])
                     row_hash = sha256_hex(canonical_bytes({"row": values}))
                     if key in self.seen:
-                        raise CaptureSafetyError("Existing ledger contains duplicate candle identity")
+                        raise CaptureSafetyError(
+                            "Existing ledger contains duplicate candle identity"
+                        )
                     self.seen[key] = row_hash
                     self.last_timestamp[inst_id] = max(
                         self.last_timestamp.get(inst_id, 0), int(values[0])
@@ -164,8 +170,7 @@ class CandleLedgerTracker:
             "raw_message": raw_message,
         }
         self.ledger.append(
-            "market_candle",
-            payload,
+            "market_candle", payload,
             event_time_utc=timestamp_ms_to_utc(bar_open_ms),
             received_at_utc=received_at_utc,
             instrument=inst_id,
@@ -200,7 +205,9 @@ def exclusive_capture_lock(output_dir: Path) -> Iterator[None]:
         try:
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            raise CaptureSafetyError("Another candle collector already holds the lock") from exc
+            raise CaptureSafetyError(
+                "Another candle collector already holds the lock"
+            ) from exc
         yield
     finally:
         try:
@@ -210,16 +217,36 @@ def exclusive_capture_lock(output_dir: Path) -> Iterator[None]:
 
 
 def _append_lifecycle(
-    ledger: PaperEvidenceLedger, event_type: str, status: str, details: dict[str, Any]
+    ledger: PaperEvidenceLedger, event_type: str, status: str,
+    details: dict[str, Any],
 ) -> None:
     now = utc_now()
     ledger.append(
         event_type,
-        {"component": "okx_confirmed_candle_collector_v1", "status": status, **details},
+        {"component": "okx_confirmed_candle_collector_v1",
+         "status": status, **details},
         event_time_utc=now,
         received_at_utc=now,
-        event_id=None,
     )
+
+
+def _decode_message(raw: str | bytes) -> tuple[str, dict[str, Any]]:
+    raw_text = raw.decode("utf-8") if isinstance(raw, bytes) else raw
+    try:
+        parsed = json.loads(raw_text)
+    except (TypeError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise CaptureSafetyError("Received invalid JSON from WebSocket") from exc
+    if not isinstance(parsed, dict):
+        raise CaptureSafetyError("WebSocket message must be a JSON object")
+    return raw_text, parsed
+
+
+def _ensure_storage_headroom(ledger_path: Path, raw_text: str, row: list[str],
+                             max_bytes: int) -> None:
+    estimate = len(canonical_bytes({"payload": row, "raw_message": raw_text})) + 4096
+    current = ledger_path.stat().st_size if ledger_path.exists() else 0
+    if current + estimate > max_bytes:
+        raise CaptureSafetyError("Ledger storage ceiling reached; capture stopped")
 
 
 def capture(
@@ -254,7 +281,9 @@ def capture(
                 raise CaptureSafetyError("Existing ledger already exceeds max_bytes")
             existing = verify_ledger(ledger_path)
             if not existing["valid"]:
-                raise CaptureSafetyError("Existing evidence ledger failed integrity verification")
+                raise CaptureSafetyError(
+                    "Existing evidence ledger failed integrity verification"
+                )
             ledger = PaperEvidenceLedger(ledger_path)
             tracker = CandleLedgerTracker(ledger)
             _append_lifecycle(ledger, "connection", "CONNECTING", {
@@ -283,9 +312,7 @@ def capture(
                     continue
                 if raw in ("pong", b"pong"):
                     continue
-                parsed = json.loads(raw)
-                if not isinstance(parsed, dict):
-                    raise CaptureSafetyError("WebSocket control/data message is not an object")
+                raw_text, parsed = _decode_message(raw)
                 if parsed.get("event") == "error":
                     raise CaptureSafetyError(
                         f"OKX subscription error {parsed.get('code')}: {parsed.get('msg')}"
@@ -302,20 +329,16 @@ def capture(
                     if str(row[8]) != "1":
                         counts["unconfirmed_candles_ignored"] += 1
                         continue
-                    # Reserve enough headroom for the next JSONL record and stop
-                    # before writing if the configured evidence ceiling is near.
-                    if ledger_path.stat().st_size + len(canonical_bytes({
-                        "payload": row, "raw_message": raw
-                    })) + 4096 > max_bytes:
-                        raise CaptureSafetyError("Ledger storage ceiling reached; capture stopped")
-                    result = tracker.add(inst_id, row, raw, received)
+                    _ensure_storage_headroom(ledger_path, raw_text, row, max_bytes)
+                    result = tracker.add(inst_id, row, raw_text, received)
                     if result == "recorded":
                         counts["confirmed_candles_recorded"] += 1
                     else:
                         counts["exact_duplicates_ignored"] += 1
             if acknowledged != expected:
-                missing = sorted(expected - acknowledged)
-                raise CaptureSafetyError(f"Missing subscription acknowledgements: {missing}")
+                raise CaptureSafetyError(
+                    f"Missing subscription acknowledgements: {sorted(expected - acknowledged)}"
+                )
             _append_lifecycle(ledger, "connection", "SUBSCRIBED", {
                 "acknowledged": len(acknowledged),
                 "instruments": list(INST_IDS), "channel": CHANNEL,
@@ -331,23 +354,18 @@ def capture(
                     continue
                 if raw in ("pong", b"pong"):
                     continue
-                try:
-                    parsed = json.loads(raw)
-                except (TypeError, json.JSONDecodeError) as exc:
-                    raise CaptureSafetyError("Received invalid JSON from WebSocket") from exc
-                if not isinstance(parsed, dict):
-                    raise CaptureSafetyError("WebSocket message must be a JSON object")
+                raw_text, parsed = _decode_message(raw)
                 if parsed.get("event") == "error":
                     raise CaptureSafetyError(
                         f"OKX WebSocket error {parsed.get('code')}: {parsed.get('msg')}"
                     )
                 received = utc_now()
                 for inst_id, row in parse_candle_message(parsed):
-                    if ledger_path.stat().st_size + len(canonical_bytes({
-                        "payload": row, "raw_message": raw
-                    })) + 4096 > max_bytes:
-                        raise CaptureSafetyError("Ledger storage ceiling reached; capture stopped")
-                    result = tracker.add(inst_id, row, raw, received)
+                    if str(row[8]) != "1":
+                        counts["unconfirmed_candles_ignored"] += 1
+                        continue
+                    _ensure_storage_headroom(ledger_path, raw_text, row, max_bytes)
+                    result = tracker.add(inst_id, row, raw_text, received)
                     if result == "recorded":
                         counts["confirmed_candles_recorded"] += 1
                     else:
@@ -363,14 +381,6 @@ def capture(
     except Exception as exc:
         errors.append(f"{type(exc).__name__}: {str(exc)[:500]}")
         status = "CAPTURE_INCOMPLETE"
-        try:
-            if ledger_path.exists() and verify_ledger(ledger_path)["valid"]:
-                ledger = PaperEvidenceLedger(ledger_path)
-                _append_lifecycle(ledger, "collector_health", "STOPPED_WITH_ERROR", {
-                    "error": errors[-1], "counts": counts,
-                })
-        except Exception as ledger_exc:
-            errors.append(f"health_record: {type(ledger_exc).__name__}: {str(ledger_exc)[:300]}")
     finally:
         if ws is not None:
             try:
@@ -379,7 +389,15 @@ def capture(
                 pass
 
     ended = utc_now()
-    integrity = verify_ledger(ledger_path)
+    try:
+        integrity = verify_ledger(ledger_path)
+    except Exception as exc:
+        integrity = {
+            "valid": False,
+            "error": f"{type(exc).__name__}: {str(exc)[:300]}",
+        }
+        status = "CAPTURE_INCOMPLETE"
+        errors.append(integrity["error"])
     summary = {
         "schema_version": "okx-confirmed-candle-capture-summary-v1",
         "status": status,
@@ -408,8 +426,7 @@ def capture(
             "No signals, paper orders, fills, PnL or strategy conclusions are generated.",
         ],
     }
-    summary_path = output_dir / "capture_summary.json"
-    summary_path.write_text(
+    (output_dir / "capture_summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return summary
