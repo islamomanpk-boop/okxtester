@@ -60,9 +60,9 @@ the workflow.
   - Evidence ledger tests: 9 passed.
   - Candidate event recorder tests: 6 passed.
 - Paper-order protocol workflow run 46691831625 — SUCCESS; 20 tests passed.
-- Prospective Phase 3 state components workflow run 46692012470 was rerun
-  after the ledger guard test import path was corrected; its final status must
-  be verified before closing this audit.
+- Prospective Phase 3 state components workflow run 46692012470 — SUCCESS;
+  all 19 workflow steps passed, including candidate evidence ledger, candidate
+  engine, replay, checkpoint safety, and four-family observation adapter tests.
 - The first state-components run after the unconditional ledger guard failed
   only because the new test patched the wrong import path; the test was fixed
   to patch `src.paper_evidence_ledger_v1` and rerun.
