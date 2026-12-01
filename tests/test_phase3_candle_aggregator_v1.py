@@ -46,6 +46,10 @@ def make_record(ts, asset="BTC", *, event_type="market_candle"):
         "event_time_utc": timestamp_ms_to_utc(ts),
         "received_at_utc": timestamp_ms_to_utc(ts + 61_000),
         "payload": payload,
+        "event_hash": hashlib.sha256(canonical_bytes({
+            "event_id": event_identity(inst, str(ts)),
+            "payload": payload,
+        })).hexdigest(),
     }
 
 
@@ -66,6 +70,10 @@ class Phase3CandleAggregatorTests(unittest.TestCase):
         self.assertEqual(bar["low"], 99.0)
         self.assertEqual(bar["close"], 101.0)
         self.assertEqual(bar["vol"], 15.0)
+        self.assertEqual(len(bar["source_minute_event_ids"]), 15)
+        self.assertEqual(len(bar["source_minute_event_hashes"]), 15)
+        self.assertEqual(bar["source_minute_event_count"], 15)
+        self.assertEqual(len(bar["source_minute_event_manifest_sha256"]), 64)
 
     def test_exact_16_consecutive_15m_bars_create_one_4h_bar(self):
         agg = Phase3CandleAggregator("BTC")
@@ -83,6 +91,10 @@ class Phase3CandleAggregatorTests(unittest.TestCase):
         self.assertEqual(bar["low"], 99.0)
         self.assertEqual(bar["close"], 101.0)
         self.assertEqual(bar["vol"], 240.0)
+        self.assertEqual(bar["source_minute_event_count"], 240)
+        self.assertEqual(bar["source_15m_bar_count"], 16)
+        self.assertEqual(len(bar["source_15m_bar_manifest_ids"]), 16)
+        self.assertEqual(len(bar["source_minute_event_manifest_sha256"]), 64)
         self.assertEqual(agg.completed_15m_count, 16)
         self.assertEqual(agg.completed_4h_count, 1)
 
