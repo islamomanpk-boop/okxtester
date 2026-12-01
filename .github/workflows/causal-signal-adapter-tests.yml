@@ -15,6 +15,8 @@ on:
       - "tests/test_causal_signal_adapter_v1.py"
       - "src/phase3_candidate_mapping_guard_v1.py"
       - "tests/test_phase3_candidate_mapping_guard_v1.py"
+      - "src/expanding_prior_threshold_v1.py"
+      - "tests/test_expanding_prior_threshold_v1.py"
       - ".github/workflows/causal-signal-adapter-tests.yml"
   workflow_dispatch:
 
@@ -44,7 +46,8 @@ jobs:
             src/price_action_signals.py \
             src/price_action_structure.py \
             src/paper_evidence_ledger_v1.py \
-            src/phase3_candidate_mapping_guard_v1.py
+            src/phase3_candidate_mapping_guard_v1.py \
+            src/expanding_prior_threshold_v1.py
 
       - name: Run focused offline tests
         env:
@@ -53,4 +56,5 @@ jobs:
           pytest -q \
             tests/test_causal_signal_adapter_v1.py \
             tests/test_paper_evidence_ledger_v1.py \
-            tests/test_phase3_candidate_mapping_guard_v1.py
+            tests/test_phase3_candidate_mapping_guard_v1.py \
+            tests/test_expanding_prior_threshold_v1.py
