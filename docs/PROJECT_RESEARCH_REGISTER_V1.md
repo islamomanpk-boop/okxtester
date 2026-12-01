@@ -1602,3 +1602,16 @@ PR [#5](https://github.com/islamomanpk-boop/okxtester/pull/5) was merged into ca
 The five-phase descriptive research sequence and cross-phase synthesis are complete. The full Phase 3 execution-validated trading-system roadmap remains incomplete: Gate 0 CONDITIONAL HOLD / NOT PASSED; Gate 1 COMPLETE; Gate 2 NOT FORMALLY COMPLETE; Gates 3–4 PARTIAL; Gate 5 NOT COMPLETE; Gates 6–7 NOT RUN. G0-03/G0-08 retain their documented funding-mark and historical fee/instrument limitations; G0-07/G0-09 remain accepted limitations for restricted research, not technical passes. No verified fills, execution-grade replay, realized PnL, profitability or live readiness is established.
 
 **Next project-control action:** do not open another exploratory audit. Maintain the completed descriptive programme as closed. If the owner chooses to pursue an execution-validated trading system later, first produce one feasibility decision identifying which remaining gate requirements can actually be evidenced from available data and which are impossible without historical account/order/fill records. Only then scope new work.
+
+
+### 12.91 Remaining-gate feasibility decision — 2026-12-01
+
+Decision record: `docs/research_checkpoints/2026-12-01_remaining_gate_feasibility_decision_v1.md` (commit `1b2cfa5f4bab67bbf14af6e36b643dab0c939430`). This is the consolidated evidence-feasibility assessment for the deferred full Phase 3 execution/backtest roadmap.
+
+- Five-phase restricted descriptive research and cross-phase synthesis: COMPLETE.
+- Phase 3 bounded frozen-artifact OHLC scenario reconciliation and independent deterministic audit: COMPLETE at the stated proxy/reproducibility scope; PR #5 merged to `price-action-v1`.
+- Gate 0: CONDITIONAL HOLD / NOT PASSED. G0-04/G0-05 closed; G0-03 exact assessment mark/time, G0-07 historical execution realism, G0-08 historical effective-dated fee/instrument rules, and G0-09 account-specific stop/funding provenance remain unresolved or accepted limitations for restricted research only.
+- Gate 1 COMPLETE; Gate 2 NOT FORMALLY COMPLETE; Gates 3–4 PARTIAL; Gate 5 NOT COMPLETE; Gates 6–7 NOT RUN.
+- Current data does not support execution-grade historical replay or defensible strategy PnL/OOS validation. Do not repeat completed broad audits or run strategy PnL on OHLC fill proxies.
+
+**Disposition:** the current evidence-feasible descriptive research project is complete. The execution-validated trading-system extension remains deferred until genuinely new qualifying historical evidence or a separately approved prospective validation programme exists. No gate is promoted by this decision.
