@@ -1423,3 +1423,13 @@ Checkpoint: `docs/research_checkpoints/2026-12-01_phase3_strategy_discovery_resu
 - Resistance rejection midpoint target-first paths appear in all five assets (21.6–26.9% candidate-level by asset); 34 target-first cluster groups, 55 stop-first, 42 no-barrier and 88 mixed out of 219 target-model-specific cluster groups. This warrants a bounded robustness question only, not strategy selection.
 - Next: commit a separate pre-analysis protocol for a time-segment / overlap-cluster robustness review of resistance rejection, defining segmentation and stopping rules before subgroup outcome inspection. Keep the frozen candidate, entry, stop and target definitions. Do not inspect reserved final OOS.
 - E0/E3 and E1/E2 timing/fill bases remain separate; E1/E2 touches are not verified fills. No PnL/profitability/live-readiness claim. Gate 0 CONDITIONAL HOLD; G0-03/G0-08 unresolved, G0-07/G0-09 accepted only as research limitations; no phase handoff.
+
+## 13.2 Resistance rejection robustness results — 2026-12-01
+
+Checkpoint: `docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_robustness_results_v1.md`.
+
+- Frozen pre-analysis protocol: `docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_robustness_protocol_v1.md`; workflow run `46578428895` SUCCESS; 5/5 tests passed; output artifact `15453671647`, digest `sha256:e1f04c458d8785298600449e39c96354ca84a3d186f8e94c0bff64864c70e025`.
+- Frozen eligible cohort unchanged: 563 resistance-rejection candidates / 243 overlap clusters / five assets. Fixed E3-3m / RANGE_MIDPOINT / OUTER_OF_BOTH scenario: 490 valid paths, 200 stop-first (40.8%), 118 target-first (24.1%), 172 no-barrier (35.1%).
+- Four eligible UTC quarters met the predeclared descriptive direction rule: 2026-Q1 (56 valid), Q2 (172), Q3 (160), and partial Q4 (56). 2025-Q4 is coverage-only (19 cohort clusters, below 20 minimum; only three assets met valid-outcome coverage). Do not treat partial Q4 as a complete quarter.
+- 219 valid-path overlap-cluster groups: 55 STOP_FIRST, 34 TARGET_FIRST, 42 NO_BARRIER, 88 MIXED (40.2%). Stop-first remained more common than target-first in every eligible quarter. Cluster dependence and mixed outcomes remain material.
+- Disposition: resistance rejection remains FOLLOW-UP RESEARCH CANDIDATE ONLY; no strategy selected. Stop adding variants. Next decision: whether to accept G0-03/G0-08 as limitations and formally close Phase 3 at restricted research-only scope, or keep Phase 3 open. G0-07/G0-09 remain accepted only as research limitations; Gate 0 CONDITIONAL HOLD; no Phase 1 handoff or profitability claim.
