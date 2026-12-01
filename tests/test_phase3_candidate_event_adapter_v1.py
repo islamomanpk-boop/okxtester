@@ -155,7 +155,7 @@ class RejectionCandidateAdapterTests(unittest.TestCase):
         self.assertIsNotNone(event["candidate_source_observed_event_id"])
         self.assertIsNone(event["candidate_available_event_id"])
         self.assertEqual(event["repeated_signal_group_id"],
-                         f"BTC|rejection|LOWER|snapshot_{BASE // FOUR_HOURS}|segment_2")
+                         f"BTC|rejection|lower|snapshot_{BASE // FOUR_HOURS}|segment_2")
         validate_candidate_event(event)
 
     def test_rejection_becomes_eligible_only_after_exact_first_minute(self):
