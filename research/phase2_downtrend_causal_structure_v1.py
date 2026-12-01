@@ -230,7 +230,7 @@ def process_asset(asset: str, minute: pd.DataFrame) -> tuple[list[dict], list[di
     episodes, paths = [], []
     for number, i in enumerate(starts, 1):
         start_available = int(labels4h.iloc[i]["available_ts_ms"])
-        later_nonbull = next((k for k in range(i + 1, len(states))
+        later_nonbearish = next((k for k in range(i + 1, len(states))
                               if states[k] != "BEARISH_STRUCTURE"), None)
         end_available = int(labels4h.iloc[later_nonbull]["available_ts_ms"]) if later_nonbull is not None else None
         end_i = later_nonbull if later_nonbull is not None else len(states)
@@ -458,7 +458,7 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
     metadata = {
         "study": "Phase 2 causal downtrend price-structure descriptive study V1",
         "protocol": "docs/research_checkpoints/2026-12-01_phase2_downtrend_causal_price_structure_protocol_v1.md",
-        "protocol_commit_sha": "39123a9de6093e2aa89cc2ea9ee6572fca0dd37d",
+        "protocol_commit_sha": "ef37500b51005c26b388b7d49dc2308ce80ba525",
         "code_commit_sha": os.environ.get("GITHUB_SHA"),
         "preflight_metadata_sha256": sha256_file(preflight_metadata),
         "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
