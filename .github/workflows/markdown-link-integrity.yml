@@ -1,0 +1,51 @@
+name: Documentation Link Integrity Audit
+
+on:
+  pull_request:
+    paths:
+      - "docs/**/*.md"
+      - "scripts/check_markdown_links.py"
+      - "tests/test_markdown_link_checker.py"
+      - ".github/workflows/markdown-link-integrity.yml"
+  push:
+    branches: [price-action-v1]
+    paths:
+      - "docs/**/*.md"
+      - "scripts/check_markdown_links.py"
+      - "tests/test_markdown_link_checker.py"
+      - ".github/workflows/markdown-link-integrity.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentation-link-integrity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile and test checker
+        run: |
+          python -m py_compile scripts/check_markdown_links.py tests/test_markdown_link_checker.py
+          python -m unittest tests.test_markdown_link_checker -v
+      - name: Run read-only documentation audit
+        run: |
+          mkdir -p "$RUNNER_TEMP/documentation-audit"
+          python scripts/check_markdown_links.py \
+            --root . \
+            --paths docs \
+            --json "$RUNNER_TEMP/documentation-audit/report.json"
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation-link-integrity-report
+          path: ${{ runner.temp }}/documentation-audit/report.json
+          if-no-files-found: error
+          retention-days: 14
