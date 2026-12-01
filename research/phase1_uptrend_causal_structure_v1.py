@@ -1,0 +1,347 @@
+#!/usr/bin/env python3
+"""Causal Phase 1 bullish price-structure labels and descriptive forward paths V1."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ASSETS = ("BTC", "ETH", "SOL", "DOGE", "AVAX")
+REQUIRED = ("ts", "open", "high", "low", "close", "vol")
+MINUTE_MS = 60_000
+HORIZONS_HOURS = (4, 12, 24, 72, 168)
+FAVOURABLE_PCT = (1, 2, 5, 7, 10)
+ADVERSE_PCT = (1, 2, 5, 10)
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def load_and_validate_source(path: Path, expected: dict) -> pd.DataFrame:
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    if sha256_file(path) != expected["sha256"]:
+        raise ValueError(f"{path.name}: source SHA-256 differs from frozen Phase 1 preflight")
+    df = pd.read_csv(path, usecols=list(REQUIRED))
+    if len(df) != int(expected["rows"]):
+        raise ValueError(f"{path.name}: row count differs from frozen preflight")
+    ts = pd.to_numeric(df["ts"], errors="coerce")
+    if ts.isna().any() or (ts % 1 != 0).any():
+        raise ValueError(f"{path.name}: invalid timestamp")
+    ts = ts.astype("int64").to_numpy()
+    if len(ts) == 0 or np.any(np.diff(ts) != MINUTE_MS):
+        raise ValueError(f"{path.name}: timestamps are not a continuous 1M sequence")
+    if np.any(ts % MINUTE_MS):
+        raise ValueError(f"{path.name}: timestamps are not minute aligned")
+    for col in REQUIRED[1:]:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+    values = df[list(REQUIRED[1:])].to_numpy(dtype=float)
+    if not np.isfinite(values).all():
+        raise ValueError(f"{path.name}: non-finite OHLCV")
+    if (df[["open", "high", "low", "close"]] <= 0).any().any() or (df["vol"] < 0).any():
+        raise ValueError(f"{path.name}: invalid price or volume")
+    if (df["high"] < df[["open", "low", "close"]].max(axis=1)).any():
+        raise ValueError(f"{path.name}: inconsistent high")
+    if (df["low"] > df[["open", "high", "close"]].min(axis=1)).any():
+        raise ValueError(f"{path.name}: inconsistent low")
+    return df
+
+
+def aggregate_complete_bars(df: pd.DataFrame, minutes: int) -> pd.DataFrame:
+    """Epoch-anchored, left-closed bars; discard every incomplete interval."""
+    if minutes not in (240, 1440):
+        raise ValueError("Only 4H (240m) and 1D (1440m) aggregation is supported")
+    work = df[["ts", "open", "high", "low", "close", "vol"]].copy()
+    work["dt"] = pd.to_datetime(work["ts"], unit="ms", utc=True)
+    freq = "4h" if minutes == 240 else "1D"
+    grouped = work.set_index("dt").resample(
+        freq, origin="epoch", label="left", closed="left"
+    ).agg(
+        ts=("ts", "first"),
+        open=("open", "first"),
+        high=("high", "max"),
+        low=("low", "min"),
+        close=("close", "last"),
+        vol=("vol", "sum"),
+        source_count=("ts", "count"),
+    )
+    out = grouped.loc[grouped["source_count"] == minutes].copy()
+    out["ts"] = out["ts"].astype("int64")
+    out = out.reset_index(drop=True)
+    if len(out) < 5:
+        raise ValueError(f"Insufficient complete {freq} bars: {len(out)}")
+    if not (np.diff(out["ts"].to_numpy(dtype="int64")) == minutes * MINUTE_MS).all():
+        raise ValueError(f"Complete {freq} bars are not contiguous")
+    return out
+
+
+def build_structure_labels(high, low, ts, interval_ms: int) -> pd.DataFrame:
+    """Label each bar using only pivots confirmed by that bar's close.
+
+    A pivot at i is confirmed at the close of i+2. Strict ties are not pivots.
+    """
+    high = np.asarray(high, dtype=float)
+    low = np.asarray(low, dtype=float)
+    ts = np.asarray(ts, dtype=np.int64)
+    if not (len(high) == len(low) == len(ts)):
+        raise ValueError("high, low and ts lengths differ")
+    rows = []
+    high_pivots: list[int] = []
+    low_pivots: list[int] = []
+    for j in range(len(ts)):
+        if j >= 4:
+            i = j - 2
+            if high[i] > np.max(high[i - 2:i]) and high[i] > np.max(high[i + 1:i + 3]):
+                high_pivots.append(i)
+            if low[i] < np.min(low[i - 2:i]) and low[i] < np.min(low[i + 1:i + 3]):
+                low_pivots.append(i)
+
+        enough = len(high_pivots) >= 2 and len(low_pivots) >= 2
+        if not enough:
+            state = "INSUFFICIENT_STRUCTURE"
+        else:
+            hh = high[high_pivots[-1]] > high[high_pivots[-2]]
+            hl = low[low_pivots[-1]] > low[low_pivots[-2]]
+            state = "BULLISH_STRUCTURE" if hh and hl else "NOT_BULLISH_STRUCTURE"
+
+        def pivot_fields(indices):
+            if len(indices) < 2:
+                return (None, None, None, None)
+            older, newer = indices[-2], indices[-1]
+            return (
+                int(ts[older]), int(ts[newer]),
+                int(ts[older + 2] + interval_ms), int(ts[newer + 2] + interval_ms),
+            )
+
+        hp = pivot_fields(high_pivots)
+        lp = pivot_fields(low_pivots)
+        rows.append({
+            "bar_ts_ms": int(ts[j]),
+            "available_ts_ms": int(ts[j] + interval_ms),
+            "state": state,
+            "high_pivot_1_ts_ms": hp[0],
+            "high_pivot_2_ts_ms": hp[1],
+            "high_pivot_1_confirmed_ts_ms": hp[2],
+            "high_pivot_2_confirmed_ts_ms": hp[3],
+            "low_pivot_1_ts_ms": lp[0],
+            "low_pivot_2_ts_ms": lp[1],
+            "low_pivot_1_confirmed_ts_ms": lp[2],
+            "low_pivot_2_confirmed_ts_ms": lp[3],
+        })
+    return pd.DataFrame(rows)
+
+
+def first_passage(high, low, ts, reference_price: float, reference_ts: int,
+                  stop_index: int) -> dict:
+    """Return independent first-touch times; no intrabar ordering is inferred."""
+    result = {}
+    h = np.asarray(high, dtype=float)
+    l = np.asarray(low, dtype=float)
+    t = np.asarray(ts, dtype=np.int64)
+    for pct in FAVOURABLE_PCT:
+        hits = np.flatnonzero(h[:stop_index] >= reference_price * (1 + pct / 100.0))
+        result[f"first_up_{pct}pct_minutes"] = (
+            int((t[hits[0]] - reference_ts) // MINUTE_MS) if len(hits) else None
+        )
+    for pct in ADVERSE_PCT:
+        hits = np.flatnonzero(l[:stop_index] <= reference_price * (1 - pct / 100.0))
+        result[f"first_down_{pct}pct_minutes"] = (
+            int((t[hits[0]] - reference_ts) // MINUTE_MS) if len(hits) else None
+        )
+    return result
+
+
+def measure_horizon(asset: str, episode_id: str, reference_index: int,
+                    minute: pd.DataFrame, hours: int) -> dict:
+    ts = minute["ts"].to_numpy(dtype=np.int64)
+    op = minute["open"].to_numpy(dtype=float)
+    hi = minute["high"].to_numpy(dtype=float)
+    lo = minute["low"].to_numpy(dtype=float)
+    cl = minute["close"].to_numpy(dtype=float)
+    ref_ts = int(ts[reference_index])
+    ref_price = float(op[reference_index])
+    target_ts = ref_ts + hours * 60 * MINUTE_MS
+    stop = int(np.searchsorted(ts, target_ts, side="left"))
+    complete = bool(target_ts <= int(ts[-1]) + MINUTE_MS and stop > reference_index)
+    observed_stop = min(max(stop, reference_index + 1), len(ts))
+    path_hi = hi[reference_index:observed_stop]
+    path_lo = lo[reference_index:observed_stop]
+    path_ts = ts[reference_index:observed_stop]
+    row = {
+        "asset": asset, "episode_id": episode_id, "horizon_hours": hours,
+        "reference_ts_ms": ref_ts, "reference_open": ref_price,
+        "horizon_complete": complete,
+        "observed_minutes": int(len(path_ts)),
+        "close_return_pct": None, "mfe_pct": None, "mae_pct": None,
+        "minutes_to_mfe": None, "minutes_to_mae": None,
+    }
+    if len(path_ts):
+        imax = int(np.argmax(path_hi))
+        imin = int(np.argmin(path_lo))
+        row["mfe_pct"] = float((path_hi[imax] / ref_price - 1) * 100)
+        row["mae_pct"] = float((path_lo[imin] / ref_price - 1) * 100)
+        row["minutes_to_mfe"] = int((path_ts[imax] - ref_ts) // MINUTE_MS)
+        row["minutes_to_mae"] = int((path_ts[imin] - ref_ts) // MINUTE_MS)
+    if complete:
+        row["close_return_pct"] = float((cl[stop - 1] / ref_price - 1) * 100)
+    if hours == 168:
+        row.update(first_passage(hi, lo, ts, ref_price, ref_ts, observed_stop))
+    return row
+
+
+def daily_context(daily_labels: pd.DataFrame, available_ts: int) -> dict:
+    times = daily_labels["available_ts_ms"].to_numpy(dtype=np.int64)
+    pos = int(np.searchsorted(times, available_ts, side="right") - 1)
+    if pos < 0:
+        return {"daily_context": "INSUFFICIENT_STRUCTURE", "daily_context_available_ts_ms": None}
+    return {
+        "daily_context": str(daily_labels.iloc[pos]["state"]),
+        "daily_context_available_ts_ms": int(times[pos]),
+    }
+
+
+def process_asset(asset: str, minute: pd.DataFrame) -> tuple[list[dict], list[dict], dict]:
+    bars4h = aggregate_complete_bars(minute, 240)
+    bars1d = aggregate_complete_bars(minute, 1440)
+    labels4h = build_structure_labels(
+        bars4h["high"], bars4h["low"], bars4h["ts"], 240 * MINUTE_MS
+    )
+    labels1d = build_structure_labels(
+        bars1d["high"], bars1d["low"], bars1d["ts"], 1440 * MINUTE_MS
+    )
+
+    states = labels4h["state"].tolist()
+    starts = [i for i, state in enumerate(states)
+              if state == "BULLISH_STRUCTURE" and (i == 0 or states[i - 1] != "BULLISH_STRUCTURE")]
+    ts1m = minute["ts"].to_numpy(dtype=np.int64)
+    episodes, paths = [], []
+    for number, i in enumerate(starts, 1):
+        start_available = int(labels4h.iloc[i]["available_ts_ms"])
+        later_nonbull = next((k for k in range(i + 1, len(states))
+                              if states[k] != "BULLISH_STRUCTURE"), None)
+        end_available = int(labels4h.iloc[later_nonbull]["available_ts_ms"]) if later_nonbull is not None else None
+        end_i = later_nonbull if later_nonbull is not None else len(states)
+        episode_id = f"{asset}-UP-{number:04d}"
+        reference_index = int(np.searchsorted(ts1m, start_available, side="left"))
+        row = {
+            "asset": asset, "episode_id": episode_id,
+            "start_4h_bar_ts_ms": int(labels4h.iloc[i]["bar_ts_ms"]),
+            "start_available_ts_ms": start_available,
+            "end_available_ts_ms": end_available,
+            "episode_end_censored": later_nonbull is None,
+            "duration_4h_bars": int(end_i - i),
+            "reference_1m_ts_ms": int(ts1m[reference_index]) if reference_index < len(ts1m) else None,
+            "reference_open": float(minute.iloc[reference_index]["open"]) if reference_index < len(ts1m) else None,
+            "reference_missing": reference_index >= len(ts1m),
+        }
+        for col in (
+            "high_pivot_1_ts_ms", "high_pivot_2_ts_ms",
+            "high_pivot_1_confirmed_ts_ms", "high_pivot_2_confirmed_ts_ms",
+            "low_pivot_1_ts_ms", "low_pivot_2_ts_ms",
+            "low_pivot_1_confirmed_ts_ms", "low_pivot_2_confirmed_ts_ms",
+        ):
+            row[col] = labels4h.iloc[i][col]
+        row.update(daily_context(labels1d, start_available))
+        episodes.append(row)
+        if reference_index < len(ts1m):
+            for hours in HORIZONS_HOURS:
+                paths.append(measure_horizon(asset, episode_id, reference_index, minute, hours))
+    metadata = {
+        "asset": asset, "one_minute_rows": int(len(minute)),
+        "complete_4h_bars": int(len(bars4h)), "complete_1d_bars": int(len(bars1d)),
+        "4h_bullish_bars": int(sum(x == "BULLISH_STRUCTURE" for x in states)),
+        "4h_insufficient_structure_bars": int(sum(x == "INSUFFICIENT_STRUCTURE" for x in states)),
+        "bullish_episodes": int(len(episodes)),
+        "daily_bullish_bars": int((labels1d["state"] == "BULLISH_STRUCTURE").sum()),
+    }
+    return episodes, paths, metadata
+
+
+def summarize(paths: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    if paths.empty:
+        return pd.DataFrame()
+    numeric = ("close_return_pct", "mfe_pct", "mae_pct", "minutes_to_mfe", "minutes_to_mae")
+    for (asset, hours), group in paths.groupby(["asset", "horizon_hours"], sort=True):
+        row = {
+            "asset": asset, "horizon_hours": int(hours),
+            "episodes": int(group["episode_id"].nunique()),
+            "complete_horizons": int(group["horizon_complete"].sum()),
+            "incomplete_horizons": int((~group["horizon_complete"]).sum()),
+        }
+        for col in numeric:
+            values = pd.to_numeric(group[col], errors="coerce").dropna()
+            row[f"{col}_median"] = float(values.median()) if len(values) else None
+            row[f"{col}_p75"] = float(values.quantile(0.75)) if len(values) else None
+        if int(hours) == 168:
+            for col in [c for c in group.columns if c.startswith("first_up_") or c.startswith("first_down_")]:
+                values = pd.to_numeric(group[col], errors="coerce")
+                row[f"{col}_hit_count"] = int(values.notna().sum())
+                row[f"{col}_hit_rate_pct_of_all_episodes"] = float(values.notna().mean() * 100)
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
+    frozen = json.loads(preflight_metadata.read_text(encoding="utf-8"))
+    expected_by_asset = {x["asset"]: x for x in frozen["source_files"]}
+    all_episodes, all_paths, asset_metadata = [], [], []
+    for asset in ASSETS:
+        if asset not in expected_by_asset:
+            raise ValueError(f"Missing frozen preflight metadata for {asset}")
+        minute = load_and_validate_source(
+            data_dir / f"{asset}_USDT_USDT_1m.csv", expected_by_asset[asset]
+        )
+        episodes, paths, meta = process_asset(asset, minute)
+        meta["source_sha256"] = expected_by_asset[asset]["sha256"]
+        asset_metadata.append(meta)
+        all_episodes.extend(episodes)
+        all_paths.extend(paths)
+
+    output.mkdir(parents=True, exist_ok=True)
+    episodes_df = pd.DataFrame(all_episodes)
+    paths_df = pd.DataFrame(all_paths)
+    summary_df = summarize(paths_df)
+    episodes_df.to_csv(output / "phase1_uptrend_episode_ledger_v1.csv", index=False)
+    paths_df.to_csv(output / "phase1_uptrend_forward_paths_v1.csv", index=False)
+    summary_df.to_csv(output / "phase1_uptrend_forward_summary_v1.csv", index=False)
+    metadata = {
+        "study": "Phase 1 causal uptrend price-structure descriptive study V1",
+        "protocol": "docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md",
+        "assets": list(ASSETS),
+        "primary_label": "4H confirmed higher-high AND higher-low; two completed bars on each side of pivot",
+        "daily_context": "same confirmed-pivot rule on complete 1D bars; descriptive only",
+        "outcome_horizons_hours": list(HORIZONS_HOURS),
+        "favourable_first_passage_pct": list(FAVOURABLE_PCT),
+        "adverse_first_passage_pct": list(ADVERSE_PCT),
+        "fees_funding_execution_and_strategy_tests": "not included or authorized",
+        "asset_results": asset_metadata,
+        "episode_count": int(len(episodes_df)),
+        "path_row_count": int(len(paths_df)),
+        "summary_row_count": int(len(summary_df)),
+    }
+    (output / "run_metadata_v1.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    return metadata
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", required=True)
+    parser.add_argument("--preflight-metadata", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+    result = run(Path(args.data_dir), Path(args.output), Path(args.preflight_metadata))
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
