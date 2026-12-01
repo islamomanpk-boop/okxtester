@@ -1,0 +1,39 @@
+name: Phase 3 Paper Risk Policy V1 Tests
+
+on:
+  pull_request:
+    paths:
+      - "src/phase3_paper_risk_policy_v1.py"
+      - "tests/test_phase3_paper_risk_policy_v1.py"
+      - ".github/workflows/phase3-paper-risk-policy-tests.yml"
+  push:
+    branches: [paper-trading-v1]
+    paths:
+      - "src/phase3_paper_risk_policy_v1.py"
+      - "tests/test_phase3_paper_risk_policy_v1.py"
+      - ".github/workflows/phase3-paper-risk-policy-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase3-paper-risk-policy-v1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: |
+          python -m py_compile src/phase3_paper_risk_policy_v1.py
+          python -m py_compile tests/test_phase3_paper_risk_policy_v1.py
+      - name: Run isolated risk-policy guard tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_phase3_paper_risk_policy_v1.py" -v
