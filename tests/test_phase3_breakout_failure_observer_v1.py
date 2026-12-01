@@ -177,7 +177,7 @@ def test_checkpoint_restart_preserves_prior_close_without_duplicate_crossing():
     assert restored.events[0]["event_id"] == events[0]["event_id"]
 
 
-def test_expanding_prior_warmup_emits_no_crossing():
+def test_expanding_prior_warmup_preserves_raw_crossing_without_eligibility():
     observer = BreakoutContinuationObserver("BTC")
     warmup = context(SNAPSHOT_MS)
     warmup["threshold_p25"] = None
@@ -186,9 +186,29 @@ def test_expanding_prior_warmup_emits_no_crossing():
     warmup["threshold_calibration_start_ts_ms"] = None
     warmup["threshold_calibration_end_ts_ms"] = None
     observer.observe(bar(SNAPSHOT_MS, close=110), warmup)
-    assert observer.observe(
+    events = observer.observe(
         bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, close=111), warmup
-    ) == []
+    )
+    assert len(events) == 1
+    assert events[0]["event_type"] == "RAW_BREAKOUT_CROSSING"
+    assert events[0]["threshold_mature"] is False
+    assert events[0]["broad_eligible"] is False
+    assert events[0]["causal_cohort_label"] == "THRESHOLD_WARMUP"
+
+
+def test_regime_ineligible_crossing_is_preserved_and_separately_classified():
+    observer = BreakoutContinuationObserver("BTC")
+    ctx = context(SNAPSHOT_MS)
+    ctx["efficiency"] = 0.8
+    observer.observe(bar(SNAPSHOT_MS, close=110), ctx)
+    events = observer.observe(
+        bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, close=111), ctx
+    )
+    assert len(events) == 1
+    assert events[0]["event_type"] == "RAW_BREAKOUT_CROSSING"
+    assert events[0]["regime_eligible"] is False
+    assert events[0]["broad_eligible"] is False
+    assert events[0]["causal_cohort_label"] == "REGIME_INELIGIBLE"
 
 
 def test_future_or_unproven_context_is_rejected():
