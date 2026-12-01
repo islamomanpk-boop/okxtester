@@ -1,0 +1,51 @@
+name: Phase 3 Frozen Execution Scenario Reconciliation
+on:
+  push:
+    branches: [phase3-execution-validation-v1]
+    paths:
+      - "research/phase3_execution_scenario_reconciliation_v1.py"
+      - "tests/test_phase3_execution_scenario_reconciliation_v1.py"
+      - ".github/workflows/phase3-execution-scenario-reconciliation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase3-execution-scenario-reconciliation
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: phase3-execution-validation-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run synthetic reconciliation contract tests
+        run: python -m unittest discover -s tests -p "test_phase3_execution_scenario_reconciliation_v1.py" -v
+      - name: Download and verify frozen E0 E3 and E1 E2 path artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/e03 /tmp/e12 /tmp/reconciled
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15412151006/zip" -o /tmp/e03/source.zip
+          echo "8dc592fab14c1510fa178ee102d9441c4a1109d7f95b539f04c751735ee0939a  /tmp/e03/source.zip" | sha256sum --check
+          unzip -q /tmp/e03/source.zip -d /tmp/e03/unpacked
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15448839765/zip" -o /tmp/e12/source.zip
+          echo "c68fab548571cd9ce544b8caac003c25a4f715d01df91e99d15b1a179a942a82  /tmp/e12/source.zip" | sha256sum --check
+          unzip -q /tmp/e12/source.zip -d /tmp/e12/unpacked
+          E03_CSV="$(find /tmp/e03/unpacked -name 'phase3_stop_target_path_by_candidate_v1.csv' -print -quit)"
+          E12_CSV="$(find /tmp/e12/unpacked -name 'phase3_e1_e2_conditional_path_scenarios_v1.csv' -print -quit)"
+          test -n "${E03_CSV}"
+          test -n "${E12_CSV}"
+          python research/phase3_execution_scenario_reconciliation_v1.py --e03-csv "${E03_CSV}" --e12-csv "${E12_CSV}" --out-dir /tmp/reconciled
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-execution-scenario-reconciliation-${{ github.run_id }}
+          path: /tmp/reconciled/
+          if-no-files-found: error
+          retention-days: 30
