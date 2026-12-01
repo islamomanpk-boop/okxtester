@@ -1,0 +1,60 @@
+name: Phase 3 Threshold Seed Historical Parity
+
+on:
+  pull_request:
+    paths:
+      - "src/expanding_prior_threshold_v1.py"
+      - "src/phase3_range_context_v1.py"
+      - "scripts/verify_expanding_prior_threshold_artifact_v1.py"
+      - "scripts/build_phase3_threshold_seed_v1.py"
+      - ".github/workflows/phase3-threshold-seed-parity.yml"
+  push:
+    branches: [paper-trading-v1]
+    paths:
+      - "src/expanding_prior_threshold_v1.py"
+      - "src/phase3_range_context_v1.py"
+      - "scripts/verify_expanding_prior_threshold_artifact_v1.py"
+      - "scripts/build_phase3_threshold_seed_v1.py"
+      - ".github/workflows/phase3-threshold-seed-parity.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: phase3-threshold-seed-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download pinned G0-04 reconstruction artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: phase3-g0-04-causal-reconstruction-45756061179
+          run-id: 45756061179
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: g0_04_artifact
+      - name: Verify all selected historical thresholds
+        run: |
+          python -m py_compile src/expanding_prior_threshold_v1.py
+          python -m py_compile src/phase3_range_context_v1.py
+          python scripts/verify_expanding_prior_threshold_artifact_v1.py --canonical-root . --artifact-dir g0_04_artifact
+      - name: Build and verify five-asset prospective seed
+        run: |
+          python scripts/build_phase3_threshold_seed_v1.py --output /tmp/phase3_threshold_seed_v1.json
+          test -s /tmp/phase3_threshold_seed_v1.json
+      - name: Upload reproducible threshold seed
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-threshold-seed-v1
+          path: /tmp/phase3_threshold_seed_v1.json
+          if-no-files-found: error
+          retention-days: 90
