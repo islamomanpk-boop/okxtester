@@ -173,3 +173,17 @@ The manifest must be deterministic apart from separately stored build metadata; 
 The contract is specified. A first isolated implementation of direct 1M→15M/4H/1D aggregation, checkpoint/restore, and synthetic parity against the existing Phase 3 15M/4H aggregator is present and CI-tested (six tests passed on 2026-12-01). The warm-start package and historical bridge are **not yet built or accepted**. The actual historical CSV bytes are not present in the Git repository root, so a repository-only review cannot establish current bridge continuity. Next work is to implement a small deterministic aggregation/parity test module against synthetic fixtures and the existing Phase 3 aggregator, then locate and verify the historical/bridge data in the approved source store.
 
 **No collector runtime, continuous process, VPS data download, paper-order intent, modeled fill, PnL or live exchange action is authorized by this document.**
+## 10. Read-only VPS source audit result (2026-12-01)
+
+Private runner workflow [46702119660](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46702119660) completed successfully. It downloaded the five pinned canonical CSVs to runner temporary storage, read the existing VPS CSVs under `~/okx_market_data_v1/csv`, and uploaded only a 1.6 KB metadata JSON artifact. No VPS file was changed and no raw market data was uploaded.
+
+Results:
+- All five canonical historical files matched their frozen SHA-256 values.
+- Historical overlap had zero OHLC field mismatches and zero canonical `vol` versus VPS `volCcy` mismatches.
+- BTC, ETH, DOGE and AVAX had zero canonical-only rows and zero confirmed timestamp gaps in their VPS CSV sequences.
+- SOL had one canonical-only row, exactly the previously known 2026-08-28 08:30 UTC row; the SQLite lookup again reported `confirm=0`. The confirmed-only SOL CSV therefore has one internal confirmed-sequence gap. Do not promote this row to confirmed or silently repair the gap.
+- VPS CSV confirmed rows: BTC 578,022; ETH 578,051; SOL 578,080; DOGE 578,111; AVAX 578,141. Each CSV contained zero unconfirmed rows.
+- VPS CSV last confirmed candle opens were staggered: BTC 2026-11-25 09:41 UTC; ETH 10:10; SOL 10:40; DOGE 11:10; AVAX 11:40. The common five-asset confirmed coverage therefore ends no later than 2026-11-25 09:41 UTC.
+- The current project date is 2026-12-01. The CSV snapshot is stale for a prospective start today; a further bridge is required. A second read-only check of SQLite per-asset latest confirmed timestamps is pending and must not be assumed to extend the CSV coverage.
+
+**Warm-start consequence:** the frozen historical prefix is reproducible against the VPS snapshot, but this does not yet prove a continuous confirmed 1M bridge to the intended prospective start. The known SOL gap and the post-2026-11-25 stale tail must remain explicit. Do not build final detector warm-start states from this audit alone.
