@@ -63,11 +63,32 @@ The older `sideways_detector_original_v1.py` full-sample quantiles are retrospec
 
 Before any candidate generation is considered, perform a source-manifest reconciliation only:
 
-1. Reconcile the full accepted G0-05 `source_manifest.json` / `source_audit_report.json` from its retained canonical workflow artifact, including its final manifest ID and all input SHA-256 values. The selected threshold policy/population is no longer unknown: `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS`.
-2. Use the now-verified G0-04 threshold CSV SHA-256 `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d` as the exact historical threshold source. Do not regenerate it unless its original artifact expires or an independent byte-equivalence check requires it.
+1. The retained canonical G0-05 artifact now supplies the exact source manifest ID `8458ca73f07db7d3ff4517123dd0d6b33acb39e99174ecd39056b585a9988c82`, plus report and ledger hashes; no further historical source audit is needed absent a specific defect.
+2. Use the verified G0-04 threshold CSV SHA-256 `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d` and selected `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS` policy. Do not regenerate it unless an independent byte-equivalence check requires it.
 3. Build synthetic state-machine fixtures for prospective rejection boundary-test identity and breakout/failure lifecycle, including gap/restart and exact half-open endpoints. Then prove a prequential threshold state machine produces exact per-snapshot values equivalent to the pinned artifact before enabling any prospective family.
 4. Keep any family disabled if a source hash, threshold policy, snapshot, or event identity cannot be reconciled exactly.
 
 ## 6. Explicit non-goals
 
 No candidate ledger, candidate availability event, order intent, paper order, modelled fill, venue fill, stop/target, trade, PnL, profitability claim, Gate 0/2 pass, strategy selection, or live readiness is produced by this audit.
+
+
+## 3A. Retained G0-05 canonical artifact — exact manifest reconciled
+
+The successful canonical build workflow run `46150045661` was located. Its artifact `15265023491` (`phase3-g0-05-canonical-candidate-ledger-46150045661`) is still available through `2026-12-28T13:32:14Z`; GitHub artifact ZIP digest is `0b9464cbeda0a513cea915aae78a1c43aab2b5563448a0e19b247c02b4081935`. The artifact was downloaded and its reports inspected.
+
+Verified identities from that canonical artifact:
+
+- Source manifest schema: `G0_05_COMPLETE_SOURCE_MANIFEST_V2`.
+- Exact source manifest ID (SHA-256 of canonical pretty-printed manifest plus final newline): `8458ca73f07db7d3ff4517123dd0d6b33acb39e99174ecd39056b585a9988c82`.
+- `source_audit_report.json` SHA-256: `3f8b9f6baf39e7405de241e61ef1f0c304c95371eb867fce4aa301f2c3c20ddb`.
+- `source_manifest.json` SHA-256: `8458ca73f07db7d3ff4517123dd0d6b33acb39e99174ecd39056b585a9988c82` (matches the manifest ID).
+- `independent_source_verification.json` SHA-256: `964716b8acf907198fed3138ff62a13dc16adfd750f5c6b391490cfbf620b8e3`; status `INDEPENDENT_SOURCE_IDENTITY_AND_LIFECYCLE_PASS`.
+- `g0_05_canonical_build_report.json` SHA-256: `95f755d81ed2eb7ef685a199751f2f844f4a1ab8cbf00e0c76d45e4cf16a17d8`; status `G0_05_REAL_CANONICAL_CANDIDATE_LEDGER_BUILD_AND_VALIDATION_PASS`.
+- `g0_05_postbuild_review_report.json` SHA-256: `75d1002632a640c711bf2db374f78e3d1ce6ea18ee7e53535e5b069c758b4c2f`; status `G0_05_POST_BUILD_EVIDENCE_REVIEW_PASS`.
+- Canonical ledger: 4,947 rows / 60 fields; JSONL SHA-256 `387d376bc269587de6fb48686641cd27e885a2d3bd6c6a8ae96a9a9dd61333d8`; CSV SHA-256 `325c714e5923612a711d18a855d1540e1f59b27d26d65636ebabd7578c81bb43`.
+- All 932 failed-breakout source links independently validated; aggregate dispositions remain 2,856 eligible for further validation, 1,884 rejected, 207 expired, 0 censored.
+
+The canonical source manifest and report explicitly bind the G0-04 artifact ZIP digest and every source file's Git blob SHA-1 / SHA-256 / size / row count / schema. The source report recomputes all six G0-04 policy/population variants (15,594 threshold-event joins); the accepted G0-05 disposition builder selects `EXPANDING_PRIOR` + `UNIQUE_4H_FEATURE_ROWS` for rejection and breakout families. The independent verifier separately recomputes source identities, lifecycle and source links.
+
+**Important distinction:** G0-05's canonical historical ledger build and independent review are accepted historical evidence. They do not prove that a prospective streaming implementation has already matched those outputs. The source manifest ID is run-specific and must be treated as an immutable historical reference, not reused as the identity of a future prospective data stream.
