@@ -28,8 +28,9 @@
 - Cancel at the earliest of 60 minutes, source expiry, or already-defined family-aware invalidation.
 - Run three separately labelled limit-fill scenarios:
   1. UNFILLED_LOWER_BOUND: no passive limit touch is assumed filled.
-  2. TOUCH_UPPER_BOUND: any eligible OHLC touch is assumed filled at the limit price; explicitly optimistic and not execution evidence.
+  2. TOUCH_UPPER_BOUND: a clean OHLC touch is assumed filled at the limit price; explicitly optimistic and not execution evidence.
   3. PENETRATION_PROXY: require price to trade strictly through the limit during an eligible 1m candle; assume fill at the limit price for sensitivity only. This is still not queue/liquidity evidence.
+- The touch/penetration scenarios exclude OPEN_THROUGH_LIMIT and TOUCH_AND_INVALIDATION_SAME_BAR; those remain separate unresolved states.
 - OPEN_THROUGH_LIMIT remains a separate state; do not silently count it as a passive fill. Report as marketable-at-open / execution-unknown.
 - TOUCH_AND_INVALIDATION_SAME_BAR is AMBIGUOUS_ENTRY and excluded from baseline fill count; do not infer which occurred first.
 - Preserve exact NONE, OPEN_THROUGH_LIMIT and TOUCH_AND_INVALIDATION_SAME_BAR counts from the source opportunity artifact.
@@ -39,7 +40,7 @@
 - Use only predeclared stop/target geometries in the frozen path artifact. No outcome-driven parameter changes.
 - Stop trigger is an OHLC proxy, not a claim about OKX trigger-price source. If the 1m open is already beyond the stop, classify STOP_GAP and use the adverse open as modelled trigger reference before the existing slippage assumption. Otherwise use the stop level as trigger reference.
 - Exact stop-open touch remains distinct from strict gap-through and ordinary intrabar touch.
-- Target limit touch is not a confirmed fill. Preserve TARGET_TOUCH_UNVERIFIED and TARGET_OPEN_THROUGH_UNVERIFIED. Later price movement after target touch is reported only in the explicit target-unfilled counterfactual scenario.
+- Target limit touch is not a confirmed fill. Preserve TARGET_TOUCH_UNVERIFIED and TARGET_OPEN_THROUGH_UNVERIFIED. For sensitivity, keep two target scenarios separate: TARGET_TOUCH_UPPER_BOUND assumes a clean first touch fills at the limit (optimistic); TARGET_UNFILLED_COUNTERFACTUAL leaves the order unfilled and continues scanning strictly after the target-touch candle. Open-through target events remain unresolved and are not silently filled.
 - If stop and target are both touched in one 1m candle, classify SAME_BAR_BARRIER_AMBIGUITY. Do not infer intrabar order. If needed, report stop-first and target-first as separate bounds; neither is the observed sequence.
 - Do not assume a stop touch executes at stop price, or a target touch fills at target price, outside explicitly named proxy scenarios.
 
@@ -55,7 +56,7 @@
 
 Entry: MARKET_REFERENCE_ENTRY_PROXY; CONFIRMATION_ENTRY_PROXY; LIMIT_TOUCH_UPPER_BOUND; LIMIT_PENETRATION_PROXY; UNFILLED_LIMIT; OPEN_THROUGH_LIMIT_UNVERIFIED; AMBIGUOUS_ENTRY; INVALIDATED; EXPIRED; NO_CONFIRMATION.
 
-Exit/path: STOP_TOUCH_UNVERIFIED; STOP_OPEN_TOUCH_UNVERIFIED; STOP_GAP; TARGET_TOUCH_UNVERIFIED; TARGET_OPEN_THROUGH_UNVERIFIED; SAME_BAR_BARRIER_AMBIGUITY; NO_BARRIER_BY_HORIZON; EXPIRED; DATA_GAP_CENSORED; SOURCE_END_CENSORED.
+Exit/path: STOP_TOUCH_UNVERIFIED; STOP_OPEN_TOUCH_UNVERIFIED; STOP_GAP; TARGET_TOUCH_UPPER_BOUND; TARGET_UNFILLED_COUNTERFACTUAL; TARGET_OPEN_THROUGH_UNVERIFIED; SAME_BAR_BARRIER_AMBIGUITY; NO_BARRIER_BY_HORIZON; EXPIRED; DATA_GAP_CENSORED; SOURCE_END_CENSORED.
 
 Every output row must carry candidate ID, source event ID, asset, family, side, entry method, fill scenario, stop model, target model, activation timestamp, reference/trigger price, event timestamp, expiry/censor reason, overlap cluster and repeated-signal group.
 
