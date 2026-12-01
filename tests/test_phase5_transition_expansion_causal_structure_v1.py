@@ -7,7 +7,7 @@ from research.phase5_transition_expansion_causal_structure_v1 import label_expan
 def synthetic_closes(last_changes):
     # First 540 returns create the frozen 540-observation RV history;
     # the final 24 linear price changes define the current ER/direction.
-    prior=np.tile([0.0001,-0.0001],270)
+    prior=np.tile([0.000001,-0.000001],270)
     increments=np.asarray(last_changes,dtype=float)
     start=1000.0
     base=start*np.exp(np.r_[0.0,np.cumsum(prior)])
