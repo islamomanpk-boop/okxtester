@@ -131,7 +131,7 @@ def run(e03_csv, e12_csv, out_dir):
         overall[(row["entry_method"], row["fill_scenario"])].update({
             "family_asset_side_cells": 1,
             "valid_geometry_rows": row["valid_geometry_rows"],
-            "overlap_clusters": row["overlap_clusters"],
+            "sum_cell_overlap_cluster_memberships": row["overlap_clusters"],
             "cluster_stop_first": row["cluster_stop_first"],
             "cluster_target_first": row["cluster_target_first"],
             "cluster_no_barrier": row["cluster_no_barrier"],
