@@ -74,3 +74,15 @@ This is an artifact-to-artifact historical reference reconciliation. It did not 
 - Historical reference data remains test evidence only. The prospective engine consumes verified prospective candle-ledger records only.
 
 Next step: complete the isolated historical-reference parity harness, then review Stage 2 acceptance before starting Stage 3 paper-order protocol work.
+
+## 6. Validation refresh — 2026-12-01 15:10 UTC
+
+The replay-checkpoint test initially failed because the test called the engine's instance method `_ledger_event` as an unbound class method. The test fixture was corrected to bind the method on a lightweight instance; no candidate-engine production logic or accepted family definitions were changed.
+
+- Test correction commit: `08020bc65abd850e9ea0a305bb0d59ad9f6d1cb7`.
+- Workflow-trigger recovery: the Phase 3 workflow now also supports `workflow_dispatch`; push-based path filtering remains enabled.
+- Exact validation run: [46675738002](https://github.com/islamomanpk-boop/okxtester/actions/runs/46675738002) — **SUCCESS** on workflow head `e988476e8eb386079cfd03feb706e83826e40785`.
+- All 17 workflow steps completed successfully, including prospective engine tests, replay runner tests, replay checkpoint safety, and four-family observation adapter tests.
+- The earlier collector/evidence-ledger workflow [46673661274](https://github.com/islamomanpk-boop/okxtester/actions/runs/46673661274) remains green on its tested source revision; no collector production source changed in this validation refresh.
+
+**Interpretation:** This closes the current synthetic CI validation defect only. It does not complete the bounded historical-reference parity harness in Section 4. Stage 2 remains **NOT FORMALLY ACCEPTED**; no live capture, paper orders, fills, PnL, Gate 0 promotion, or trading authorization is implied.
