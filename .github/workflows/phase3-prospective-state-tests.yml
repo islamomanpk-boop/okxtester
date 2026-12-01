@@ -97,6 +97,8 @@ jobs:
             --name phase3-g0-05-canonical-candidate-ledger-46150045661 \
             --dir /tmp/phase3-g005
           echo "39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d  /tmp/phase3-g004/causal_thresholds_by_context.csv" | sha256sum -c -
+          echo "d8c5958f74b4fe4b75b876eb057642a2dae56167c7fc616764d170983901df20  /tmp/phase3-g004/unique_raw_crossing_events_with_six_variants.csv" | sha256sum -c -
+          echo "387d376bc269587de6fb48686641cd27e885a2d3bd6c6a8ae96a9a9dd61333d8  /tmp/phase3-g005/canonical/g0_05_canonical_candidate_ledger.jsonl" | sha256sum -c -
           echo "325c714e5923612a711d18a855d1540e1f59b27d26d65636ebabd7578c81bb43  /tmp/phase3-g005/canonical/g0_05_canonical_candidate_ledger.csv" | sha256sum -c -
           python scripts/reconcile_phase3_g0_05_historical_reference_v1.py \
             --g004-dir /tmp/phase3-g004 \
