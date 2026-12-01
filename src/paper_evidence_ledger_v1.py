@@ -25,6 +25,9 @@ ALLOWED_EVENT_TYPES = {
     *CANDIDATE_EVENT_TYPES,
 }
 PAPER_FILL_BASES = {"MODELLED", "VENUE_PAPER", "SYNTHETIC_TEST"}
+# Stage 3/5 gates are not accepted yet; keep event names readable for audit,
+# but prohibit writing order-lifecycle records until a separately approved gate exists.
+ORDER_LIFECYCLE_RECORDING_ENABLED = False
 
 
 def utc_now() -> str:
@@ -136,6 +139,8 @@ class PaperEvidenceLedger:
     ) -> dict[str, Any]:
         if event_type not in ALLOWED_EVENT_TYPES:
             raise ValueError(f"Unsupported event_type: {event_type}")
+        if event_type in {"order_intent", "order_state", "paper_fill"} and not ORDER_LIFECYCLE_RECORDING_ENABLED:
+            raise ValueError("Order lifecycle recording is disabled pending separate Stage 3/5 approval")
         if not isinstance(payload, dict):
             raise ValueError("payload must be a JSON object")
         if instrument is not None and (not isinstance(instrument, str) or not instrument.strip()):
@@ -309,6 +314,8 @@ class PaperEvidenceLedger:
         """
         if not isinstance(event_id, str) or not event_id.strip():
             raise ValueError("append_idempotent requires a non-empty deterministic event_id")
+        if event_type in {"order_intent", "order_state", "paper_fill"} and not ORDER_LIFECYCLE_RECORDING_ENABLED:
+            raise ValueError("Order lifecycle recording is disabled pending separate Stage 3/5 approval")
         if event_id not in self._event_ids:
             return self.append(
                 event_type, payload, event_time_utc=event_time_utc,
