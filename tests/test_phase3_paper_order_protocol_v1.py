@@ -96,6 +96,35 @@ class PaperOrderProtocolTests(unittest.TestCase):
             "EXPIRED",
         )
 
+    def test_earlier_source_expiry_wins_over_later_invalidation(self):
+        self.assertEqual(
+            classify_order_readiness(
+                "E1", signal_available_at_ms=1000, observation_at_ms=9000,
+                source_expiry_at_ms=5000, family_invalidation_at_ms=8000,
+                max_wait_ms=10000,
+            ),
+            "EXPIRED",
+        )
+
+    def test_earlier_timeout_wins_over_later_invalidation(self):
+        self.assertEqual(
+            classify_order_readiness(
+                "E2", signal_available_at_ms=1000, observation_at_ms=9000,
+                family_invalidation_at_ms=8000, max_wait_ms=3000,
+            ),
+            "EXPIRED",
+        )
+
+    def test_invalidation_wins_when_it_sets_earliest_expiry(self):
+        self.assertEqual(
+            classify_order_readiness(
+                "E1", signal_available_at_ms=1000, observation_at_ms=9000,
+                source_expiry_at_ms=10000, family_invalidation_at_ms=5000,
+                max_wait_ms=20000,
+            ),
+            "INVALIDATED",
+        )
+
     def test_e0_e3_are_reference_proxies_not_fills(self):
         self.assertEqual(
             classify_order_readiness("E0", signal_available_at_ms=1000, observation_at_ms=1000),
