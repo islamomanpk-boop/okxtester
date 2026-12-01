@@ -1444,3 +1444,15 @@ The user delegated the decision after the recommendation to close the bounded re
 Gate 0 remains CONDITIONAL HOLD / NOT PASSED; Gate 1 COMPLETE; Gate 2 NOT FORMALLY COMPLETE; Gate 3 PARTIAL; Gate 4 PARTIAL; Gate 5 NOT COMPLETE; Gates 6–7 NOT RUN. No verified fills, execution-grade replay, realized PnL, expectancy, profitability, live readiness, or selected strategy is established. Resistance rejection remains FOLLOW-UP RESEARCH CANDIDATE ONLY.
 
 The full trading-system Phase 3 scope is deferred, not deleted. Stop broad repeated fee/funding/L2/trigger-provenance and entry/stop/target variant searches absent concrete material new evidence. Phase 1 is next in the agreed sequence but has not been started by this closeout; it requires a separate protocol kickoff.
+
+
+## 13.3 Resistance-rejection executable strategy test — 2026-12-01
+
+- Protocol: docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_executable_strategy_test_protocol_v1.md.
+- Results: docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_strategy_test_results_v1.md.
+- Workflow 46581447699 SUCCESS; 8/8 tests passed; artifact 15454773066; digest sha256:e71bc7e0107e92bc6f9ed35c4b76ad9ee25f212b55d00b1b65abe6d381701ac4.
+- 563 frozen resistance-rejection candidates / 243 clusters; 491 E3 3m confirmations / 72 no-confirmations. Five assets used the frozen 569,125-row common 1m intersection.
+- Seven fixed variants: common 0.75% stop / 1.50% target across all assets; signal-high, upper-boundary and outer-of-both structural stops, each paired with 1R and 1.5R targets.
+- All seven combined five-asset independent-ledger results were negative. Common fixed baseline: 421 trades, -$136.25 across $5,000 total ring-fenced starting equity (-2.73%), expectancy -0.0648R, profit factor 0.85. Structural variants: -5.00% to -8.65%. No variant was positive across all five assets.
+- Fees/slippage included (0.05% taker each side; 2 bps each side); funding excluded. Results are before funding, not verified fills, not shared-capital portfolio results and not OOS validation. Drawdown uses closed trades only.
+- **Disposition:** do not promote or tune this resistance-rejection specification further. This user-authorized bounded test supersedes the previous no-PnL exclusion only for this one test; Gate 0 remains CONDITIONAL HOLD and no live-readiness or profitability claim is made.
