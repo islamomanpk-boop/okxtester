@@ -1,0 +1,49 @@
+name: Prospective Phase 3 State Components
+
+on:
+  pull_request:
+    paths:
+      - "src/phase3_rejection_boundary_state_v1.py"
+      - "src/expanding_prior_threshold_v1.py"
+      - "tests/test_phase3_rejection_boundary_state_v1.py"
+      - "tests/test_expanding_prior_threshold_v1.py"
+      - "requirements-paper-research-tests.txt"
+      - ".github/workflows/phase3-prospective-state-tests.yml"
+  push:
+    branches: [paper-trading-v1]
+    paths:
+      - "src/phase3_rejection_boundary_state_v1.py"
+      - "src/expanding_prior_threshold_v1.py"
+      - "tests/test_phase3_rejection_boundary_state_v1.py"
+      - "tests/test_expanding_prior_threshold_v1.py"
+      - "requirements-paper-research-tests.txt"
+      - ".github/workflows/phase3-prospective-state-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prospective-phase3-state-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test-only dependency
+        run: python -m pip install -r requirements-paper-research-tests.txt
+      - name: Compile
+        run: |
+          python -m py_compile src/phase3_rejection_boundary_state_v1.py
+          python -m py_compile src/expanding_prior_threshold_v1.py
+          python -m py_compile tests/test_phase3_rejection_boundary_state_v1.py
+          python -m py_compile tests/test_expanding_prior_threshold_v1.py
+      - name: Run rejection state-machine equivalence tests
+        run: python -m unittest discover -s tests -p "test_phase3_rejection_boundary_state_v1.py" -v
+      - name: Run expanding-prior threshold tests
+        run: python -m unittest discover -s tests -p "test_expanding_prior_threshold_v1.py" -v
