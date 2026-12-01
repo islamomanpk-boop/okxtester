@@ -97,6 +97,7 @@
   "path_row_count": 2040,
   "summary_row_count": 25,
   "calendar_coverage_row_count": 342,
+  "daily_context_summary_row_count": 15,
   "overlap_diagnostics": {
     "episode_intervals_compared": 408,
     "cross_asset_overlapping_episode_pairs": 566,
