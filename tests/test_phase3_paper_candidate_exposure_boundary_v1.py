@@ -70,7 +70,7 @@ class CandidateExposureBoundaryTests(unittest.TestCase):
         bad=exposure(asset="ETH",direction="SHORT",cluster="other")
         with patch("src.phase3_paper_candidate_exposure_boundary_v1.validate_candidate_event"):
             result=assess_candidate_exposure_boundary([candidate()],[bad],policy())
-        self.assertEqual(sum("does not match" in e for e in result["errors"]),3)
+        self.assertEqual(sum("does not match" in e for e in result["errors"]),4)
 
     def test_candidate_without_finalized_cluster_blocks_even_with_position(self):
         c=candidate(); c["overlap_cluster_id"]=""
