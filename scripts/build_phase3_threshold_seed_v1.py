@@ -19,7 +19,7 @@ def main() -> int:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("data/phase3_threshold_seed_v1.json"),
+        default=Path.home() / "okx_paper_evidence_v1" / "phase3_threshold_seed_v1.json",
     )
     parser.add_argument("--skip-git-blob-check", action="store_true")
     args = parser.parse_args()
