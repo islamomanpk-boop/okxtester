@@ -68,7 +68,7 @@ class StrategyTest(unittest.TestCase):
         b=Bars(rows)
         result=strategy.simulate(b,0,0,100.0,110.0,90.0,1000.0)
         self.assertEqual(result["exit_reason"],"TIME_EXIT_240M")
-        self.assertEqual(result["holding_minutes"],239)
+        self.assertEqual(result["holding_minutes"],240)
 
     def test_data_gap_censors_instead_of_bridging(self):
         rows=[(0,100.0,100.2,99.8,100.0),(2*strategy.MINUTE,100.0,100.2,99.8,100.0)]
