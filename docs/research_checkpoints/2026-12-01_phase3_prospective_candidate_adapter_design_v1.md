@@ -31,13 +31,14 @@ The 4h snapshot validity interval is half-open. A rejection must use the exact s
 
 **B. Range context layer**
 - Reconstruct the frozen original sideways detector feature set on complete 4h contexts only.
+- Apply strict/broad context eligibility prospectively from the causal expanding-prior thresholds at each snapshot. Never use the historical feature CSV's `width_p25_pct` / `width_p40_pct` columns as a live filter: the historical detector computed those values from full-sample quantiles.
 - Attach a context only at its recorded availability timestamp; enforce half-open validity.
 - Use the exact G0-05-selected `EXPANDING_PRIOR` / `UNIQUE_4H_FEATURE_ROWS` threshold rule. Historical artifact: `causal_thresholds_by_context.csv`, SHA-256 `39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d`; source manifest ID `8458ca73f07db7d3ff4517123dd0d6b33acb39e99174ecd39056b585a9988c82`. The new prequential state helper is implemented, but must be proven equivalent before production use.
 - Require at least 180 prior fully covered contexts (exactly 16 completed 15m rows per 4h context); include only strictly earlier unique 4h feature rows in calibration. Preserve calibration start/end, count, policy and population IDs.
 - Keep frozen upper/lower boundary, channel width, efficiency, overlap, snapshot ID and source hashes with each event.
 
 **C. Family lifecycle layer**
-- Rejection: preserve the immutable source boundary-test identity and first qualifying strong rejection. Do not replace expired snapshot context with a newer snapshot.
+- Rejection: run the immutable boundary-test state machine only within snapshots admitted by the causal strict/broad regime screen; preserve physical identity and first qualifying strong rejection. Do not replace expired snapshot context with a newer snapshot.
 - Breakout: preserve every unique raw crossing identity and exact frozen context. Do not merge retest execution hypotheses into candidate identity.
 - Failed breakout: link only to a valid prospective breakout candidate; evaluate completed 15m closes against its immutable original boundary for the strict half-open 12h window.
 - Preserve overlap and repeated-signal group IDs as metadata; neither group may filter or delete candidates.
@@ -90,4 +91,4 @@ The 4h snapshot validity interval is half-open. A rejection must use the exact s
 
 This design does not select E0/E1/E2/E3 entry arms, choose fill semantics, choose stop/target geometry, set risk budgets or concurrency caps, emit order intents, model fills, calculate PnL, select a strategy, pass Gate 0/2, or authorize live/demo exchange orders.
 
-**Next authorized engineering task:** implement and test the prospective rejection boundary-test state machine, then compare the prequential threshold helper against the pinned historical G0-04 table. Source provenance and exact threshold selection are now identified; prospective equivalence remains unproven. Do not connect this work to continuous capture or paper-order generation yet.
+**Next authorized engineering task:** first perform the bounded historical rejection population-selection reconciliation (retrospective full-sample screen versus prospective causal expanding-prior screen). In parallel, compare the prequential threshold helper against the pinned G0-04 table. Only then implement the prospective rejection boundary-test state machine. Do not connect this work to continuous capture or paper-order generation yet.
