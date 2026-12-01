@@ -32,8 +32,9 @@ def rejection_repeated_signal_group_id(
         raise DependenceMetadataError("snapshot_index and segment_id must be integers") from exc
     if snapshot_index < 0 or segment_id < 0:
         raise DependenceMetadataError("snapshot_index and segment_id cannot be negative")
+    # G0-05 canonical rejection group IDs preserve lowercase source direction.
     return (
-        f"{asset}|rejection|{direction}|snapshot_{snapshot_index}|segment_{segment_id}"
+        f"{asset}|rejection|{direction.lower()}|snapshot_{snapshot_index}|segment_{segment_id}"
     )
 
 
