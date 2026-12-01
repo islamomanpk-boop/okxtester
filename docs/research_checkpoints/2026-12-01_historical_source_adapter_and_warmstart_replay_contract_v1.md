@@ -202,3 +202,12 @@ VPS CSV snapshot is available, using the already verified private bridge
 artifact. Then compare output bars against the independent Phase 3 15M/4H
 aggregator and frozen 1D batch aggregation before creating detector warm-start
 snapshots. This remains offline research replay only.
+
+
+CI acceptance for the replay runner and pinned-manifest gate: run
+[46708666790](https://github.com/islamomanpk-boop/okxtester/actions/runs/46708666790)
+completed SUCCESS on code commit `03887cfa34e7d97788e5f7f657f168e074af92d3`.
+It compiled the replay runner and executed 8 unified aggregation tests, 3
+historical CSV adapter tests, and 4 replay-manifest tests (15 total). This
+validates the isolated code paths and manifest rejection rules; it is not a
+substitute for the full five-asset source replay.
