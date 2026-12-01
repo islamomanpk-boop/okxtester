@@ -1,6 +1,11 @@
 {
   "study": "Phase 1 causal uptrend price-structure descriptive study V1",
   "protocol": "docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md",
+  "protocol_commit_sha": "39123a9de6093e2aa89cc2ea9ee6572fca0dd37d",
+  "code_commit_sha": "a7a2bb91ed77b9e495eb5a8c1bfe0f586fe6ad87",
+  "preflight_metadata_sha256": "aa72e75f4b3a770e8595ba46277d3f897e034370b972b3b408d20060a0423049",
+  "workflow_run_id": "46588313620",
+  "workflow_run_url": "https://github.com/islamomanpk-boop/okxtester/actions/runs/46588313620",
   "assets": [
     "BTC",
     "ETH",
@@ -42,7 +47,9 @@
       "bullish_episodes": 83,
       "daily_bullish_bars": 127,
       "data_end_available_ts_ms": 1795089600000,
-      "source_sha256": "3afab3d60387c87fc4b96f54911538fea6bbb7682b2e18001537bc4359da6633"
+      "source_sha256": "3afab3d60387c87fc4b96f54911538fea6bbb7682b2e18001537bc4359da6633",
+      "source_first_ts_ms": 1760950200000,
+      "source_last_ts_ms": 1795097640000
     },
     {
       "asset": "ETH",
@@ -54,7 +61,9 @@
       "bullish_episodes": 91,
       "daily_bullish_bars": 129,
       "data_end_available_ts_ms": 1795089600000,
-      "source_sha256": "8a2924bcb23bd5963cd1c46b8871475ff7ff4a3c8d8bed6325dbd406ec0552d2"
+      "source_sha256": "8a2924bcb23bd5963cd1c46b8871475ff7ff4a3c8d8bed6325dbd406ec0552d2",
+      "source_first_ts_ms": 1760950200000,
+      "source_last_ts_ms": 1795097640000
     },
     {
       "asset": "SOL",
@@ -66,7 +75,9 @@
       "bullish_episodes": 78,
       "daily_bullish_bars": 97,
       "data_end_available_ts_ms": 1795089600000,
-      "source_sha256": "8ed0a2efade22a11aa50f4511cdab3d32f438759f7acd7819ccbe41ab92ac0b3"
+      "source_sha256": "8ed0a2efade22a11aa50f4511cdab3d32f438759f7acd7819ccbe41ab92ac0b3",
+      "source_first_ts_ms": 1760950200000,
+      "source_last_ts_ms": 1795097700000
     },
     {
       "asset": "DOGE",
@@ -78,7 +89,9 @@
       "bullish_episodes": 81,
       "daily_bullish_bars": 75,
       "data_end_available_ts_ms": 1795089600000,
-      "source_sha256": "eabf087b1a782d316fa1560b10fc4ee7adfc0adb426ef3d1158dc18c248c40f4"
+      "source_sha256": "eabf087b1a782d316fa1560b10fc4ee7adfc0adb426ef3d1158dc18c248c40f4",
+      "source_first_ts_ms": 1760950200000,
+      "source_last_ts_ms": 1795097700000
     },
     {
       "asset": "AVAX",
@@ -90,7 +103,9 @@
       "bullish_episodes": 75,
       "daily_bullish_bars": 79,
       "data_end_available_ts_ms": 1795089600000,
-      "source_sha256": "44ac7db951247a374aecba845336517b82b2655489920d62ec70f9b02fccdfd5"
+      "source_sha256": "44ac7db951247a374aecba845336517b82b2655489920d62ec70f9b02fccdfd5",
+      "source_first_ts_ms": 1760950200000,
+      "source_last_ts_ms": 1795097760000
     }
   ],
   "episode_count": 408,
