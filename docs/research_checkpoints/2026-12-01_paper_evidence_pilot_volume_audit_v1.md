@@ -81,3 +81,39 @@ Validation: **8/8 V2 unit tests passed**, including hash-chained ledger append/v
 - [Existing paper-ledger tests — 46610784296](https://github.com/islamomanpk-boop/okxtester/actions/runs/46610784296)
 
 **Not yet complete:** the compactor is not yet wired into the WebSocket capture loop. No 30-minute V2 capture has run, no V2 storage rate has been measured, and no continuous/scheduled service is approved. The V1 recorder and its successful artifact remain unchanged.
+
+
+## V2 bounded 30-minute VPS pilot — completed 2026-12-01
+
+Private operations workflow: [run 46611417999](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46611417999). All workflow steps passed, including preflight tests, 30-minute capture, ledger verification, resource reporting, artifact upload and NTFY notification.
+
+Artifact: `paper-evidence-v2-30m-pilot-46611417999` (7,205,709-byte ZIP; raw JSONL 24,232,694 bytes).
+
+Observed capture:
+- 1,800 seconds requested; 30m19s total process elapsed.
+- Five instruments: BTC, ETH, SOL, DOGE, AVAX.
+- 150 confirmed 1m candles (30 per instrument); 10,054 interim candle updates omitted.
+- 56,015 ticker rows observed; 9,005 ticker snapshots retained (latest exchange timestamp per instrument-second).
+- 121,223 trade rows observed and processed; 6,712 deterministic one-second aggregate records written; zero duplicate trade IDs and zero invalid rows.
+- 15,717 market_snapshot events total = 9,005 ticker snapshots + 6,712 trade aggregates.
+- 22 connection lifecycle/ack records, 5 instrument metadata records, 0 connection gaps, 0 capture errors.
+- 15,894 total ledger records. Independent local re-verification of every JSONL line confirmed contiguous sequence IDs, unique event IDs, previous-hash links and SHA-256 event hashes; final head hash: `f881bba59db2e2fb1713189727d9e9c3ca81fe19030fa4081e5912f8fcf019c5`.
+
+Resource observations:
+- Max RSS reported by `/usr/bin/time -v`: 190,536 KiB (~186 MiB).
+- VPS available RAM: 525 MiB before / 496 MiB after; swap 780 KiB before / 11 MiB after.
+- VPS root disk: 7.2 GiB used before / 7.3 GiB after, 16 GiB available both snapshots.
+- Pilot evidence directory: 24 MiB.
+
+Storage comparison with V1 pilot:
+- V1 raw pilot: 23,465,178 bytes / 300 seconds = 78,217 bytes/s, approximately 6.30 GiB/day at the observed rate.
+- V2 compact pilot: 24,232,694 bytes / 1,800 seconds = 13,463 bytes/s, approximately 1.08 GiB/day at the observed rate.
+- Measured reduction: approximately 82.8%.
+- At the observed V2 rate, a 2 GiB cap would be reached in approximately 44.3 hours if capture ran continuously without rotation.
+
+Interpretation and disposition:
+- V2 compaction is validated for this bounded sample; integrity and resource use passed.
+- The pilot is a successful engineering/data-capture test, not evidence of strategy performance, fills, profitability, or live readiness.
+- **Do not enable continuous capture yet.** 1.08 GiB/day remains too much for an unattended long-running service on this VPS without an explicit retention/rotation policy and further event reduction. Keep bounded, manually/one-shot initiated runs only for now.
+- Trade aggregates are transformed one-second observations, not raw tick-level evidence. V2 intentionally does not preserve every original trade payload.
+- Next: freeze this pilot result; assess whether ticker cadence can be reduced and whether all trade aggregates are necessary for the causal research questions; define retention/rotation and recovery policy before any persistent service. Then proceed to causal signal adapter; paper-order protocol remains a separate future stage.
