@@ -679,3 +679,10 @@ Results checkpoint: `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_
 This is the first descriptive pass under the frozen two-left/two-right 4H pivot definition, not a Phase 1 closeout or strategy test. Median episode duration was 20–24 hours. Most episodes began while daily structure was not bullish. Seven-day +5%/+7%/+10% first-passage rates and adverse excursions are reported separately by asset; median seven-day close returns were negative across all five assets. Cross-asset overlap is material (566 overlapping episode pairs; peak concurrent episodes five).
 
 **Next:** independently review event timing, aggregation and summary formulas; then decide whether this structural label is adequate for Phase 1 descriptive research. Do not optimize pivots or infer executable performance.
+
+
+## 19. Phase 1 independent detector reconstruction — 2026-12-01
+
+**Status: PASS — 408/408 episodes independently reproduced; zero field mismatches.** Checkpoint: `docs/research_checkpoints/2026-12-01_phase1_independent_detector_reconstruction_v1.md`. Workflow [46590608893](https://github.com/islamomanpk-boop/okxtester/actions/runs/46590608893) succeeded. A separate standard-library implementation rebuilt complete epoch-aligned 4H/1D candles from all five frozen 1M source files and independently recreated the pivot labels and episode ledger. Source hashes and row counts matched the frozen preflight. All 24 event-ledger fields matched: 408 archived and 408 independent episodes; no missing or extra episodes; zero mismatches. Machine report: `reports/phase1_uptrend_research_v1/independent_detector_audit_v1/reconstruction_report_v1.json`.
+
+This closes the independent detector-reconstruction check for the frozen Phase 1 V1 definition. The latest original descriptive workflow is [46588700003](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588700003), 10/10 synthetic tests passed. Phase 1 itself remains open; no strategy or execution validation is implied. Next: continue with the next predeclared descriptive anatomy question, keeping the pivot rule frozen and avoiding repeat source, fee or funding audits absent new evidence.
