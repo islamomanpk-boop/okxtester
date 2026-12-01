@@ -95,7 +95,7 @@ def iter_verified_confirmed_csv(
             if ts <= 0 or ts % MINUTE_MS:
                 raise CandleAggregationError(f"unaligned timestamp at line {line_number}")
             if previous_ts is not None and ts - previous_ts != MINUTE_MS:
-                if (ts - previous_ts <= MINUTE_MS
+                if (ts - previous_ts != 2 * MINUTE_MS
                         or (previous_ts, ts) not in allowed_gap_pairs):
                     raise CandleAggregationError(
                         f"historical CSV continuity break at line {line_number}; unregistered gaps fail closed"
