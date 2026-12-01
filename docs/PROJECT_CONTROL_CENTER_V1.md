@@ -638,3 +638,20 @@ Checkpoint: `docs/research_checkpoints/2026-12-01_phase3_resistance_rejection_ro
 The unchanged eligible resistance-rejection cohort has 563 candidates / 243 overlap clusters / five assets. Fixed E3-3m / RANGE_MIDPOINT / OUTER_OF_BOTH scenario: 490 valid geometry paths, 200 STOP_FIRST (40.8%), 118 TARGET_FIRST (24.1%), 172 NO_BARRIER (35.1%). Four eligible UTC quarters (2026-Q1 through 2026-Q4 partial) met the protocol's descriptive direction rule; 2025-Q4 was coverage-only. Across 219 valid-path cluster groups: 55 STOP_FIRST, 34 TARGET_FIRST, 42 NO_BARRIER, 88 MIXED (40.2%). Stop-first remained more common than target-first in every eligible quarter; mixed-cluster dependence remains material.
 
 **Disposition:** resistance rejection remains a FOLLOW-UP RESEARCH CANDIDATE ONLY, not a selected strategy. Stop adding robustness variants. Next is a formal Phase 3 scope decision: whether to accept G0-03/G0-08 as limitations for a restricted research-only closeout or keep Phase 3 open. G0-07/G0-09 remain user-accepted limitations. Gate 0 CONDITIONAL HOLD; no technical pass, PnL/profitability claim or Phase 1 handoff.
+
+
+## 11. Phase 3 restricted research-only closeout — 2026-12-01
+
+**Disposition: RESEARCH-ONLY SCOPE CLOSED; FULL TRADING-SYSTEM PHASE 3 DEFERRED.** Decision record: `docs/research_checkpoints/2026-12-01_phase3_research_only_closeout_decision_v1.md`.
+
+The user delegated the explicit scope decision. G0-03 and G0-08 are accepted as documented limitations for the restricted descriptive/OHLC research scope, alongside previously accepted G0-07/G0-09 limitations. This is not a technical gate pass.
+
+- Gate 0 remains **CONDITIONAL HOLD — NOT PASSED**.
+- Gate 1 remains COMPLETE.
+- Gates 2–5 remain incomplete/partial; Gates 6–7 have not run.
+- Frozen five-asset / 2,856-candidate evidence and all prior artifacts are preserved.
+- Resistance rejection remains FOLLOW-UP RESEARCH CANDIDATE ONLY; no strategy is selected.
+- No verified fills, execution-grade replay, realized PnL, expectancy, profitability, or live readiness are established.
+- Do not repeat broad fee, funding-coverage, L2, trigger-provenance, or entry/stop/target variant searches absent a concrete material defect or genuinely new source evidence.
+
+The full Phase 3 trading-system scope is deferred, not erased. Phase 1 is next in the agreed roadmap, but this closeout does not itself start Phase 1. A separate Phase 1 kickoff must reconcile reusable shared evidence and freeze its protocol.
