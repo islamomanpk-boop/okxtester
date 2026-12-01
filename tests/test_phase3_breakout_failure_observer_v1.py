@@ -4,6 +4,7 @@ from src.phase3_breakout_failure_observer_v1 import (
     BreakoutContinuationObserver,
     FailedBreakoutObserver,
     FIFTEEN_MIN_MS,
+    FOUR_HOUR_MS,
     FAILURE_HORIZON_MS,
     MINUTE_MS,
     complete_15m_bar,
@@ -36,7 +37,7 @@ def bar(ts, open_=100.0, high=None, low=None, close=100.0):
     return {"ts": ts, "open": open_, "high": high, "low": low, "close": close}
 
 
-def source(direction="UPPER", available=FIFTEEN_MIN_MS):
+SNAPSHOT_MS = 181 * FOUR_HOUR_MS\n\n\ndef source(direction="UPPER", available=FIFTEEN_MIN_MS):
     return {
         "event_id": "source-event-1",
         "asset": "BTC",
@@ -89,12 +90,12 @@ def test_lower_crossing_uses_equal_prior_close_and_strict_current_close():
 
 def test_no_crossing_across_context_change_or_first_bar_after_change():
     observer = BreakoutContinuationObserver("BTC")
-    observer.observe(bar(FIFTEEN_MIN_MS, close=110), context(FIFTEEN_MIN_MS))
+    observer.observe(bar(SNAPSHOT_MS, close=110), context(SNAPSHOT_MS))
     assert observer.observe(
-        bar(2 * FIFTEEN_MIN_MS, close=111), context(2 * FIFTEEN_MIN_MS)
+        bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, close=111), context(SNAPSHOT_MS + FOUR_HOUR_MS)
     ) == []
     assert observer.observe(
-        bar(3 * FIFTEEN_MIN_MS, close=112), context(2 * FIFTEEN_MIN_MS)
+        bar(SNAPSHOT_MS + 2 * FIFTEEN_MIN_MS, close=112), context(SNAPSHOT_MS + FOUR_HOUR_MS)
     ) == []
 
 
@@ -105,7 +106,7 @@ def test_gap_resets_prior_close_and_duplicate_or_reordered_bar_fails():
     assert observer.observe(bar(3 * FIFTEEN_MIN_MS, close=111), ctx) == []
     assert observer.gap_count == 1
     with pytest.raises(ValueError, match="duplicate or out-of-order"):
-        observer.observe(bar(3 * FIFTEEN_MIN_MS, close=112), ctx)
+        observer.observe(bar(SNAPSHOT_MS + 2 * FIFTEEN_MIN_MS, close=112), ctx)
 
 
 def test_checkpoint_restart_preserves_prior_close_without_duplicate_crossing():
