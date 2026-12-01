@@ -74,3 +74,8 @@ Given the user's time-efficiency instruction, the recommended path is to close P
 
 **No automatic phase transition is made.** The user must explicitly approve acceptance of G0-03 and G0-08 as limitations and confirm whether Phase 3 should be closed at research-only scope before Phase 1 begins.
 
+
+
+## 7. Decision addendum — 2026-12-01
+
+The pending decision described above has been made. The user delegated the scope decision, and the restricted research-only closeout was recorded in `docs/research_checkpoints/2026-12-01_phase3_research_only_closeout_decision_v1.md`. This addendum supersedes the earlier "await explicit user decision" status: G0-03 and G0-08 are accepted as limitations for restricted research scope; Phase 3 is closed only at descriptive/OHLC scenario scope. Gate 0 remains CONDITIONAL HOLD / NOT PASSED, and Gates 2–7 retain their incomplete statuses. The full trading-system Phase 3 scope is deferred. Phase 1 has not yet started.
