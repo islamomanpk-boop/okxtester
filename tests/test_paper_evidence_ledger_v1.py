@@ -27,7 +27,7 @@ def payload(state="PENDING_FIRST_MINUTE"):
         "signal_available_at_ts_ms": 1796112000000,
         "signal_15m_bar_open_ts_ms": 1796111100000,
         "signal_15m_source_minute_event_ids": [
-            hashlib.sha256(f"signal-id-{i}".encode()).hexdigest() for i in range(15)
+             "okx-candle1m-" + hashlib.sha256(f"signal-id-{i}".encode()).hexdigest() for i in range(15)
         ],
         "signal_15m_source_minute_event_hashes": [
             hashlib.sha256(f"signal-hash-{i}".encode()).hexdigest() for i in range(15)
@@ -37,7 +37,7 @@ def payload(state="PENDING_FIRST_MINUTE"):
         "observation_15m_bar_open_ts_ms": 1796111100000,
         "observation_15m_bar_available_at_ts_ms": 1796112000000,
         "observation_15m_source_minute_event_ids": [
-            hashlib.sha256(f"obs-id-{i}".encode()).hexdigest() for i in range(15)
+             "okx-candle1m-" + hashlib.sha256(f"obs-id-{i}".encode()).hexdigest() for i in range(15)
         ],
         "observation_15m_source_minute_event_hashes": [
             hashlib.sha256(f"obs-hash-{i}".encode()).hexdigest() for i in range(15)
@@ -78,7 +78,7 @@ class CandidateEvidenceLedgerTests(unittest.TestCase):
             event = payload("ELIGIBLE")
             event["candidate_status"] = "ELIGIBLE_FOR_FURTHER_VALIDATION"
             event["first_eligible_minute_status"] = "PRESENT"
-            event["first_eligible_minute_source_event_id"] = hashlib.sha256(b"first-minute-id").hexdigest()
+            event["first_eligible_minute_source_event_id"] = "okx-candle1m-" + hashlib.sha256(b"first-minute-id").hexdigest()
             event["first_eligible_minute_source_event_hash"] = hashlib.sha256(b"first-minute-hash").hexdigest()
             event["candidate_available_event_id"] = candidate_ledger_event_id(
                 CANDIDATE, "candidate_available", 1796112060000
