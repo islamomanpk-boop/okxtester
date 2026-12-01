@@ -1,7 +1,7 @@
 import unittest
 
 from src.unified_historical_parity_v1 import _Bucket
-from src.unified_historical_parity_v1 import MINUTE_MS
+from src.unified_historical_parity_v1 import MINUTE_MS, _cascade_equal, _digest_normalized
 
 
 def minute(ts, n):
@@ -14,6 +14,27 @@ def minute(ts, n):
 
 
 class HistoricalParityOracleTests(unittest.TestCase):
+    def test_cascade_volume_tolerance_is_explicit_and_bounded(self):
+        reference = {
+            "bar_open_ts_ms": 1_767_225_600_000,
+            "available_ts_ms": 1_767_225_840_000,
+            "open": 100.0, "high": 105.0, "low": 98.0, "close": 103.0,
+            "vol": 123456.789012345,
+            "vol_ccy": 9876.543210987,
+            "vol_ccy_quote": 12345678.9012345,
+            "component_minute_count": 240,
+        }
+        rounding_only = dict(reference)
+        rounding_only["vol"] += 1e-8
+        self.assertTrue(_cascade_equal(reference, rounding_only))
+        too_large = dict(reference)
+        too_large["vol"] += 1.0
+        self.assertFalse(_cascade_equal(reference, too_large))
+        self.assertEqual(
+            _digest_normalized(reference),
+            _digest_normalized(rounding_only),
+        )
+
     def test_direct_15m_4h_1d_and_two_stage_4h_match(self):
         start = 1_767_225_600_000
         direct_15m = _Bucket("15m", MINUTE_MS)
