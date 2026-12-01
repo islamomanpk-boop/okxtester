@@ -147,3 +147,20 @@ Synthetic tests must cover:
 7. Keep Phase 3 as a separately tested route until common orchestration is independently accepted.
 
 **Current status:** contract only. The adapters are not yet implemented or historically parity-tested. No collector/runtime, paper-order, fill, PnL or live-trading authorization is granted.
+
+
+## 9. First isolated incremental primitives — 2026-12-01
+
+Work is isolated on branch `detector-warmstart-v1`; the accepted `paper-trading-v1` branch has not been modified.
+
+Implemented:
+- `src/incremental_structure_state_v1.py`: shared causal two-left/two-right strict-pivot state machine for 4H and 1D bars. It emits every-bar four-state structure observations, pivot and confirmation timestamps, explicit gap-reset status, duplicate/out-of-order guards, and integrity-hashed checkpoint/restore.
+- `src/incremental_er_rv_state_v1.py`: incremental ER(24), population RV(24), and prior-only linearly interpolated Q75 over the previous 540 finite RV observations. Current RV is excluded from its own threshold seed; the current RV is appended only after threshold evaluation. Gaps reset all rolling windows and threshold history.
+- Synthetic tests compare the structure stream and pivot timestamps to the frozen Phase 4 batch detector; Phase 1 and Phase 2 directional projections are also compared to their frozen batch labels. ER, RV, prior-only Q75, percentile rank and readiness timing are compared to the frozen Phase 4 batch function.
+
+CI:
+- [Run 46721520287](https://github.com/islamomanpk-boop/okxtester/actions/runs/46721520287): SUCCESS, 11 structure-state tests.
+- [Run 46721900876](https://github.com/islamomanpk-boop/okxtester/actions/runs/46721900876): SUCCESS, 16 combined structure and ER/RV tests, including checkpoint/restore, tamper rejection, duplicate handling, no-look-ahead, exact two-right-bar confirmation, strict ties, and gap resets.
+- An earlier ER/RV checkpoint test exposed an in-memory tuple versus JSON-list restoration edge; the restore parser was corrected to accept both representations and the complete suite then passed.
+
+**Disposition:** isolated primitives are CI-accepted at synthetic-test scope only. They are not yet composed into complete Phase 1/2/4/5 detector adapters and have not been replayed across the five historical assets. Daily-context ordering, unified observation envelopes, independent historical parity, per-asset warm-start manifests and source-boundary state handling remain open. Phase 3 remains a separate route. No collector, paper order, fill, PnL or live runtime is connected or authorized.
