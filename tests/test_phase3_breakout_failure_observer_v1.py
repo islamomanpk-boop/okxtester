@@ -23,7 +23,9 @@ def context(snapshot, upper=110.0, lower=90.0, width=10.0, p25=10.0, p40=12.0):
     }
 
 
-def bar(ts, open_=100.0, high=105.0, low=95.0, close=100.0):
+def bar(ts, open_=100.0, high=None, low=None, close=100.0):
+    high = max(105.0, open_, close) if high is None else high
+    low = min(95.0, open_, close) if low is None else low
     return {"ts": ts, "open": open_, "high": high, "low": low, "close": close}
 
 
@@ -58,9 +60,9 @@ def test_complete_15m_requires_exact_consecutive_component_minutes():
 
 def test_upper_crossing_uses_equal_prior_close_and_strict_current_close():
     observer = BreakoutContinuationObserver("BTC")
-    ctx = context(0)
-    assert observer.observe(bar(0, close=110), ctx) == []
-    events = observer.observe(bar(FIFTEEN_MIN_MS, open_=110, high=112, close=110.01), ctx)
+    ctx = context(FIFTEEN_MIN_MS)
+    assert observer.observe(bar(FIFTEEN_MIN_MS, close=110), ctx) == []
+    events = observer.observe(bar(2 * FIFTEEN_MIN_MS, open_=110, high=112, close=110.01), ctx)
     assert len(events) == 1
     assert events[0]["direction"] == "UPPER"
     assert events[0]["causal_cohort_label"] == "STRICT_P25"
@@ -70,9 +72,9 @@ def test_upper_crossing_uses_equal_prior_close_and_strict_current_close():
 def test_lower_crossing_uses_equal_prior_close_and_strict_current_close():
     observer = BreakoutContinuationObserver("ETH")
     ctx = context(0)
-    observer.observe(bar(0, close=90), ctx)
+    observer.observe(bar(FIFTEEN_MIN_MS, close=90), ctx)
     events = observer.observe(
-        bar(FIFTEEN_MIN_MS, open_=90, low=88, close=89.99), ctx
+        bar(2 * FIFTEEN_MIN_MS, open_=90, low=88, close=89.99), ctx
     )
     assert len(events) == 1
     assert events[0]["direction"] == "LOWER"
@@ -82,10 +84,10 @@ def test_no_crossing_across_context_change_or_first_bar_after_change():
     observer = BreakoutContinuationObserver("BTC")
     observer.observe(bar(0, close=110), context(0))
     assert observer.observe(
-        bar(FIFTEEN_MIN_MS, close=111), context(FIFTEEN_MIN_MS)
+        bar(2 * FIFTEEN_MIN_MS, close=111), context(2 * FIFTEEN_MIN_MS)
     ) == []
     assert observer.observe(
-        bar(2 * FIFTEEN_MIN_MS, close=112), context(FIFTEEN_MIN_MS)
+        bar(3 * FIFTEEN_MIN_MS, close=112), context(2 * FIFTEEN_MIN_MS)
     ) == []
 
 
@@ -93,10 +95,10 @@ def test_gap_resets_prior_close_and_duplicate_or_reordered_bar_fails():
     observer = BreakoutContinuationObserver("BTC")
     ctx = context(0)
     observer.observe(bar(0, close=110), ctx)
-    assert observer.observe(bar(2 * FIFTEEN_MIN_MS, close=111), ctx) == []
+    assert observer.observe(bar(3 * FIFTEEN_MIN_MS, close=111), ctx) == []
     assert observer.gap_count == 1
     with pytest.raises(ValueError, match="duplicate or out-of-order"):
-        observer.observe(bar(2 * FIFTEEN_MIN_MS, close=112), ctx)
+        observer.observe(bar(3 * FIFTEEN_MIN_MS, close=112), ctx)
 
 
 def test_checkpoint_restart_preserves_prior_close_without_duplicate_crossing():
