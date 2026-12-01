@@ -338,6 +338,27 @@ def build_calendar_coverage(episodes: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+
+def summarize_daily_context(episodes: pd.DataFrame) -> pd.DataFrame:
+    """Report aligned, non-aligned and insufficient 1D context per asset."""
+    if episodes.empty:
+        return pd.DataFrame()
+    totals = episodes.groupby("asset")["episode_id"].nunique().to_dict()
+    rows = []
+    for (asset, context), group in episodes.groupby(["asset", "daily_context"], sort=True):
+        denominator = int(totals[asset])
+        count = int(group["episode_id"].nunique())
+        rows.append({
+            "asset": asset,
+            "daily_context": context,
+            "episode_count": count,
+            "asset_episode_denominator": denominator,
+            "pct_of_asset_episodes": float(count / denominator * 100) if denominator else None,
+        })
+    return pd.DataFrame(rows)
+
+
+
 def overlap_diagnostics(episodes: pd.DataFrame, data_end_by_asset: dict) -> dict:
     """Count cross-asset episode interval overlaps and simultaneous calendar weeks."""
     intervals = []
@@ -408,12 +429,14 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
     paths_df = pd.DataFrame(all_paths)
     summary_df = summarize(paths_df)
     calendar_df = build_calendar_coverage(episodes_df)
+    daily_context_df = summarize_daily_context(episodes_df)
     data_end_by_asset = {x["asset"]: x["data_end_available_ts_ms"] for x in asset_metadata}
     overlap_meta = overlap_diagnostics(episodes_df, data_end_by_asset)
     episodes_df.to_csv(output / "phase1_uptrend_episode_ledger_v1.csv", index=False)
     paths_df.to_csv(output / "phase1_uptrend_forward_paths_v1.csv", index=False)
     summary_df.to_csv(output / "phase1_uptrend_forward_summary_v1.csv", index=False)
     calendar_df.to_csv(output / "phase1_uptrend_calendar_coverage_v1.csv", index=False)
+    daily_context_df.to_csv(output / "phase1_uptrend_daily_context_summary_v1.csv", index=False)
     (output / "phase1_uptrend_overlap_diagnostics_v1.json").write_text(
         json.dumps(overlap_meta, indent=2) + "\n", encoding="utf-8"
     )
@@ -432,6 +455,7 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
         "path_row_count": int(len(paths_df)),
         "summary_row_count": int(len(summary_df)),
         "calendar_coverage_row_count": int(len(calendar_df)),
+        "daily_context_summary_row_count": int(len(daily_context_df)),
         "overlap_diagnostics": overlap_meta,
     }
     (output / "run_metadata_v1.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
