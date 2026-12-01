@@ -51,7 +51,7 @@ Keep this project separate from older adaptive-bot, EMA-pullback, and unrelated 
 
 **Source foundation:** five-asset 1M preflight passed and is archived; 1M-to-15M/4H aggregation audit passed all ten comparisons.
 
-**Protocol status:** causal 4H price-structure protocol V1 is frozen at `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`. No Phase 1 regime labels or forward outcomes have yet been generated under this protocol.
+**Protocol status:** causal 4H price-structure protocol V1 is frozen at `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`. First V1 regime labels and descriptive forward-path outputs have been generated and archived. Independent review is pending; Phase 1 is not closed.
 
 ### Phase 3 — Sideways / Range
 
@@ -670,3 +670,12 @@ The formal Phase 3 restricted research-only closeout authorizes the roadmap hand
 The frozen Phase 1 protocol is `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_price_structure_protocol_v1.md`. It uses causal confirmed 4H higher-high/higher-low structure as the primary bullish label, with independently measured 1D context. It predeclares episode timing, forward horizons, +1/+2/+5/+7/+10% and adverse first-passage descriptions, tests and stopping rules. It authorizes descriptive research only; no entries, strategy optimization, PnL, or profitability claims.
 
 **Next implementation task:** build and test the causal Phase 1 swing-pivot/regime-label ledger against the frozen five-asset inputs, then run the predeclared descriptive summaries only after synthetic and no-look-ahead tests pass.
+
+
+## 18. Phase 1 causal structure V1 first descriptive pass — 2026-12-01
+
+Results checkpoint: `docs/research_checkpoints/2026-12-01_phase1_uptrend_causal_structure_results_v1.md`. GitHub Actions [run 46588313620](https://github.com/islamomanpk-boop/okxtester/actions/runs/46588313620) succeeded; 9/9 synthetic tests passed. The run revalidated the frozen five-asset source hashes and produced 408 causal 4H bullish-structure episodes (BTC 83, ETH 91, SOL 78, DOGE 81, AVAX 75), 2,040 forward-path rows, 342 calendar-coverage rows and per-asset daily-context/overlap summaries.
+
+This is the first descriptive pass under the frozen two-left/two-right 4H pivot definition, not a Phase 1 closeout or strategy test. Median episode duration was 20–24 hours. Most episodes began while daily structure was not bullish. Seven-day +5%/+7%/+10% first-passage rates and adverse excursions are reported separately by asset; median seven-day close returns were negative across all five assets. Cross-asset overlap is material (566 overlapping episode pairs; peak concurrent episodes five).
+
+**Next:** independently review event timing, aggregation and summary formulas; then decide whether this structural label is adequate for Phase 1 descriptive research. Do not optimize pivots or infer executable performance.
