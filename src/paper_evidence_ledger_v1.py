@@ -168,6 +168,10 @@ class PaperEvidenceLedger:
             }[event_type]
             if payload.get(expected_id_field) != event_id:
                 raise ValueError(f"{event_type} event_id does not match its deterministic payload identity")
+            if event_type == "candidate_source_observed" and payload.get("candidate_state") not in {
+                "PENDING_FIRST_MINUTE", "ELIGIBLE", "REJECTED", "EXPIRED", "CENSORED"
+            }:
+                raise ValueError("candidate_source_observed requires a known candidate state")
             if event_type == "candidate_available" and (
                 payload.get("candidate_state") != "ELIGIBLE"
                 or payload.get("candidate_status") != "ELIGIBLE_FOR_FURTHER_VALIDATION"
