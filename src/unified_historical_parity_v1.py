@@ -477,7 +477,11 @@ def run(vps_dir: Path, artifact_zip: Path, pins_path: Path, output_path: Path) -
             item["asset"]: {
                 name: item["timeframes"][name]["mismatch_count"]
                 for name in TIMEFRAMES
-            } | {"phase3_4h_mismatches": item["phase3_two_stage_4h"]["mismatch_count_vs_direct_4h"]}
+            } | {
+                "independent_4h_mismatches": item["independent_two_stage_4h"]["mismatch_count_vs_direct_4h"],
+                "phase3_15m_mismatches": item["phase3_engine_reference"]["completed_15m_mismatch_count"],
+                "phase3_4h_mismatches": item["phase3_engine_reference"]["completed_4h_mismatch_count"],
+            }
             for item in results
         },
         "output": str(output_path),
