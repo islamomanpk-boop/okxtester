@@ -1,0 +1,135 @@
+import copy
+import hashlib
+import json
+import unittest
+
+from src.okx_confirmed_candle_collector_v1 import (
+    BUSINESS_WS_URL, CHANNEL, event_identity,
+)
+from src.paper_evidence_ledger_v1 import canonical_bytes
+from src.phase3_candle_aggregator_v1 import (
+    CandleAggregationError, MINUTE_MS, timestamp_ms_to_utc,
+)
+from src.unified_candle_aggregator_v1 import UnifiedCandleAggregator
+
+BASE_TS = 1_767_225_600_000  # 2026-01-01 00:00:00 UTC; 15M/4H/1D aligned
+
+
+def make_record(ts, asset="BTC"):
+    inst = f"{asset}-USDT-SWAP"
+    n = (ts - BASE_TS) // MINUTE_MS
+    op = 100.0 + n / 1000.0
+    hi = op + 2.0
+    lo = op - 1.0
+    cl = op + 0.5
+    vol = 1.0
+    row = [str(ts), str(op), str(hi), str(lo), str(cl), str(vol), "1", str(cl), "1"]
+    raw = json.dumps({
+        "arg": {"channel": CHANNEL, "instId": inst},
+        "data": [row],
+    }, separators=(",", ":"))
+    event_id = event_identity(inst, str(ts))
+    payload = {
+        "source": "OKX business WebSocket",
+        "source_url": BUSINESS_WS_URL,
+        "channel": CHANNEL,
+        "bar_open_ts_ms": str(ts),
+        "confirmed": True,
+        "confirmation_flag": "1",
+        "candle_row": row,
+        "candle_sha256": hashlib.sha256(canonical_bytes({"row": row})).hexdigest(),
+        "raw_message_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+        "raw_message": raw,
+    }
+    return {
+        "event_type": "market_candle",
+        "event_id": event_id,
+        "instrument": inst,
+        "event_time_utc": timestamp_ms_to_utc(ts),
+        "received_at_utc": timestamp_ms_to_utc(ts + 61_000),
+        "payload": payload,
+        "event_hash": hashlib.sha256(canonical_bytes({
+            "event_id": event_id, "payload": payload,
+        })).hexdigest(),
+    }
+
+
+class UnifiedCandleAggregatorTests(unittest.TestCase):
+    def test_complete_15m_4h_and_1d_bars_have_explicit_timestamps(self):
+        agg = UnifiedCandleAggregator("BTC")
+        completed = {"15m": [], "4h": [], "1d": []}
+        for i in range(1440):
+            result = agg.observe_record(make_record(BASE_TS + i * MINUTE_MS))
+            for timeframe, bar in result["completed_bars"].items():
+                if bar is not None:
+                    completed[timeframe].append(bar)
+
+        self.assertEqual(len(completed["15m"]), 96)
+        self.assertEqual(len(completed["4h"]), 6)
+        self.assertEqual(len(completed["1d"]), 1)
+        daily = completed["1d"][0]
+        self.assertEqual(daily["bar_open_ts_ms"], BASE_TS)
+        self.assertEqual(daily["available_ts_ms"], BASE_TS + 1440 * MINUTE_MS)
+        self.assertEqual(daily["component_minute_count"], 1440)
+        self.assertEqual(daily["open"], 100.0)
+        self.assertGreater(daily["high"], daily["open"])
+        self.assertLess(daily["low"], daily["open"])
+        self.assertGreater(daily["close"], daily["open"])
+        self.assertEqual(daily["vol"], 1440.0)
+        self.assertEqual(len(daily["source_minute_event_ids"]), 1440)
+        self.assertEqual(len(daily["source_minute_event_hashes"]), 1440)
+        self.assertEqual(len(daily["source_manifest_sha256"]), 64)
+        self.assertTrue(daily["complete"])
+
+    def test_gap_discards_partial_buckets_and_resumes_at_natural_boundaries(self):
+        agg = UnifiedCandleAggregator("BTC")
+        outputs = []
+        for i in list(range(5)) + list(range(6, 31)):
+            outputs.append(agg.observe_record(make_record(BASE_TS + i * MINUTE_MS)))
+        self.assertEqual(agg.gap_count, 1)
+        bars_15m = [
+            item["completed_bars"]["15m"] for item in outputs
+            if item["completed_bars"]["15m"] is not None
+        ]
+        self.assertEqual(len(bars_15m), 1)
+        self.assertEqual(bars_15m[0]["bar_open_ts_ms"], BASE_TS + 15 * MINUTE_MS)
+        self.assertEqual(bars_15m[0]["component_minute_count"], 15)
+        self.assertTrue(any(item["gap_detected"] for item in outputs))
+
+    def test_duplicate_and_out_of_order_minutes_fail_closed(self):
+        agg = UnifiedCandleAggregator("BTC")
+        first = make_record(BASE_TS)
+        agg.observe_record(first)
+        with self.assertRaises(CandleAggregationError):
+            agg.observe_record(first)
+        with self.assertRaises(CandleAggregationError):
+            agg.observe_record(make_record(BASE_TS - MINUTE_MS))
+
+    def test_checkpoint_restore_preserves_all_partial_timeframes(self):
+        left = UnifiedCandleAggregator("BTC")
+        right = UnifiedCandleAggregator("BTC")
+        for i in range(101):
+            record = make_record(BASE_TS + i * MINUTE_MS)
+            left.observe_record(record)
+            right.observe_record(record)
+        right = UnifiedCandleAggregator.restore(right.checkpoint())
+        for i in range(101, 1440):
+            record = make_record(BASE_TS + i * MINUTE_MS)
+            left_result = left.observe_record(record)
+            right_result = right.observe_record(record)
+            self.assertEqual(left_result, right_result)
+        self.assertEqual(left.checkpoint(), right.checkpoint())
+        self.assertEqual(left.completed_counts, {"15m": 96, "4h": 6, "1d": 1})
+
+    def test_tampered_checkpoint_is_rejected(self):
+        agg = UnifiedCandleAggregator("BTC")
+        for i in range(5):
+            agg.observe_record(make_record(BASE_TS + i * MINUTE_MS))
+        payload = copy.deepcopy(agg.checkpoint())
+        payload["buckets"]["15m"]["rows"].pop()
+        with self.assertRaises(CandleAggregationError):
+            UnifiedCandleAggregator.restore(payload)
+
+
+if __name__ == "__main__":
+    unittest.main()
