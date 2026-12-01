@@ -77,8 +77,6 @@ def aggregate_complete_bars(df: pd.DataFrame, minutes: int) -> pd.DataFrame:
     out = grouped.loc[grouped["source_count"] == minutes].copy()
     out["ts"] = out["ts"].astype("int64")
     out = out.reset_index(drop=True)
-    if len(out) < 5:
-        raise ValueError(f"Insufficient complete {freq} bars: {len(out)}")
     if not (np.diff(out["ts"].to_numpy(dtype="int64")) == minutes * MINUTE_MS).all():
         raise ValueError(f"Complete {freq} bars are not contiguous")
     return out
