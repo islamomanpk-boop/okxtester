@@ -89,13 +89,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p /tmp/phase3-g004 /tmp/phase3-g005
-          gh run download 45756061179 --repo "$GITHUB_REPOSITORY" \
-            --name phase3-g0-04-causal-reconstruction-45756061179 \
-            --dir /tmp/phase3-g004
-          gh run download 46150045661 --repo "$GITHUB_REPOSITORY" \
-            --name phase3-g0-05-canonical-candidate-ledger-46150045661 \
-            --dir /tmp/phase3-g005
+          mkdir -p /tmp/phase3-reference-snapshot
+          gh run download 46677837496 --repo "$GITHUB_REPOSITORY" \
+            --name phase3-g0-04-g0-05-reference-snapshot-v1 \
+            --dir /tmp/phase3-reference-snapshot
+          unzip -q /tmp/phase3-reference-snapshot/phase3-g0-04-g0-05-reference-snapshot.zip -d /tmp
           echo "39bc0a66112bdce96282a46ef9caac82765131d0ff36ee9e722497bd5c908b0d  /tmp/phase3-g004/causal_thresholds_by_context.csv" | sha256sum -c -
           echo "d8c5958f74b4fe4b75b876eb057642a2dae56167c7fc616764d170983901df20  /tmp/phase3-g004/unique_raw_crossing_events_with_six_variants.csv" | sha256sum -c -
           echo "387d376bc269587de6fb48686641cd27e885a2d3bd6c6a8ae96a9a9dd61333d8  /tmp/phase3-g005/canonical/g0_05_canonical_candidate_ledger.jsonl" | sha256sum -c -
