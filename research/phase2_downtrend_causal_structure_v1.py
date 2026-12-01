@@ -271,11 +271,22 @@ def process_asset(asset: str, minute: pd.DataFrame) -> tuple[list[dict], list[di
         "complete_4h_bars": int(len(bars4h)), "complete_1d_bars": int(len(bars1d)),
         "4h_bearish_bars": int(sum(x == "BEARISH_STRUCTURE" for x in states)),
         "4h_insufficient_structure_bars": int(sum(x == "INSUFFICIENT_STRUCTURE" for x in states)),
+        "4h_insufficient_structure_episodes": count_state_runs(states, "INSUFFICIENT_STRUCTURE"),
         "bearish_episodes": int(len(episodes)),
         "daily_bearish_bars": int((labels1d["state"] == "BEARISH_STRUCTURE").sum()),
+        "daily_insufficient_structure_bars": int((labels1d["state"] == "INSUFFICIENT_STRUCTURE").sum()),
+        "daily_insufficient_structure_episodes": count_state_runs(labels1d["state"].tolist(), "INSUFFICIENT_STRUCTURE"),
         "data_end_available_ts_ms": int(labels4h.iloc[-1]["available_ts_ms"]),
     }
     return episodes, paths, metadata
+
+
+def count_state_runs(states, target: str) -> int:
+    """Count contiguous episodes of a state without bridging other labels."""
+    return int(sum(
+        state == target and (i == 0 or states[i - 1] != target)
+        for i, state in enumerate(states)
+    ))
 
 
 def summarize(paths: pd.DataFrame, by_daily_context: bool = False) -> pd.DataFrame:
@@ -440,8 +451,17 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     episodes_df = pd.DataFrame(all_episodes)
     paths_df = pd.DataFrame(all_paths)
-    summary_df = summarize(paths_df)
-    daily_context_forward_df = summarize(paths_df, by_daily_context=True)
+    # Per-asset rows are primary. Pooled rows are explicitly secondary and dependent.
+    summary_primary = summarize(paths_df)
+    summary_pooled = summarize(paths_df.assign(asset="ALL_ASSETS_POOLED"))
+    summary_df = pd.concat([summary_primary, summary_pooled], ignore_index=True)
+    daily_context_primary = summarize(paths_df, by_daily_context=True)
+    daily_context_pooled = summarize(
+        paths_df.assign(asset="ALL_ASSETS_POOLED"), by_daily_context=True
+    )
+    daily_context_forward_df = pd.concat(
+        [daily_context_primary, daily_context_pooled], ignore_index=True
+    )
     calendar_df = build_calendar_coverage(episodes_df)
     daily_context_df = summarize_daily_context(episodes_df)
     data_end_by_asset = {x["asset"]: x["data_end_available_ts_ms"] for x in asset_metadata}
@@ -474,6 +494,7 @@ def run(data_dir: Path, output: Path, preflight_metadata: Path) -> dict:
         "favourable_downward_first_passage_pct": list(FAVOURABLE_PCT),
         "adverse_upward_first_passage_pct": list(ADVERSE_PCT),
         "directional_sign_convention": "positive close_return_pct and mfe_pct represent favourable downward movement; positive mae_pct represents adverse upward movement",
+        "pooled_summary_scope": "ALL_ASSETS_POOLED rows are secondary descriptive aggregates; episodes overlap and are not independent observations",
         "fees_funding_execution_and_strategy_tests": "not included or authorized",
         "asset_results": asset_metadata,
         "episode_count": int(len(episodes_df)),
