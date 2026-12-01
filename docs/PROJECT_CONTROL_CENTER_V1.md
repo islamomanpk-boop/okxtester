@@ -593,3 +593,12 @@ The frozen-cohort scenario accounting is consolidated in `docs/research_checkpoi
 The synthesis retains separate E0/E3 market-reference and E1/E2 conditional limit-fill denominators, stop/target path states, target-unfilled counterfactuals and overlap-cluster dependence. E1/E2 touch/penetration remain unverified fill proxies. Multiple geometry rows per candidate are dependent variants. No method or asset is selected or excluded.
 
 **Disposition:** research-only scenario accounting is sufficiently consolidated; stop expanding entry/stop/target variants absent a material defect. Next prepare the Phase 3 evidence synthesis and completion-scope decision. Gate 0 remains CONDITIONAL HOLD (G0-07/G0-09 accepted as limitations, G0-03/G0-08 still unresolved); Gate 1 COMPLETE; Gates 2+ not formally closed. No verified fills, execution-grade replay, PnL, profitability or live-readiness claims.
+
+
+## 13. Phase 3 research-only completion-scope assessment — 2026-12-01
+
+Decision-ready synthesis: `docs/research_checkpoints/2026-12-01_phase3_research_only_completion_scope_assessment_v1.md`. The descriptive and bounded OHLC scenario evidence is substantially complete. The full eight-gate trading-system roadmap is not complete: Gate 2 is not a full same-cohort 1M/3M/5M/15M fill-validated comparison; Gates 3–5 remain partial/not accepted; Gates 6–7 have not been run.
+
+The user has accepted G0-07/G0-09 as limitations for research-only work. G0-03 exact funding assessment mark/time and G0-08 historical effective-dated fee/instrument metadata remain unresolved. For a restricted research-only closeout, the recommendation is to retain G0-03/G0-08 as explicit limitations rather than repeat audits; they remain material to executable costs, quantity, funding attribution and any PnL claim.
+
+**No phase handoff is authorized by this assessment.** Explicit user approval is required to accept G0-03/G0-08 as limitations for the restricted scope and close Phase 3 as research-only before Phase 1 begins. Gate 0 remains CONDITIONAL HOLD; no technical gate pass or strategy-performance claim.
