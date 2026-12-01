@@ -201,6 +201,12 @@ def audit_asset(asset: str, vps_dir: Path, bridge_dir: Path,
             right.count, right.first, right.last, right.sha.hexdigest()
         ):
             mismatch[name] += 1
+    direct_4h_digest = digests["4h"]["independent"]
+    if (
+        cascade_digest.count != direct_4h_digest.count
+        or cascade_digest.sha.hexdigest() != direct_4h_digest.sha.hexdigest()
+    ):
+        cascade_mismatch += 1
     if source_rows != {"vps": vp["rows"], "rest": bp["rows"]}:
         raise ValueError(f"{asset} source row counts differ from pins")
 
