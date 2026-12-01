@@ -322,7 +322,9 @@ class FailedBreakoutObserver:
                 if source["status"] == "PENDING" and ts >= source["signal_available_at_ts_ms"]:
                     source["status"] = "CENSORED"
                     self.censored_source_ids.add(source_id)
-                    emitted.append(self._result(source, "CENSORED", "MISSING_OR_GAPPED_MINUTES"))
+                    result = self._result(source, "CENSORED", "MISSING_OR_GAPPED_MINUTES")
+                    self.results.append(result)
+                    emitted.append(copy.deepcopy(result))
         # The first post-signal 15m bar must open exactly when the source
         # breakout becomes available. Without a prior stream bar, a late
         # first observation cannot prove that the intervening window existed.
@@ -331,7 +333,9 @@ class FailedBreakoutObserver:
                 if source["status"] == "PENDING" and ts > source["signal_available_at_ts_ms"]:
                     source["status"] = "CENSORED"
                     self.censored_source_ids.add(source_id)
-                    emitted.append(self._result(source, "CENSORED", "MISSING_OR_GAPPED_MINUTES"))
+                    result = self._result(source, "CENSORED", "MISSING_OR_GAPPED_MINUTES")
+                    self.results.append(result)
+                    emitted.append(copy.deepcopy(result))
         for source_id, source in self.sources.items():
             if source["status"] != "PENDING":
                 continue
@@ -340,7 +344,9 @@ class FailedBreakoutObserver:
                 continue
             if close_available >= source["horizon_end_ts_ms"]:
                 source["status"] = "NOT_CONFIRMED"
-                emitted.append(self._result(source, "NOT_CONFIRMED", "FULL_12H_WINDOW_NO_RETURN"))
+                result = self._result(source, "NOT_CONFIRMED", "FULL_12H_WINDOW_NO_RETURN")
+                self.results.append(result)
+                emitted.append(copy.deepcopy(result))
                 continue
             returned = (
                 current["close"] <= source["upper"]
