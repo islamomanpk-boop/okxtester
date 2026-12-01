@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Bounded, public-only OKX market WebSocket evidence capture.
+"""Bounded public-only OKX market WebSocket evidence capture.
 
-This is a data recorder, not a trading bot. It uses public market channels,
-stores raw messages in the hash-chained paper evidence ledger, and never
-connects to account or order endpoints.
+OKX candles use the business WebSocket endpoint; tickers, trades and
+instrument metadata use the public endpoint. No account/order endpoints.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import select
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,11 +25,12 @@ from okx_instrument_ws_monitor import (
 )
 from paper_evidence_ledger_v1 import PaperEvidenceLedger, utc_now
 
-WS_URL = "wss://ws.okx.com/ws/v5/public"
-MARKET_CHANNELS = ("candle1m", "tickers", "trades")
+PUBLIC_WS_URL = "wss://ws.okx.com/ws/v5/public"
+BUSINESS_WS_URL = "wss://ws.okx.com:8443/ws/v5/business"
+PUBLIC_MARKET_CHANNELS = ("tickers", "trades")
+BUSINESS_MARKET_CHANNELS = ("candle1m",)
 INSTRUMENT_CHANNEL = "instruments"
 DEFAULT_MAX_BYTES = 2 * 1024 * 1024 * 1024
-USER_AGENT = "okxtester-paper-evidence-capture/1.0"
 
 
 class StorageLimitReached(RuntimeError):
@@ -54,14 +55,31 @@ def decode_json_object(raw: str | bytes) -> dict[str, Any]:
 
 def build_subscription_args(
     inst_ids: tuple[str, ...] = INST_IDS,
+    channels: tuple[str, ...] = (
+        *PUBLIC_MARKET_CHANNELS, *BUSINESS_MARKET_CHANNELS
+    ),
+    *,
+    include_instruments: bool = True,
 ) -> list[dict[str, str]]:
     args = [
         {"channel": channel, "instId": inst_id}
         for inst_id in inst_ids
-        for channel in MARKET_CHANNELS
+        for channel in channels
     ]
-    args.append({"channel": INSTRUMENT_CHANNEL, "instType": "SWAP"})
+    if include_instruments:
+        args.append({"channel": INSTRUMENT_CHANNEL, "instType": "SWAP"})
     return args
+
+
+def subscriptions_by_endpoint() -> dict[str, list[dict[str, str]]]:
+    return {
+        PUBLIC_WS_URL: build_subscription_args(
+            channels=PUBLIC_MARKET_CHANNELS, include_instruments=True
+        ),
+        BUSINESS_WS_URL: build_subscription_args(
+            channels=BUSINESS_MARKET_CHANNELS, include_instruments=False
+        ),
+    }
 
 
 def subscription_key(message: dict[str, Any]) -> tuple[str, str] | None:
@@ -69,10 +87,8 @@ def subscription_key(message: dict[str, Any]) -> tuple[str, str] | None:
     if not isinstance(arg, dict):
         return None
     channel = arg.get("channel")
-    if not isinstance(channel, str):
-        return None
     scope = arg.get("instId") or arg.get("instType")
-    if not isinstance(scope, str):
+    if not isinstance(channel, str) or not isinstance(scope, str):
         return None
     return channel, scope
 
@@ -89,41 +105,34 @@ def _timestamp_from_ms(value: Any) -> str | None:
         return None
 
 
-def _row_instrument(channel: str, row: Any) -> str | None:
-    if channel == "candle1m":
-        return None
-    if not isinstance(row, dict):
-        return None
-    inst_id = row.get("instId")
-    return inst_id if inst_id in INST_IDS else None
-
-
 def iter_market_events(
     message: dict[str, Any],
     raw: str,
     received_at_utc: str,
 ) -> list[dict[str, Any]]:
-    """Convert a validated channel message to auditable ledger event inputs."""
+    """Convert one channel message into auditable ledger event inputs."""
     arg = message.get("arg")
     rows = message.get("data")
     if not isinstance(arg, dict) or not isinstance(rows, list):
         return []
-
     channel = arg.get("channel")
-    if channel not in (*MARKET_CHANNELS, INSTRUMENT_CHANNEL):
+    allowed = (
+        *PUBLIC_MARKET_CHANNELS, *BUSINESS_MARKET_CHANNELS,
+        INSTRUMENT_CHANNEL,
+    )
+    if channel not in allowed:
         return []
 
     raw_hash = sha256_hex(raw)
     output: list[dict[str, Any]] = []
-
     for row in rows:
         if channel == "candle1m":
             if not isinstance(row, list) or len(row) < 9:
                 continue
-            event_ms = row[0]
             inst_id = arg.get("instId")
             if inst_id not in INST_IDS:
                 continue
+            event_ms = row[0]
             payload = {
                 "channel": channel,
                 "raw_payload": raw,
@@ -137,14 +146,9 @@ def iter_market_events(
         else:
             if not isinstance(row, dict):
                 continue
-            if channel == INSTRUMENT_CHANNEL:
-                inst_id = row.get("instId")
-                if inst_id not in INST_IDS:
-                    continue
-            else:
-                inst_id = _row_instrument(channel, row)
-                if inst_id is None:
-                    continue
+            inst_id = row.get("instId")
+            if inst_id not in INST_IDS:
+                continue
             event_ms = row.get("ts")
             payload = {
                 "channel": channel,
@@ -157,7 +161,6 @@ def iter_market_events(
                 if channel == INSTRUMENT_CHANNEL
                 else "market_snapshot"
             )
-
         output.append({
             "event_type": event_type,
             "instrument": inst_id,
@@ -169,7 +172,7 @@ def iter_market_events(
 
 
 class DailyLedgerRouter:
-    """Routes one writer to daily ledgers and enforces a total byte ceiling."""
+    """Single-writer daily JSONL ledgers with a total storage ceiling."""
 
     def __init__(self, output_dir: Path, max_bytes: int):
         self.output_dir = output_dir
@@ -180,8 +183,8 @@ class DailyLedgerRouter:
         self.total_bytes = sum(
             p.stat().st_size for p in self.output_dir.glob("events_*.jsonl")
         )
-        if self.max_bytes <= 0:
-            raise ValueError("max_bytes must be positive")
+        if self.max_bytes <= 1024 * 1024:
+            raise ValueError("max_bytes must exceed the 1 MiB safety margin")
         if self.total_bytes >= self.max_bytes:
             raise StorageLimitReached("Existing evidence has reached storage ceiling")
 
@@ -195,7 +198,6 @@ class DailyLedgerRouter:
             self.ledger_date = day
         if self.ledger is None:
             raise RuntimeError("Daily ledger was not initialized")
-
         if self.total_bytes >= self.max_bytes - 1024 * 1024:
             raise StorageLimitReached("Evidence storage safety margin reached")
 
@@ -214,7 +216,12 @@ class DailyLedgerRouter:
         return record
 
 
-def _record_connection(router: DailyLedgerRouter, event: str, **payload: Any) -> None:
+def _record_lifecycle(
+    router: DailyLedgerRouter,
+    event: str,
+    payload: dict[str, Any],
+    counts: dict[str, int],
+) -> None:
     now = utc_now()
     router.append({
         "event_type": "connection",
@@ -223,244 +230,278 @@ def _record_connection(router: DailyLedgerRouter, event: str, **payload: Any) ->
         "instrument": None,
         "payload": {"event": event, **payload},
     })
+    if event == "connected":
+        counts["connections"] += 1
+    elif event == "subscription_ack":
+        counts["subscription_acks"] += 1
+    elif event == "connection_gap":
+        counts["connection_gaps"] += 1
+    elif event.startswith("heartbeat_"):
+        counts["heartbeat_events"] += 1
 
 
-def _record_message(
+def _subscribe(
+    endpoint: str,
+    worker_name: str,
+    args: list[dict[str, str]],
+    router: DailyLedgerRouter,
+    counts: dict[str, int],
+) -> dict[str, Any]:
+    ws = websocket.create_connection(endpoint, timeout=8)
+    ws.settimeout(1)
+    _record_lifecycle(router, "connected", {
+        "worker": worker_name, "endpoint": endpoint,
+    }, counts)
+
+    expected = {
+        (arg["channel"], arg.get("instId") or arg.get("instType"))
+        for arg in args
+    }
+    ws.send(json.dumps({
+        "id": worker_name,
+        "op": "subscribe",
+        "args": args,
+    }, separators=(",", ":")))
+    _record_lifecycle(router, "subscription_request_sent", {
+        "worker": worker_name, "subscriptions": len(args),
+    }, counts)
+
+    acknowledged: set[tuple[str, str]] = set()
+    ack_deadline = time.monotonic() + 25
+    while time.monotonic() < ack_deadline and acknowledged != expected:
+        try:
+            raw = ws.recv()
+        except websocket.WebSocketTimeoutException:
+            continue
+        if not raw:
+            continue
+        if is_okx_heartbeat_ping(raw):
+            ws.send("pong")
+            _record_lifecycle(router, "heartbeat_ping_pong", {
+                "worker": worker_name,
+            }, counts)
+            continue
+        if is_okx_heartbeat_pong(raw):
+            continue
+
+        parsed = decode_json_object(raw)
+        if parsed.get("event") == "error":
+            raise RuntimeError(
+                f"OKX {worker_name} subscription error "
+                f"{parsed.get('code')}: {parsed.get('msg')}"
+            )
+        if parsed.get("event") == "subscribe":
+            key = subscription_key(parsed)
+            if key in expected:
+                acknowledged.add(key)
+                _record_lifecycle(router, "subscription_ack", {
+                    "worker": worker_name,
+                    "channel": key[0],
+                    "scope": key[1],
+                    "connection_id": parsed.get("connId"),
+                }, counts)
+        else:
+            _record_market_message(router, parsed, raw, utc_now(), counts)
+
+    if acknowledged != expected:
+        raise TimeoutError(
+            f"{worker_name} missing subscription acknowledgements: "
+            f"{sorted(expected - acknowledged)[:5]}"
+        )
+    _record_lifecycle(router, "subscribed", {
+        "worker": worker_name, "acknowledged": len(acknowledged),
+    }, counts)
+    return {
+        "ws": ws,
+        "worker": worker_name,
+        "last_message": time.monotonic(),
+        "heartbeat_sent": None,
+    }
+
+
+def _record_market_message(
     router: DailyLedgerRouter,
     message: dict[str, Any],
     raw: str,
+    received: str,
     counts: dict[str, int],
 ) -> None:
-    received = utc_now()
-    events = iter_market_events(message, raw, received)
-    for event in events:
+    for event in iter_market_events(message, raw, received):
         router.append(event)
-        event_type = event["event_type"]
-        counts[event_type] = counts.get(event_type, 0) + 1
+        counts[event["event_type"]] += 1
 
 
 def capture(
     duration_seconds: int,
     output_dir: Path,
     *,
-    max_reconnects: int = 5,
+    max_reconnects: int = 0,
     max_bytes: int = DEFAULT_MAX_BYTES,
 ) -> dict[str, Any]:
     if not 30 <= duration_seconds <= 600:
         raise ValueError("duration_seconds must be between 30 and 600")
-    if not 0 <= max_reconnects <= 10:
-        raise ValueError("max_reconnects must be between 0 and 10")
+    if max_reconnects != 0:
+        raise ValueError("This bounded pilot version uses explicit gaps; set max_reconnects=0")
 
     router = DailyLedgerRouter(output_dir, max_bytes)
     started = utc_now()
     deadline = time.monotonic() + duration_seconds
-    counts: dict[str, int] = {
+    counts = {
         "connections": 0,
         "subscription_acks": 0,
         "market_candle": 0,
         "market_snapshot": 0,
         "instrument_metadata": 0,
-        "heartbeat_ping_pong": 0,
+        "heartbeat_events": 0,
         "connection_gaps": 0,
         "rest_baselines": 0,
     }
     errors: list[str] = []
-    expected = {
-        (arg["channel"], arg.get("instId") or arg.get("instType"))
-        for arg in build_subscription_args()
-    }
-    connection_number = 0
+    sessions: list[dict[str, Any]] = []
 
-    while time.monotonic() < deadline:
-        connection_number += 1
-        if connection_number > max_reconnects + 1:
-            errors.append("maximum reconnect attempts exceeded")
-            break
-
-        ws = None
-        try:
-            _record_connection(
-                router, "connect_attempt", connection_number=connection_number,
-                websocket_url=WS_URL,
-            )
-            ws = websocket.create_connection(WS_URL, timeout=8)
-            ws.settimeout(1)
-            counts["connections"] += 1
-
-            request = {
-                "id": f"paper{connection_number}",
-                "op": "subscribe",
-                "args": build_subscription_args(),
-            }
-            ws.send(json.dumps(request, separators=(",", ":")))
-            _record_connection(
-                router, "subscription_request_sent",
-                connection_number=connection_number,
-                subscriptions=len(request["args"]),
-            )
-
-            acknowledged: set[tuple[str, str]] = set()
-            ack_deadline = min(deadline, time.monotonic() + 25)
-            while time.monotonic() < ack_deadline and acknowledged != expected:
-                try:
-                    raw = ws.recv()
-                except websocket.WebSocketTimeoutException:
-                    continue
-                if not raw:
-                    continue
-                if is_okx_heartbeat_ping(raw):
-                    ws.send("pong")
-                    counts["heartbeat_ping_pong"] += 1
-                    _record_connection(
-                        router, "heartbeat_ping_pong",
-                        connection_number=connection_number,
-                    )
-                    continue
-                if is_okx_heartbeat_pong(raw):
-                    continue
-
-                parsed = decode_json_object(raw)
-                if parsed.get("event") == "error":
-                    raise RuntimeError(
-                        f"OKX subscription error {parsed.get('code')}: "
-                        f"{parsed.get('msg')}"
-                    )
-                if parsed.get("event") == "subscribe":
-                    key = subscription_key(parsed)
-                    if key in expected:
-                        acknowledged.add(key)
-                        counts["subscription_acks"] += 1
-                        _record_connection(
-                            router, "subscription_ack",
-                            connection_number=connection_number,
-                            channel=key[0], scope=key[1],
-                            connection_id=parsed.get("connId"),
-                        )
-                else:
-                    _record_message(router, parsed, raw, counts)
-
-            if acknowledged != expected:
-                missing = sorted(expected - acknowledged)
-                raise TimeoutError(
-                    f"subscription acknowledgements missing: {missing[:5]}"
+    try:
+        endpoints = subscriptions_by_endpoint()
+        for endpoint, args in endpoints.items():
+            worker = "business" if endpoint == BUSINESS_WS_URL else "public"
+            try:
+                session = _subscribe(endpoint, worker, args, router, counts)
+                sessions.append(session)
+            except Exception as exc:
+                errors.append(
+                    f"{worker}: {type(exc).__name__}: {str(exc)[:400]}"
                 )
+                _record_lifecycle(router, "connection_gap", {
+                    "worker": worker,
+                    "endpoint": endpoint,
+                    "error_type": type(exc).__name__,
+                    "error": str(exc)[:400],
+                    "coverage_gap": True,
+                }, counts)
+                raise
 
-            _record_connection(
-                router, "subscribed",
-                connection_number=connection_number,
-                acknowledged=len(acknowledged),
-            )
+            if worker == "public":
+                for inst_id in INST_IDS:
+                    baseline = fetch_rest_baseline(inst_id)
+                    router.append({
+                        "event_type": "instrument_metadata",
+                        "event_time_utc": baseline["captured_at_utc"],
+                        "received_at_utc": baseline["captured_at_utc"],
+                        "instrument": inst_id,
+                        "payload": {
+                            "source": "public_rest_baseline",
+                            **baseline,
+                        },
+                    })
+                    counts["rest_baselines"] += 1
+                    counts["instrument_metadata"] += 1
 
-            # Reuse the already-tested public REST baseline recorder.
-            for inst_id in INST_IDS:
-                baseline = fetch_rest_baseline(inst_id)
-                router.append({
-                    "event_type": "instrument_metadata",
-                    "event_time_utc": baseline["captured_at_utc"],
-                    "received_at_utc": baseline["captured_at_utc"],
-                    "instrument": inst_id,
-                    "payload": {
-                        "source": "public_rest_baseline",
-                        **baseline,
-                    },
-                })
-                counts["rest_baselines"] += 1
+        sockets = {}
+        for session in sessions:
+            underlying = session["ws"].sock.sock
+            if underlying is None:
+                raise RuntimeError("WebSocket underlying socket is unavailable")
+            sockets[underlying] = session
 
-            last_message = time.monotonic()
-            heartbeat_sent: float | None = None
-            while time.monotonic() < deadline:
-                try:
-                    raw = ws.recv()
-                except websocket.WebSocketTimeoutException:
-                    now = time.monotonic()
-                    if heartbeat_sent is not None and now - heartbeat_sent > 10:
-                        raise TimeoutError("heartbeat pong timed out")
-                    if heartbeat_sent is None and now - last_message >= 15:
-                        ws.send("ping")
-                        heartbeat_sent = now
-                        _record_connection(
-                            router, "heartbeat_ping_sent",
-                            connection_number=connection_number,
+        while time.monotonic() < deadline:
+            ready, _, _ = select.select(list(sockets), [], [], 1.0)
+            now = time.monotonic()
+            for sock, session in list(sockets.items()):
+                if session["heartbeat_sent"] is not None:
+                    if now - session["heartbeat_sent"] > 10:
+                        raise TimeoutError(
+                            f"{session['worker']} heartbeat pong timed out"
                         )
-                    continue
+                elif now - session["last_message"] >= 15:
+                    session["ws"].send("ping")
+                    session["heartbeat_sent"] = now
+                    _record_lifecycle(router, "heartbeat_ping_sent", {
+                        "worker": session["worker"],
+                    }, counts)
 
+            for sock in ready:
+                session = sockets[sock]
+                try:
+                    raw = session["ws"].recv()
+                except websocket.WebSocketTimeoutException:
+                    continue
                 if not raw:
                     continue
+                received = utc_now()
                 now = time.monotonic()
                 if is_okx_heartbeat_pong(raw):
-                    counts["heartbeat_ping_pong"] += 1
-                    _record_connection(
-                        router, "heartbeat_pong_received",
-                        connection_number=connection_number,
-                        round_trip_ms=(
-                            round((now - heartbeat_sent) * 1000)
-                            if heartbeat_sent is not None else None
+                    _record_lifecycle(router, "heartbeat_pong_received", {
+                        "worker": session["worker"],
+                        "round_trip_ms": (
+                            round((now - session["heartbeat_sent"]) * 1000)
+                            if session["heartbeat_sent"] is not None else None
                         ),
-                    )
-                    heartbeat_sent = None
-                    last_message = now
+                    }, counts)
+                    session["heartbeat_sent"] = None
+                    session["last_message"] = now
                     continue
                 if is_okx_heartbeat_ping(raw):
-                    ws.send("pong")
-                    counts["heartbeat_ping_pong"] += 1
-                    _record_connection(
-                        router, "heartbeat_ping_pong",
-                        connection_number=connection_number,
-                    )
-                    last_message = now
+                    session["ws"].send("pong")
+                    _record_lifecycle(router, "heartbeat_ping_pong", {
+                        "worker": session["worker"],
+                    }, counts)
+                    session["last_message"] = now
                     continue
 
                 parsed = decode_json_object(raw)
                 if parsed.get("event") == "error":
                     raise RuntimeError(
-                        f"OKX WebSocket error {parsed.get('code')}: "
-                        f"{parsed.get('msg')}"
+                        f"OKX {session['worker']} WebSocket error "
+                        f"{parsed.get('code')}: {parsed.get('msg')}"
                     )
-                _record_message(router, parsed, raw, counts)
-                last_message = now
-            break
+                _record_market_message(router, parsed, raw, received, counts)
+                session["last_message"] = now
 
-        except StorageLimitReached as exc:
-            errors.append(str(exc))
-            counts["storage_limit_stops"] = counts.get("storage_limit_stops", 0) + 1
-            break
-        except Exception as exc:
-            errors.append(
-                f"connection {connection_number}: {type(exc).__name__}: {str(exc)[:400]}"
-            )
-            counts["connection_gaps"] += 1
+    except Exception as exc:
+        if not errors:
+            errors.append(f"{type(exc).__name__}: {str(exc)[:500]}")
+        for session in sessions:
             try:
-                _record_connection(
-                    router, "connection_gap",
-                    connection_number=connection_number,
-                    error_type=type(exc).__name__,
-                    error=str(exc)[:400],
-                    coverage_gap=True,
-                )
+                _record_lifecycle(router, "connection_gap", {
+                    "worker": session["worker"],
+                    "error_type": type(exc).__name__,
+                    "error": str(exc)[:400],
+                    "coverage_gap": True,
+                }, counts)
             except StorageLimitReached:
-                counts["storage_limit_stops"] = counts.get("storage_limit_stops", 0) + 1
-                break
-            if connection_number <= max_reconnects and time.monotonic() < deadline:
-                time.sleep(min(2 ** min(connection_number - 1, 4), 10))
-        finally:
-            if ws is not None:
-                try:
-                    ws.close()
-                except Exception:
-                    pass
+                pass
+    finally:
+        for session in sessions:
+            try:
+                session["ws"].close()
+            except Exception:
+                pass
 
     ended = utc_now()
-    status = "CAPTURE_COMPLETED" if not errors else "CAPTURE_INCOMPLETE"
+    expected_acks = sum(len(args) for args in subscriptions_by_endpoint().values())
+    status = (
+        "CAPTURE_COMPLETED"
+        if not errors
+        and counts["connections"] == 2
+        and counts["subscription_acks"] == expected_acks
+        and counts["rest_baselines"] == len(INST_IDS)
+        else "CAPTURE_INCOMPLETE"
+    )
     summary = {
         "schema_version": "paper-evidence-capture-summary-v1",
         "status": status,
         "started_at_utc": started,
         "ended_at_utc": ended,
         "duration_seconds_requested": duration_seconds,
-        "source": "OKX public WebSocket and public instruments REST only",
-        "websocket_url": WS_URL,
+        "source": "OKX public and business WebSocket channels plus public instruments REST",
+        "endpoints": {
+            "public": PUBLIC_WS_URL,
+            "business": BUSINESS_WS_URL,
+        },
         "instruments": list(INST_IDS),
-        "channels": list(MARKET_CHANNELS) + [INSTRUMENT_CHANNEL],
+        "channels": {
+            "public": list(PUBLIC_MARKET_CHANNELS) + [INSTRUMENT_CHANNEL],
+            "business": list(BUSINESS_MARKET_CHANNELS),
+        },
         "counts": counts,
         "errors": errors,
         "ledger_files": sorted(p.name for p in output_dir.glob("events_*.jsonl")),
@@ -468,15 +509,17 @@ def capture(
         "max_ledger_bytes": max_bytes,
         "limitations": [
             "Only messages observed while connected are captured; no pre-start history is recovered.",
-            "All disconnects are explicit evidence gaps; reconnects do not bridge missing data.",
+            "Any disconnect is an explicit evidence gap; this bounded pilot does not reconnect.",
             "Only candle rows with confirm=1 may be used as completed candle inputs.",
             "Raw tickers and trades are observations, not guaranteed order-book or fill evidence.",
             "The ledger records no actual exchange orders and no account information.",
             "Paper order intents and modelled fills require a separate frozen paper-order protocol.",
         ],
     }
-    summary_path = output_dir / f"capture_summary_{started[:10]}_{started[11:19].replace(':', '')}.json"
-    summary_path.write_text(
+    summary_name = (
+        f"capture_summary_{started[:10]}_{started[11:19].replace(':', '')}.json"
+    )
+    (output_dir / summary_name).write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
@@ -491,10 +534,9 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path.home() / "okx_paper_evidence_v1",
     )
-    parser.add_argument("--max-reconnects", type=int, default=5)
+    parser.add_argument("--max-reconnects", type=int, default=0)
     parser.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES)
     args = parser.parse_args(argv)
-
     summary = capture(
         args.duration_seconds,
         args.output_dir,
@@ -509,16 +551,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Ticker/trade events: {summary['counts']['market_snapshot']}")
     print(f"Instrument metadata events: {summary['counts']['instrument_metadata']}")
     print(f"Ledger bytes: {summary['ledger_bytes']}")
-    print(f"Summary: {args.output_dir / summary_path_name(summary)}")
     if summary["errors"]:
         for error in summary["errors"]:
             print(f"ERROR: {error}")
     return 0 if summary["status"] == "CAPTURE_COMPLETED" else 1
-
-
-def summary_path_name(summary: dict[str, Any]) -> str:
-    started = summary["started_at_utc"]
-    return f"capture_summary_{started[:10]}_{started[11:19].replace(':', '')}.json"
 
 
 if __name__ == "__main__":
