@@ -1508,3 +1508,14 @@ Decision: `docs/research_checkpoints/2026-12-01_phase2_downtrend_research_only_c
 ## 24. Phase 4 Choppy/High-Volatility protocol freeze — 2026-12-01
 
 Frozen protocol: `docs/research_checkpoints/2026-12-01_phase4_choppy_high_vol_causal_protocol_v1.md`. Phase 4 is now the active descriptive phase. The fixed 4H regime requires NEUTRAL_STRUCTURE, a 24-bar efficiency ratio <=0.25, and 24-return population realized volatility at/above the 75th percentile of the previous 540 completed RV observations (90 days), excluding the current observation. Daily structure remains context only. Forward-path measures are direction-neutral, with upward and downward first-passage thresholds reported separately. Next: implement the causal regime detector and synthetic tests before any five-asset outcome analysis.
+
+
+## 25. Phase 4 Choppy/High-Volatility descriptive results and closeout — 2026-12-01
+
+Results: `docs/research_checkpoints/2026-12-01_phase4_choppy_high_vol_causal_structure_results_v1.md`. Closeout: `docs/research_checkpoints/2026-12-01_phase4_choppy_high_vol_research_only_closeout_v1.md`.
+
+- Main workflow [46594382478](https://github.com/islamomanpk-boop/okxtester/actions/runs/46594382478) SUCCESS; 9/9 synthetic tests passed; frozen source hashes/row counts matched. The 4H regime was fixed before outcome inspection: NEUTRAL_STRUCTURE + ER(24 changes) <=0.25 + 24-return population RV >= prior 540-RV linear Q75, excluding current.
+- 167 episodes / 569 qualifying 4H bars: BTC 31, ETH 28, SOL 30, DOGE 38, AVAX 40. Episode durations median 2–3 bars; no episode was right-censored. Seven-day horizons: 163 complete, four incomplete (two SOL, two DOGE).
+- Independent raw-1M reconstruction [46594662982](https://github.com/islamomanpk-boop/okxtester/actions/runs/46594662982) SUCCESS: 167/167 episode starts and ER/RV/threshold/rank values matched; 167/167 168h paths matched; 324 per-asset/pooled summary fields independently reproduced; zero mismatches. Report: `reports/phase4_choppy_high_vol_research_v1/causal_structure_v1/independent_raw_candle_audit_v1.json`.
+- Cross-asset dependence: 149 overlapping episode pairs, peak concurrency five; 32 ISO weeks with episode starts, 17 with multiple assets. Daily structure varied across bearish, neutral and bullish contexts and remains context-only. Seven-day paths were bidirectional; excursions and threshold touches are not fills or realized returns.
+- **Disposition:** Phase 4 CLOSED at restricted descriptive regime-research scope. Proceed to freeze Phase 5 Transition/Expansion protocol before outcome analysis. No strategy, execution, PnL, profitability or live-readiness claim. Phase 3 Gate 0 remains CONDITIONAL HOLD / NOT PASSED; full Phase 3 execution-validated work remains deferred.
