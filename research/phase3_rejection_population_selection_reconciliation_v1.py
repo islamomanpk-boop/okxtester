@@ -434,6 +434,7 @@ def compare_populations(
         "historical_only_physical_identities": len(historical_only),
         "historical_only_reason_counts": historical_only_reasons,
         "prospective_only_reason_counts": prospective_only_reasons,
+        "unexplained_prospective_only_total": prospective_only_reasons.get("POSSIBLE_15M_SOURCE_OR_STATE_MACHINE_MISMATCH", 0),
         "unexplained_historical_only_identities": unexplained_historical_only[:100],
         "unexplained_historical_only_total": len(unexplained_historical_only),
         "common_identity_payload_mismatches": len(payload_mismatches),
@@ -478,7 +479,7 @@ def run(root: Path, artifact_dir: Path, output_dir: Path) -> dict:
         "audit_id": "PHASE3_REJECTION_POPULATION_SELECTION_RECONCILIATION_V1",
         "status": (
             "RECONCILIATION_HAS_UNEXPLAINED_IDENTITY_OR_PAYLOAD_DIFFERENCES"
-            if result["unexplained_historical_only_total"] or result["common_identity_payload_mismatches"]
+            if result["unexplained_historical_only_total"] or result["unexplained_prospective_only_total"] or result["common_identity_payload_mismatches"]
             else "RECONCILIATION_COMPLETED_POPULATION_DELTA_REQUIRES_REVIEW"
         ),
         "historical_boundary_ledger_git_blob_sha1": git_blob_sha1(ledger_path),
@@ -504,6 +505,7 @@ def run(root: Path, artifact_dir: Path, output_dir: Path) -> dict:
         "common": result["common_physical_identities"],
         "historical_only": result["historical_only_physical_identities"],
         "prospective_only": result["prospective_only_physical_identities"],
+        "unexplained_prospective_only": result["unexplained_prospective_only_total"],
         "unexplained_historical_only": result["unexplained_historical_only_total"],
         "payload_mismatches": result["common_identity_payload_mismatches"],
     }, sort_keys=True))
