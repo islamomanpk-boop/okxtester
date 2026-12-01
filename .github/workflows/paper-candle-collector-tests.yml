@@ -1,0 +1,43 @@
+name: Paper Candle Collector V1 Tests
+
+on:
+  pull_request:
+    paths:
+      - "src/okx_confirmed_candle_collector_v1.py"
+      - "src/paper_evidence_ledger_v1.py"
+      - "tests/test_okx_confirmed_candle_collector_v1.py"
+      - ".github/workflows/paper-candle-collector-tests.yml"
+  push:
+    branches: [paper-trading-v1]
+    paths:
+      - "src/okx_confirmed_candle_collector_v1.py"
+      - "src/paper_evidence_ledger_v1.py"
+      - "tests/test_okx_confirmed_candle_collector_v1.py"
+      - ".github/workflows/paper-candle-collector-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-candle-collector-v1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: |
+          python -m py_compile src/paper_evidence_ledger_v1.py
+          python -m py_compile src/okx_confirmed_candle_collector_v1.py
+          python -m py_compile tests/test_okx_confirmed_candle_collector_v1.py
+      - name: Run isolated unit tests
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -p "test_okx_confirmed_candle_collector_v1.py" -v
