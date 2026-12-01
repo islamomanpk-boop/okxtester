@@ -10,6 +10,7 @@ from research.phase1_uptrend_causal_structure_v1 import (
     build_calendar_coverage,
     overlap_diagnostics,
     summarize,
+    summarize_daily_context,
 )
 
 
@@ -138,6 +139,18 @@ class Phase1CausalStructureTests(unittest.TestCase):
         self.assertEqual(result["first_up_5pct_minutes_hit_rate_pct_of_complete_horizons"], 50.0)
         self.assertEqual(result["first_up_5pct_minutes_partial_observed_hit_count"], 1)
         self.assertEqual(result["mfe_pct_median"], 3.5)
+
+    def test_daily_context_is_reported_separately_per_asset(self):
+        episodes = pd.DataFrame([
+            {"asset": "BTC", "episode_id": "BTC-1", "daily_context": "BULLISH_STRUCTURE"},
+            {"asset": "BTC", "episode_id": "BTC-2", "daily_context": "NOT_BULLISH_STRUCTURE"},
+            {"asset": "ETH", "episode_id": "ETH-1", "daily_context": "INSUFFICIENT_STRUCTURE"},
+        ])
+        result = summarize_daily_context(episodes)
+        btc = result[result["asset"] == "BTC"]
+        self.assertEqual(int(btc["asset_episode_denominator"].iloc[0]), 2)
+        self.assertEqual(set(btc["daily_context"]), {"BULLISH_STRUCTURE", "NOT_BULLISH_STRUCTURE"})
+        self.assertTrue((btc["pct_of_asset_episodes"] == 50.0).all())
 
 if __name__ == "__main__":
     unittest.main()
