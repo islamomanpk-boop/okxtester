@@ -1,0 +1,46 @@
+name: Phase 3 E1 E2 Limit Fill Scenario Accounting
+on:
+  push:
+    branches: [price-action-v1]
+    paths:
+      - "research/phase3_limit_entry_fill_scenario_accounting_v1.py"
+      - "tests/test_phase3_limit_entry_fill_scenario_accounting_v1.py"
+      - ".github/workflows/phase3-limit-entry-fill-scenario-accounting.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase3-limit-entry-fill-scenario-accounting
+  cancel-in-progress: false
+jobs:
+  limit-scenarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: price-action-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run synthetic limit scenario tests
+        run: python -m unittest discover -s tests -p "test_phase3_limit_entry_fill_scenario_accounting_v1.py" -v
+      - name: Download and verify frozen entry opportunity artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/entry /tmp/limit-output
+          curl --fail --location -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15408643862/zip" -o /tmp/entry/source.zip
+          echo "ddc0c789fbc56f7d9343b7a22aa9ea996f42215abb61c1ece348c25df66a00e7  /tmp/entry/source.zip" | sha256sum --check
+          unzip -q /tmp/entry/source.zip -d /tmp/entry/unpacked
+          ENTRY_CSV="$(find /tmp/entry/unpacked -name 'phase3_entry_opportunity_by_candidate_method.csv' -print -quit)"
+          test -n "${ENTRY_CSV}"
+          python research/phase3_limit_entry_fill_scenario_accounting_v1.py --entry-csv "${ENTRY_CSV}" --out-dir /tmp/limit-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-limit-entry-fill-scenarios-${{ github.run_id }}
+          path: /tmp/limit-output/
+          if-no-files-found: error
+          retention-days: 30
