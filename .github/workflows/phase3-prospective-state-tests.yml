@@ -5,6 +5,8 @@ on:
     paths:
       - "src/phase3_rejection_boundary_state_v1.py"
       - "src/expanding_prior_threshold_v1.py"
+      - "src/phase3_breakout_failure_observer_v1.py"
+      - "tests/test_phase3_breakout_failure_observer_v1.py"
       - "tests/test_phase3_rejection_boundary_state_v1.py"
       - "tests/test_expanding_prior_threshold_v1.py"
       - "requirements-paper-research-tests.txt"
@@ -14,6 +16,8 @@ on:
     paths:
       - "src/phase3_rejection_boundary_state_v1.py"
       - "src/expanding_prior_threshold_v1.py"
+      - "src/phase3_breakout_failure_observer_v1.py"
+      - "tests/test_phase3_breakout_failure_observer_v1.py"
       - "tests/test_phase3_rejection_boundary_state_v1.py"
       - "tests/test_expanding_prior_threshold_v1.py"
       - "requirements-paper-research-tests.txt"
@@ -41,9 +45,13 @@ jobs:
         run: |
           python -m py_compile src/phase3_rejection_boundary_state_v1.py
           python -m py_compile src/expanding_prior_threshold_v1.py
+          python -m py_compile src/phase3_breakout_failure_observer_v1.py
+          python -m py_compile tests/test_phase3_breakout_failure_observer_v1.py
           python -m py_compile tests/test_phase3_rejection_boundary_state_v1.py
           python -m py_compile tests/test_expanding_prior_threshold_v1.py
       - name: Run rejection state-machine equivalence tests
         run: python -m unittest discover -s tests -p "test_phase3_rejection_boundary_state_v1.py" -v
       - name: Run expanding-prior threshold tests
         run: python -m unittest discover -s tests -p "test_expanding_prior_threshold_v1.py" -v
+      - name: Run breakout and failed-breakout observer tests
+        run: python -m pytest -q tests/test_phase3_breakout_failure_observer_v1.py
