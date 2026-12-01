@@ -73,9 +73,7 @@ class Phase3ProspectiveCandidateEngine:
         self.range_context_builder = Phase3RangeContextBuilder(
             asset, threshold_state, source_manifest_id, source_file_paths
         )
-        self.breakout_observer = BreakoutContinuationObserver(
-            asset, source_manifest_id, source_file_paths
-        )
+        self.breakout_observer = BreakoutContinuationObserver(asset)
         self.failed_breakout_observer = FailedBreakoutObserver(asset)
         self.current_context_wrapper: dict | None = None
         self.active_rejection_context: dict | None = None
