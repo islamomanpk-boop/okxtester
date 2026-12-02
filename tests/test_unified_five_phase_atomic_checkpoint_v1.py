@@ -111,6 +111,42 @@ class UnifiedFivePhaseAtomicCheckpointTests(unittest.TestCase):
                 previous_checkpoint=first,
             )
 
+    def test_same_sequence_with_conflicting_global_event_identity_rejected(self):
+        first = self.make_initial_checkpoint()
+        portfolio = Phase3UnifiedSharedStreamPortfolioAdapter.restore(
+            first["phase3_portfolio_checkpoint"]
+        )
+        cursor = dict(first["ledger_cursor"], event_hash="f" * 64)
+        with self.assertRaises(AtomicCheckpointError):
+            create_checkpoint(
+                generation=2,
+                source_manifest_id=portfolio.source_manifest_id,
+                ledger_cursor=cursor,
+                phase3_portfolio_checkpoint=portfolio.checkpoint(),
+                phase_context_checkpoints=self.make_contexts(),
+                previous_checkpoint=first,
+            )
+
+    def test_phase_context_cannot_be_ahead_of_global_ledger_receipt(self):
+        portfolio, cursor = self.seed_portfolio()
+        contexts = self.make_contexts()
+        future = IncrementalPhaseContext("BTC")
+        future.observe_bundle({
+            "bar_ts_ms": BASE_TS,
+            "available_ts_ms": BASE_TS + 14_400_000,
+            "high": 101.0, "low": 99.0, "close": 100.0,
+            "source_manifest_hash": "e" * 64,
+        })
+        contexts["BTC"] = future.checkpoint()
+        with self.assertRaises(AtomicCheckpointError):
+            create_checkpoint(
+                generation=1,
+                source_manifest_id=portfolio.source_manifest_id,
+                ledger_cursor=cursor,
+                phase3_portfolio_checkpoint=portfolio.checkpoint(),
+                phase_context_checkpoints=contexts,
+            )
+
     def test_crash_before_replace_preserves_previous_commit(self):
         first = self.make_initial_checkpoint()
         portfolio = Phase3UnifiedSharedStreamPortfolioAdapter.restore(
