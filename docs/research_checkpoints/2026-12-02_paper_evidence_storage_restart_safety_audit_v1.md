@@ -57,11 +57,11 @@ Trade-ID deduplication uses an in-memory set. It is reset when a new `MarketEven
 
 The collector now opens a persistent lock file in the evidence directory and acquires a non-blocking OS-level exclusive `flock` for the router lifetime. A second collector targeting the same directory fails closed with an explicit error. The lock file records the owning PID and purpose. The operating system releases the advisory lock when the process exits, including abnormal process termination; the lock file itself is intentionally retained and is not treated as proof that a writer is active.
 
-A test verifies that a second router is rejected while the first holds the lock, and that a new router can acquire it after the first closes. The ledger/capture CI workflow and broader offline tests passed for this change.
+A test verifies that a second router is rejected while the first holds the lock, and that a new router can acquire it after the first closes. The ledger/capture CI workflow and broader offline tests passed for this change. A separate-process test now launches a child Python process and verifies that it cannot acquire the directory lock while the parent holds it; the updated GitHub Actions run completed successfully.
 
 **Remaining limitation**
 - This is an advisory filesystem lock. It must be validated on the actual target filesystem and runner/host before deployment; network filesystems and non-POSIX platforms may have different semantics.
-- The current test exercises competing router instances in one test process, not a separately spawned OS process. Add a true multi-process contention test before persistent use.
+- The separate-process contention test is now covered in CI. Target-filesystem validation on the intended long-running host remains outstanding.
 
 ## Existing controls confirmed
 
@@ -78,7 +78,7 @@ A test verifies that a second router is rejected while the first holds the lock,
 
 1. Add strict pre-write byte accounting and boundary tests (small, isolated change).
 2. Add exclusive single-writer protection and contention tests.
-3. Design durable compactor checkpoint/recovery semantics and crash-injection tests.
+3. Select and implement a durable compactor recovery policy, then add crash-injection tests.
 4. Define evidence-preserving damaged-tail handling and session-overlap policy.
 5. Re-run bounded engineering tests and a short, explicitly bounded pilot only after the above changes are independently reviewed.
 
@@ -87,7 +87,7 @@ No retention deletion, automatic truncation, scheduled capture, persistent servi
 ## Progress update — 2026-12-02
 
 - Exact prospective record-size enforcement: implemented; boundary tests and CI passed.
-- Exclusive directory writer lock: implemented; contention/reacquisition test and CI passed. Separate-process and target-filesystem validation remain outstanding.
+- Exclusive directory writer lock: implemented; contention/reacquisition test and CI passed. Separate-process contention test: implemented and passed in GitHub Actions. Target-filesystem validation remains outstanding.
 - Durable compactor checkpointing, overlap/replay policy, and evidence-preserving torn-tail recovery: not implemented.
 
 ## Current decision
