@@ -13,7 +13,8 @@ This is not a questionnaire and does not request an immediate decision. The reco
 
 ## 2. Decision status vocabulary
 
-- **RECORDED OWNER DECISION** — an authorized policy direction is recorded in the D0 owner decision register; dependent details may still be unresolved.\n- **UNDECIDED** — multiple policy options remain; no authorized selection recorded.
+- **RECORDED OWNER DECISION** — an authorized policy direction is recorded in the D0 owner decision register; dependent details may still be unresolved.
+- **UNDECIDED** — multiple policy options remain; no authorized selection recorded.
 - **BLOCKED BY DEPENDENCY** — cannot be finalized until an earlier decision is made.
 - **SPECIFICATION GAP** — policy direction may be known later, but exact schema/bytes/semantics are not defined.
 - **EMPIRICAL PROOF REQUIRED** — documentation alone cannot establish the property.
@@ -181,4 +182,4 @@ This register consolidates the following D0 documents on `detector-warmstart-v1`
 
 ## 14. Disposition
 
-D0 decision register only. No policy is selected, no contract is frozen, no implementation or empirical acceptance is authorized, and no blocker is closed. All B1–B7 remain OPEN. The work remains isolated on `detector-warmstart-v1`; canonical `price-action-v1` remains untouched.
+D0 unresolved-question register. The initial ledger-only source scope is carried forward from the owner decision register; this document selects no additional policy, freezes no contract, authorizes no implementation or empirical acceptance, and closes no blocker. All B1–B7 remain OPEN. The work remains isolated on `detector-warmstart-v1`; canonical `price-action-v1` remains untouched.
