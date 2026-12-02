@@ -101,3 +101,22 @@ The public collector records confirmed `candle1m` business-WebSocket rows for th
 | Separate source contracts by mode | Existing code already distinguishes ledger event hashes from CSV row/file/bridge-manifest identities | Whether the extra complexity is accepted and how source mode is encoded and verified in each envelope/journal record |
 
 No option is selected here. A decision must be explicit and separately reviewed; do not infer it from available code paths. B1 remains **OPEN**.
+
+
+## Phase 3 recorder-to-envelope join cross-check
+
+A follow-up inspection of `phase3_candidate_event_adapter_v1.py`, `phase3_candidate_event_recorder_v1.py`, `paper_evidence_ledger_v1.py`, and `unified_five_phase_observation_envelope_v1.py` clarifies the existing join boundary:
+
+- The Phase 3 recorder appends lifecycle facts to the same `PaperEvidenceLedger` used for market evidence. It emits `candidate_source_observed`, then `candidate_available` for ELIGIBLE state or `candidate_disposition` for terminal REJECTED/EXPIRED/CENSORED state; it can additionally emit `candidate_cluster_finalized` when the overlap cluster is finalized.
+- The ledger validates the event-type-specific deterministic ID field, candidate schema/origin/execution-mode, candidate identity, and the 15-minute source-manifest structure/hash. Its append-idempotent path rejects a replay whose event type, payload, event time, or instrument conflicts with the prior row (receipt time may differ).
+- The Phase 3 envelope adapter currently accepts only `candidate_source_observed`, `candidate_available`, and `candidate_disposition`. It deliberately does not accept `candidate_cluster_finalized`, although the underlying ledger supports and records that type. This is a concrete scope mismatch to resolve explicitly; do not broaden the envelope allowlist by inference.
+- Candidate observation provenance carries 15 source minute event IDs and hashes plus a recomputed manifest. First-eligible-minute provenance may separately retain a present minute row or a later row proving a gap. These fields establish claimed references and internal manifest consistency; the adapter/recorder validation inspected here does not itself prove that every referenced ID/hash resolves to exactly one independently verified market-candle ledger row. The durable-store verifier must perform that cross-record resolution (or document an equally strong verified index) and fail closed on missing, duplicate, or mismatched references.
+- The envelope's `source_ledger_event_id` is copied from the ledger row's top-level `event_id`, while payload `source_event_id` identifies the underlying candidate source event. These are distinct identities and must remain separately named and bound. The envelope's own `event_id` and `event_sha256` are separately derived from envelope identity/content; neither replaces the ledger row's `event_hash` or the minute-manifest hash.
+
+### Resulting B1 scope questions
+
+1. Should the durable envelope scope remain the three currently accepted Phase 3 lifecycle types, with `candidate_cluster_finalized` explicitly excluded, or should a separately reviewed schema extension include it?
+2. For each accepted candidate lifecycle row, which exact minute references must resolve against verified `market_candle` rows: all 15 observation minutes, first eligible/present-or-gap minute evidence, and any other source-row arrays in the payload?
+3. Must the verifier resolve the candidate's own `source_event_id` and each minute reference to unique ledger rows and compare event type, asset/instrument, timestamps, and hashes, rather than trusting internally consistent payload fields alone? The recommended fail-closed answer is yes, but this remains a proposal pending review.
+
+This inspection strengthens the case for a single verified evidence-ledger source boundary while exposing a real Phase 3 envelope-versus-ledger event-type mismatch. It does not settle the input-authority policy, close B1, or authorize implementation/runtime activity.
