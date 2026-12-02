@@ -1654,3 +1654,17 @@ Evidence: `docs/research_checkpoints/2026-12-02_phase3_shared_stream_adapter_con
 - Observer-required 15m component count was restored in the adapter after event-level testing exposed its omission.
 
 **Disposition:** accept synthetic offline shared-stream adapter and candidate-event parity only. No live collector/runtime, paper observation, order intent, fill or PnL. The next engineering gate is the unified five-phase observation envelope plus atomic multi-route checkpoint/recovery, ledger-bound replay, and combined VPS resource/stop/alert audit. Phase 3 execution Gate 0 and downstream gate statuses do not change.
+
+
+### 12.95 Unified five-phase observation envelope v1 — 2026-12-02
+
+Evidence: `docs/research_checkpoints/2026-12-02_unified_five_phase_observation_envelope_v1.md`.
+
+- CI [46797775532](https://github.com/islamomanpk-boop/okxtester/actions/runs/46797775532): SUCCESS, 41 tests.
+- Accepted versioned offline envelope `UNIFIED_FIVE_PHASE_OBSERVATION_EVENT_V1`.
+- Phase 1/2/4/5 share a causal 4H state snapshot; Phase 3 remains individual candidate lifecycle events with original candidate payload and exact observation-minute source manifest.
+- Deterministic identity/order, five-asset restrictions, source validation, duplicate rejection, immutable source inputs and execution-off flags are tested.
+- G4 is PARTIAL: envelope schema/wrappers accepted, end-to-end routing/persistence/deduplication/reporting/health still open.
+- G5 remains PARTIAL: atomic multi-route checkpoint, ledger-bound replay, crash recovery and VPS resource/stop/alert tests remain.
+- No collector/runtime, paper observation, order intent, fill or PnL.
+
