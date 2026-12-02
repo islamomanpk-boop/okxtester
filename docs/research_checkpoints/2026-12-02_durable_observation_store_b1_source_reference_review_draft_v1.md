@@ -71,3 +71,16 @@ The upstream code establishes a deterministic verification route for WebSocket-b
 The project control center and research register were also checked for an existing source-mode decision. They establish repository authority, preserve historical data, and prohibit treating workflow success as gate acceptance; they do not define an authoritative source artifact or permitted source mode for this proposed durable observation store. The historical adapter explicitly names `OKX_VPS_CONFIRMED_CSV` and `OKX_REST_HISTORY_CANDLES`, with the latter requiring a verified immutable bridge-manifest SHA. This confirms that multiple historical modes exist, but does not authorize them as inputs to the new observation journal.
 
 Accordingly, the source-mode question is not resolved by existing project-control docs. Keep it as an explicit B1 decision; do not infer approval from the adapter's allowlist or from the broader five-phase descriptive closeout.
+
+
+## Narrow B1 decision queue (from blocker-register cross-check)
+
+The blocker register makes B1 the prerequisite for all later store design. The remaining choices are separated here so they are not accidentally answered by implementation details:
+
+1. **Input authority / source modes:** choose whether durable observations may be sourced only from a verified append-only WebSocket evidence ledger, or also from hash-pinned historical CSV/REST bridge artifacts. If multiple modes are allowed, define a distinct source-binding contract for each.
+2. **Phase 1/2/4/5 lookup key:** define the authoritative source artifact and exact selection rule for the 240 minute constituents of each 4H bar, including treatment of any registered historical gap. Existing code provides mechanics, but no journal-level authority decision.
+3. **Phase 3 source-event scope:** decide whether the envelope remains limited to its three currently accepted candidate event types or how the ledger's `candidate_cluster_finalized` event is represented and verified.
+4. **Reference representation:** decide whether journal entries carry source sequence/hash/cursor redundantly or resolve those values from the independently verified source artifact. In either case, require exactly one matching source record and fail closed on zero/multiple/mismatched matches.
+5. **Byte identity:** only after decisions 1–4, freeze journal canonicalization, digest projection/chain fields (if any), duplicate-key policy, and golden vectors. Keep envelope hash, source-ledger hash, and source-manifest hash as separate integrity domains.
+
+No existing project-control document or inspected adapter resolves decisions 1–4. These are specification decisions, not gaps that can safely be closed by guessing. B1 remains **OPEN**.
