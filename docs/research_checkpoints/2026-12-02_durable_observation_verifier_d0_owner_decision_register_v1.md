@@ -3,7 +3,7 @@
 Date: 2026-12-02  
 Branch: `detector-warmstart-v1`  
 Stage: D0 — documentation-only register  
-Status: unresolved questions consolidated; B1, B2, B4 preliminary failure policy, and B5 owner decisions recorded
+Status: unresolved questions consolidated; B1, B2, B3, B4 preliminary failure policy, and B5 owner decisions recorded
 
 ## 1. Purpose and boundary
 
@@ -46,7 +46,12 @@ No implementation, tests, fixtures, workflows, collector, VPS/runtime inspection
 **Do not infer:** a supplied checkpoint or internally consistent chain proves authentic complete history.
 
 ### D3 — Durability ambiguity and recovery authority
-**Questions still open**
+**Owner decision recorded: approved**
+- Uncertain write/rename/fsync outcomes are classified as durability-unknown and BLOCKED.
+- Preserve all evidence; do not infer commit status from filenames or visible artifacts.
+- No automatic repair or recovery is authorized.
+
+**Remaining questions still open**
 - Which evidence distinguishes confirmed old commit, confirmed new commit, orphan/uncommitted material, referenced corruption and durability-unknown?
 - What recovery classifications and actions are authorized for each state?
 - What evidence is required after ambiguous write/rename/fsync outcomes?
@@ -224,10 +229,10 @@ The index preserves source titles for navigation; it does not claim every item w
 
 - B1 — OPEN (ledger-only initial scope recorded; implementation/evidence acceptance remains open)
 - B2 — OPEN (owner policy recorded; implementation/evidence acceptance remains open)
-- B3 — OPEN
+- B3 — OPEN (owner policy recorded; implementation/evidence acceptance remains open)
 - B4 — OPEN (preliminary failure policy recorded; measured capacity/retention and acceptance remain open)
 - B5 — OPEN (policy decision recorded; implementation/evidence acceptance remains open)
 - B6 — OPEN
 - B7 — OPEN
 
-D0 register only. B1 ledger-only initial scope, B2 owner policy, B4 preliminary failure policy and B5 policy decisions recorded. No schema frozen, no implementation/tests/workflows/runtime run, and no blocker closed. Canonical `price-action-v1` remains untouched.
+D0 register only. B1 ledger-only initial scope, B2 and B3 owner policies, B4 preliminary failure policy and B5 policy decisions recorded. No schema frozen, no implementation/tests/workflows/runtime run, and no blocker closed. Canonical `price-action-v1` remains untouched.
