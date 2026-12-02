@@ -792,3 +792,14 @@ Final feasibility decision: `docs/research_checkpoints/2026-12-01_remaining_gate
 - No further broad fee/funding/L2/candle audits, candidate regeneration, parameter grids or strategy PnL backtests are justified from the current evidence. Reopen only on genuinely new qualifying evidence or a separately approved prospective validation programme.
 
 **Project decision:** close the current evidence-feasible descriptive research programme as the completed deliverable. Keep the execution-validated trading-system extension deferred; do not silently promote any gate.
+
+
+### 12.93 Supporting-repository historical replay/parity confirmation — 2026-12-02
+
+Supporting workflow: [46888484089](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46888484089), job [143485921630](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46888484089/job/143485921630), private-repository commit `af11de0f95879fd87a05f99ac2e674931854028d`. The workflow completed successfully using the existing pinned five-asset historical inputs; this is not a repeat of the archived 1M source preflight or aggregation audit.
+
+- Replay endpoint: 2026-12-01 17:29 UTC. Replay counts: BTC/ETH/DOGE/AVAX 587,130 each; SOL 587,129.
+- Independent parity reported zero mismatches for five-asset 15M, 4H and 1D outputs, including Phase 3 15M/4H checks.
+- Supporting artifacts (retained in `okxtester_private`): `unified-five-asset-historical-replay-report` (artifact 15606484171; SHA-256 `925c8769dac9789744548fa76d948b1b240db75084cbd15f8be003097eab9048`) and `unified-five-asset-historical-parity-report` (artifact 15606973675; SHA-256 `c9bd4abde4a63953b031bc78adfcdb60ae30b1ce3485b6847307db908617b7f3`). Both were unexpired when recorded; expiry listed as 2027-03-02.
+
+**Interpretation:** this establishes replay/aggregation parity for the pinned inputs only. It does not establish execution-grade fills, strategy PnL, profitability, live readiness, or a Phase 3 gate pass. No gate status changes. Do not rerun prior 1M source audits absent changed hashes or a concrete contradiction.
