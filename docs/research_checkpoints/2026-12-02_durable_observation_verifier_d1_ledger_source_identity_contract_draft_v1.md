@@ -3,7 +3,7 @@
 Date: 2026-12-02  
 Branch: `detector-warmstart-v1`  
 Stage: D1 — documentation-only, owner-review draft  
-Status: PROPOSED; not approved as a frozen contract
+Status: WORKING DRAFT under delegated authority; not a frozen contract
 
 ## 1. Purpose and boundary
 
@@ -19,19 +19,21 @@ The B2 decision also applies: an empty store is valid only when explicitly initi
 
 A verifier run must declare its source mode and scope. It must not silently substitute a deferred source, combine source modes, or describe ledger-only results as full cross-source reconciliation.
 
-## 3. Observation identity — proposed dimensions
+## 3. Observation identity — working decision
 
-A ledger observation should have a stable identity derived from explicit, canonical fields rather than its filename or storage position. Candidate identity dimensions:
+Use this provisional identity tuple for the ledger-only draft:
 
-- source mode and source/venue identity;
-- instrument identity, including the exact instrument identifier and product type;
-- observation/event family and event type;
-- source event time, with its declared time basis and precision;
-- source sequence/cursor or other source-provided discriminator, when available;
-- producer/schema version needed to interpret the record;
-- a deterministic disambiguator for otherwise indistinguishable events.
+`source_mode + venue + instrument_id + product_type + event_type + source_event_time + source_sequence_or_explicit_missing_marker + deterministic_disambiguator`
 
-These are candidate dimensions, not a finalized tuple. The exact required fields, treatment of absent source sequence, timestamp normalization, duplicate semantics, and canonical encoding remain unresolved. Receipt/collection time, durable-write time, and verification time must remain distinct from source event time; none may be substituted for another.
+Rules for this draft:
+
+- Use the source-provided sequence/cursor when present; record its namespace and scope.
+- If it is absent, mark it explicitly absent. Do not substitute receipt time, ledger position, filename, or a locally generated random identifier.
+- Use a deterministic payload-derived disambiguator only when its canonical input contract is defined. If two distinct observations remain indistinguishable, classify identity as ambiguous/BLOCKED rather than inventing an ordering or silently deduplicating them.
+- Producer/build and schema version, receipt/collection time, durable-write time, and verification time belong in provenance, not the identity tuple.
+- Source event time must retain its time basis and precision; do not normalize away distinctions before the canonicalization contract is approved.
+
+This tuple is a working draft, not a frozen schema or encoding. Canonical field serialization, sequence namespace/reuse behavior, and payload disambiguator rules remain open. Identity is distinct from content integrity: same identity with differing content is a conflict, not an overwrite or a new identity. Content, chain/checkpoint, and report digests remain separate domains.
 
 Identity must be distinct from content integrity: two records may share identity but differ in content, which is a conflict/finding rather than grounds to silently overwrite or deduplicate. Content digests, chain/checkpoint digests, report digests, and identity keys are separate domains and must not be conflated.
 
@@ -63,8 +65,8 @@ The precise mandatory coverage denominator, lifecycle event inventory, cross-con
 
 ## 6. Open owner/review questions
 
-1. What exact identity tuple and canonicalization apply to each ledger event family?
-2. What is the policy when source sequence/cursor is absent or reused?
+1. What canonical field encoding applies to the working identity tuple, and are any event-family-specific fields needed?
+2. What is the policy when a source sequence/cursor is reused within its declared namespace, or absent for otherwise identical observations?
 3. Which source timestamps and clock-basis fields are mandatory, and how are late/backfilled events represented?
 4. What provenance fields and lineage are mandatory for derived 15m/4H/daily contexts?
 5. Which event families, including lifecycle/finalization events, are in the initial declared scope?
@@ -74,4 +76,4 @@ The precise mandatory coverage denominator, lifecycle event inventory, cross-con
 
 ## 7. Explicit non-decisions
 
-This draft does not freeze a schema, digest/canonicalization algorithm, enum, identity tuple, source-authenticity claim, reconciliation authority, report format, or acceptance suite. It does not authorize implementation or tests. B1–B7 remain OPEN, and `price-action-v1` remains untouched.
+The identity tuple above is a working decision under delegated authority, not a frozen schema or canonical encoding. This draft does not freeze a digest/canonicalization algorithm, enum, source-authenticity claim, reconciliation authority, report format, or acceptance suite. It does not authorize implementation or tests. B1–B7 remain OPEN, and `price-action-v1` remains untouched.
