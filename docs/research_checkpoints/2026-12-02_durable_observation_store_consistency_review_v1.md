@@ -13,8 +13,11 @@ Status: design review; no implementation authorization
 - `2026-12-02_durable_observation_identity_decision_proposal_v1.md`
 - `2026-12-02_durable_observation_store_authoritative_implementation_contract_proposal_v1.md`
 - `2026-12-02_durable_observation_store_blocker_resolution_register_v1.md`
+- `2026-12-02_durable_observation_event_reconciliation_spec_v1.md`
 
 ## Consistency findings
+
+0. **Reconciliation spec alignment:** the reconciliation spec matches the authoritative candidate transaction sequence, treats manifest-replace/directory-fsync ambiguity as recovery hold, preserves the distinction between envelope and journal digests, and points to the blocker register for closure tracking. Its status and acceptance criteria do not imply implementation authorization. All seven register entries remain open.
 
 1. **Transaction ordering:** the transaction-layout proposal is an earlier, incomplete sequence: it does not include the generation-specific immutable checkpoint write before manifest replacement or post-commit revalidation. Treat the more detailed authoritative implementation contract and aligned protocol/filesystem proposals as the current candidate sequence. The older layout is marked superseded and must not be treated as an alternative ordering.
 2. **Commit vs durability:** manifest replacement is the logical visibility/commit boundary, while acknowledgment waits for directory-fsync confirmation and revalidation. If replacement succeeds but directory fsync fails or its outcome is uncertain, do not acknowledge or infer durability from visible files; enter recovery hold, preserve bytes, and do not rollback, truncate, or delete. Exact recovery protocol remains blocked.
