@@ -84,3 +84,20 @@ The blocker register makes B1 the prerequisite for all later store design. The r
 5. **Byte identity:** only after decisions 1–4, freeze journal canonicalization, digest projection/chain fields (if any), duplicate-key policy, and golden vectors. Keep envelope hash, source-ledger hash, and source-manifest hash as separate integrity domains.
 
 No existing project-control document or inspected adapter resolves decisions 1–4. These are specification decisions, not gaps that can safely be closed by guessing. B1 remains **OPEN**.
+
+
+## Read-only replay and collector authority cross-check
+
+The inspected read-only replay verifies the complete evidence ledger, binds its checkpoint cursor to an exact verified ledger row, and replays only subsequent `market_candle` events. Its report explicitly marks persisted-observation reconciliation as not performed and paper observation as unauthorized. This supports using a verified ledger as the evidence source for the WebSocket replay path; it does not define the durable store's allowed inputs or authorize historical CSV/REST ingestion.
+
+The public collector records confirmed `candle1m` business-WebSocket rows for the frozen five-asset universe, with deterministic candle identity, row/raw-message hashes, and receipt-age validation. These are useful upstream evidence controls, but the collector's existence and bounded capture policy are not themselves an authorization to run it or to make its ledger the sole durable-store source.
+
+### Source-authority options (unselected)
+
+| Option | What existing code supports | Decision still needed |
+|---|---|---|
+| Verified WebSocket evidence ledger only | Full-ledger verification, exact checkpoint cursor binding, confirmed candle validation, 4H constituent manifest reconstruction | Whether this is the intended durable-store boundary; how Phase 3 candidate lifecycle rows join to that evidence |
+| WebSocket ledger plus hash-pinned historical sources | Historical CSV adapter verifies whole-file hash, exact schema, confirmed rows, continuity, and source identity | Whether historical modes are permitted, which immutable manifests are authoritative, and how their references are represented distinctly |
+| Separate source contracts by mode | Existing code already distinguishes ledger event hashes from CSV row/file/bridge-manifest identities | Whether the extra complexity is accepted and how source mode is encoded and verified in each envelope/journal record |
+
+No option is selected here. A decision must be explicit and separately reviewed; do not infer it from available code paths. B1 remains **OPEN**.
