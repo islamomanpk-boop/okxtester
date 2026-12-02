@@ -120,3 +120,24 @@ A follow-up inspection of `phase3_candidate_event_adapter_v1.py`, `phase3_candid
 3. Must the verifier resolve the candidate's own `source_event_id` and each minute reference to unique ledger rows and compare event type, asset/instrument, timestamps, and hashes, rather than trusting internally consistent payload fields alone? The recommended fail-closed answer is yes, but this remains a proposal pending review.
 
 This inspection strengthens the case for a single verified evidence-ledger source boundary while exposing a real Phase 3 envelope-versus-ledger event-type mismatch. It does not settle the input-authority policy, close B1, or authorize implementation/runtime activity.
+
+
+## Phase 1/2/4/5 source-manifest reconstruction cross-check
+
+Inspection of `unified_candle_aggregator_v1.py`, `phase3_unified_shared_stream_adapter_v1.py`, and `unified_five_phase_observation_supervisor_v1.py` establishes the current intended derivation:
+
+- The supervisor accepts `market_candle` ledger rows only and dispatches each row into the per-asset unified aggregator and Phase 3 shared-stream adapter. A completed 4H bar is passed into the incremental Phase 1/2/4/5 context; a completed 1D bar may accompany it, but a completed 1D bar without a simultaneous completed 4H bar is rejected.
+- The unified aggregator constructs 15m, 4h, and 1d bars from exactly 15, 240, and 1,440 consecutive confirmed minute rows respectively. It requires epoch-aligned bucket starts, resets buckets on gaps, and emits no complete bar for an incomplete/gapped bucket. Each bar's source manifest hashes schema, asset/instrument context, bar-open timestamp, ordered minute source event IDs, ordered minute source event hashes, source types, source identities, and constituent count.
+- In the WebSocket ledger path, the normalized source identity is the enclosing ledger row's `event_hash`; the candle row's own deterministic `source_event_id` and `source_event_hash` remain separate. These three identifiers must not be conflated. The manifest therefore binds both the minute-level source identity fields and the ledger-row identity field.
+- The Phase 1/2/4/5 envelope currently receives the already-derived 4H `source_manifest_hash` and `observation_id`, then checks only that each is a lowercase SHA-256 string and that required timestamps/phase labels exist. The envelope adapter itself does not reconstruct the 240-minute manifest or resolve its references against the ledger. The 1D context manifest is also carried as an optional context field, not independently reconstructed by this envelope adapter.
+- The existing read-only replay verifies the full ledger hash chain, checkpoint cursor, and per-asset checkpoint cursors, then replays later `market_candle` records. It explicitly does not claim persisted-envelope reconciliation. Thus the current replay is not yet the independent verifier for persisted 4H/1D envelope manifests.
+
+### B1 verifier requirements indicated by this path
+
+1. Rebuild every 4H state snapshot's 240-minute source manifest from exact verified ledger rows in sequence order; verify same asset/instrument, confirmed candle schema, expected minute timestamps, no gaps, and exact count.
+2. Recompute the 1D context manifest from its 1,440-minute source set when present, and verify its availability is not later than the dependent 4H observation's availability. If the source contract intentionally uses a different 1D derivation, freeze that exact rule before acceptance.
+3. Compare the rebuilt manifest and observation identity to the stored envelope fields; a syntactically valid SHA-256 string is not evidence of source correctness.
+4. Preserve separate comparisons for candle `source_event_id`, candle `source_event_hash`, and enclosing ledger `event_hash`; do not use one as a substitute for another.
+5. Test missing, duplicate, reordered, wrong-asset, wrong-instrument, unconfirmed, gapped, and hash-mismatched constituent rows, including boundary cases at 15m/4H/1D alignment.
+
+These are verifier requirements inferred from the current code path, not a claim that the checks already exist. Source-mode policy remains unresolved because the unified aggregator currently lists WebSocket, confirmed CSV, and REST-history source types as allowed normalized sources, while the supervisor/replay route inspected here consumes ledger-backed `market_candle` records. No source-mode equivalence or historical-source authorization is assumed.
