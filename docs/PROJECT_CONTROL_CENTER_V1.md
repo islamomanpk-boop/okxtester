@@ -845,3 +845,17 @@ Offline checkpoint bundle and atomic file-commit tests are accepted. Evidence: `
 - Crash-before-replace preserves the old checkpoint; crash-after-replace recovers the new checkpoint. Parent/generation, cursor monotonicity, source state, future timestamps and tampering are tested.
 
 **Disposition:** G5 remains PARTIAL. This is a single-writer offline atomic file protocol; the global cursor is not independently verified against a full ledger replay. Concurrent writers, unified supervisor dispatch, exactly-once cross-route replay, VPS power-loss/resource/stop/alert tests remain open. No runtime or paper observation is authorized.
+
+
+## 36. Unified five-phase offline supervisor — 2026-12-02
+
+The five-phase offline dispatcher and synthetic restart parity are accepted. Evidence: `docs/research_checkpoints/2026-12-02_unified_five_phase_observation_supervisor_v1.md`.
+
+- CI [46798908594](https://github.com/islamomanpk-boop/okxtester/actions/runs/46798908594): SUCCESS, 54 tests.
+- Each confirmed 1M record passes once through the asset's canonical Phase 3 shared-stream aggregator.
+- Completed 4H/1D bars feed the incremental Phase 1/2/4/5 context; Phase 3 retains its 15m/4H candidate lifecycle.
+- The common envelope returns deterministically ordered Phase 3 lifecycle events and Phase 1/2/4/5 state snapshots.
+- Five-asset synthetic run: 1,200 confirmed minutes, interrupted at 62 minutes with partial buckets, restored, continued through 4H close; all five final snapshots and route checkpoints matched uninterrupted execution.
+- Downstream failure rollback restores both the affected Phase 3 adapter and phase context to their pre-record states.
+
+**Disposition:** offline supervisor integration accepted only. Full hash-chain ledger replay, persisted envelope-event reconciliation, exactly-once cross-route delivery, real collector/reconnect, and VPS resource/power-loss/stop/alert tests remain open. No live collector/runtime or paper observation is authorized.
