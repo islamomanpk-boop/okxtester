@@ -37,3 +37,19 @@ Before implementation approval, revise the reconciliation spec to state:
 ## Disposition
 
 The existing acceptance criteria are directionally sound but not yet internally complete. The above amendments and the blocked protocol decisions in the authoritative contract must be resolved before implementation. This review does not authorize source changes, runtime, paper observation, execution, or gate promotion.
+
+
+## Follow-up cross-check against reconciliation spec (2026-12-02)
+
+The current reconciliation spec now explicitly incorporates the proposed wording and coverage for findings 1–8:
+
+- It limits prior/new generation selection to unambiguous durability and mandates non-writing recovery hold for manifest-replace/directory-fsync ambiguity.
+- It permits duplicate retry only after confirmed durable commit.
+- It classifies unreferenced tails/orphan checkpoints separately from inconsistent manifest-referenced artifacts.
+- It keeps one candidate lock mechanism (stable-file `flock`) subject to target-VPS verification; no second lease is introduced.
+- It specifies read-only verifier checks and requires a versioned stable report schema.
+- It requires exact-commit CI metadata and keeps VPS/power-loss evidence separate.
+- It includes five-asset, cursor/order, and missing/duplicate-reference fixtures.
+- It requires pre/post byte hashes for source evidence and previously committed state on success and failure.
+
+**Disposition:** the documentation-level acceptance wording is aligned; this does not close any acceptance evidence or blocker. The verifier schema, fixtures, crash tests, byte-level evidence, CI artifacts, and VPS checks remain unproduced/unverified. The blocker register remains authoritative and all seven blockers remain OPEN. Design only; no implementation or paper observation authorization.
