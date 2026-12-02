@@ -201,12 +201,20 @@ class DailyLedgerRouter:
         if self.total_bytes >= self.max_bytes - 1024 * 1024:
             raise StorageLimitReached("Evidence storage safety margin reached")
 
+        current_file_bytes = (
+            self.ledger.path.stat().st_size if self.ledger.path.exists() else 0
+        )
+        other_file_bytes = self.total_bytes - current_file_bytes
+        # Keep the existing 1 MiB reserve, but enforce it against the exact
+        # prospective encoded record before the ledger writes any bytes.
+        max_current_file_bytes = self.max_bytes - 1024 * 1024 - other_file_bytes
         record = self.ledger.append(
             event["event_type"],
             event["payload"],
             event_time_utc=event.get("event_time_utc"),
             received_at_utc=received,
             instrument=event.get("instrument"),
+            max_file_bytes=max_current_file_bytes,
         )
         encoded = json.dumps(
             record, sort_keys=True, separators=(",", ":"),
