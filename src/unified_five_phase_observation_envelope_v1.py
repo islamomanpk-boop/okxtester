@@ -158,10 +158,10 @@ def adapt_phase3_candidate_event(event: dict) -> dict:
     if payload.get("execution_mode") not in (None, "NONE"):
         raise ObservationEnvelopeError("Phase 3 candidate execution mode must remain NONE")
     manifest = payload.get("observation_15m_source_minute_event_manifest_sha256")
-    if manifest is not None and (
-        not isinstance(manifest, str) or not SHA256_RE.fullmatch(manifest)
-    ):
-        raise ObservationEnvelopeError("Phase 3 source minute manifest is invalid")
+    if not isinstance(manifest, str) or not SHA256_RE.fullmatch(manifest):
+        raise ObservationEnvelopeError("Phase 3 exact observation-minute source manifest is required")
+    if event.get("received_at_utc") is not None:
+        _timestamp_ms(event["received_at_utc"])
     identity = {
         "schema_version": SCHEMA_VERSION,
         "event_kind": "PHASE3_CANDIDATE_LIFECYCLE",
