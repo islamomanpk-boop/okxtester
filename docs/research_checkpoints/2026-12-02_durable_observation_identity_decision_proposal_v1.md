@@ -14,33 +14,42 @@ Inspection of `src/unified_five_phase_observation_envelope_v1.py` shows that bot
 
 ## Proposed store rule
 
-The durable observation store should **preserve the envelope's existing `event_id` as its idempotency key** and use the verified `event_sha256` as the event-content digest. The store must not mint a second identity or derive IDs from journal position, process counters, receipt time, or generation.
+The durable observation store should **preserve the envelope's existing `event_id` as its idempotency key** and verify `event_sha256` using the exact envelope-v1 contract. Do not mint a second event identity or derive IDs from journal position, process counters, receipt time, or generation.
 
 On ingest:
 1. Validate the envelope with its existing adapter/schema contract.
 2. Recompute and verify `event_id` using the envelope's event-family identity projection.
-3. Recompute and verify `event_sha256` using the envelope's exact canonicalization contract.
-4. Compare committed records by `event_id` and `event_sha256`: equal pair is idempotent; same ID with a different digest is a hard conflict.
-5. Store source ledger event ID/hash and source manifest provenance separately from the envelope digest.
+3. Recompute and verify `event_sha256` using its exact v1 canonicalization contract.
+4. Compare envelope identity/content by `event_id` and `event_sha256`: equal pair is an envelope-level match; same ID with a different digest is a hard conflict.
+5. Separately compare the persisted source-binding tuple (including applicable source ledger/event/manifest identities, hashes, sequence/cursor, and asset routing) against the incoming tuple. A mismatch is a provenance conflict even if the envelope digest is unchanged.
+6. Do not describe source provenance as covered by `event_sha256` unless the exact field is actually part of the envelope's hashed projection.
 
-## Canonicalization incompatibility to resolve
+## Digest vocabulary and canonicalization
 
-The envelope module's private `_canonical` uses `json.dumps(..., sort_keys=True, separators=(",", ":"), allow_nan=False)` with Python's default `ensure_ascii=True`; `paper_evidence_ledger_v1.canonical_bytes` explicitly uses `ensure_ascii=False`. These produce different byte representations for non-ASCII strings. Therefore the durable store must not assume its journal canonical bytes can be substituted when verifying the existing envelope hashes.
+- `event_id`: existing deterministic envelope-v1 identity.
+- `event_sha256`: existing envelope-v1 digest; preserve its current bytes and output.
+- `journal_event_digest`: optional proposed digest for a normalized journal record. Its byte projection and covered source-binding fields remain **BLOCKED**. Do not create or rely on it until a reviewed schema and golden vectors define it.
+- Source-ledger `event_hash` and journal chain `record_hash` remain separate integrity domains.
 
-Before implementation, either:
-- freeze a versioned envelope canonicalization contract and retain the current hash behavior for v1, while separately defining canonical journal-record encoding; or
-- introduce a new envelope schema version with a deliberate canonicalization migration and parity tests.
+The envelope module's private `_canonical` uses `json.dumps(..., sort_keys=True, separators=(",", ":"), allow_nan=False)` with Python's default `ensure_ascii=True`; `paper_evidence_ledger_v1.canonical_bytes` explicitly uses `ensure_ascii=False`. These produce different byte representations for non-ASCII strings. The durable store must not assume journal canonical bytes can be substituted when verifying existing envelope hashes.
 
-Do not silently change v1 hash outputs. Include Unicode test vectors and verify round-trip identity/hash parity for both envelope families.
+Before implementation:
+- freeze a versioned envelope canonicalization contract and retain current v1 hash behavior;
+- separately define journal-record canonical encoding and source-binding projection;
+- reject duplicate JSON keys at parser boundaries before normalization/hashing;
+- include Unicode golden vectors and independent reproduction for both envelope families and journal records.
+
+Do not silently change v1 hash outputs. A new envelope schema version with canonicalization migration would require a separate deliberate decision and parity tests.
 
 ## Acceptance tests required
 
 - Fixed golden vectors for both event kinds, including Unicode payload values.
 - Repeated adaptation of identical inputs yields identical IDs and digests.
 - Changes to any identity-projection field change the ID.
-- Changes to non-identity payload fields preserve ID but change digest, producing a conflict for an already stored ID.
-- A change in source event hash/content is reflected in the source-bound digest/provenance and cannot be accepted as an identical persisted observation.
+- Changes to non-identity payload fields preserve ID but change envelope digest, producing a conflict for an already stored ID.
+- Source-binding tuple changes are detected independently, even when envelope ID/digest remain equal.
 - Duplicate event IDs in one batch and same-ID/different-digest records fail closed.
 - Existing v1 hashes remain byte-for-byte stable.
+- Any journal digest has its own explicit golden vectors and cannot be conflated with envelope or source-ledger hashes.
 
 This proposal does not modify code or authorize durable persistence, collectors, paper observation, execution, or gate promotion.
