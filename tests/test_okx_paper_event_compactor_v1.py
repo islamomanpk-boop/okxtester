@@ -196,6 +196,58 @@ class MarketEventCompactorTests(unittest.TestCase):
             "deterministic_one_second_trade_aggregate",
         )
 
+
+    def test_checkpoint_round_trip_preserves_pending_buckets_and_deduplication(self):
+        original = MarketEventCompactor()
+        ticker, ticker_raw = message("tickers", [{
+            "instId": "BTC-USDT-SWAP", "ts": "1796112000900", "bidPx": "99",
+        }])
+        trade_rows = [{
+            "instId": "ETH-USDT-SWAP", "tradeId": "persist-1",
+            "ts": "1796112000200", "px": "10.25", "sz": "2.5",
+            "side": "buy",
+        }]
+        trades, trades_raw = message("trades", trade_rows)
+        original.ingest(ticker, ticker_raw, "2026-12-01T08:00:01Z")
+        original.ingest(trades, trades_raw, "2026-12-01T08:00:02Z")
+
+        restored = MarketEventCompactor()
+        restored.restore_checkpoint(original.export_checkpoint())
+        duplicate, duplicate_raw = message("trades", trade_rows)
+        restored.ingest(duplicate, duplicate_raw, "2026-12-01T08:00:03Z")
+
+        expected = original.flush()
+        actual = restored.flush()
+        self.assertEqual(actual, expected)
+        self.assertEqual(restored.counts["duplicate_trade_rows"], 1)
+
+    def test_checkpoint_hash_tampering_is_rejected_without_state_mutation(self):
+        c = MarketEventCompactor()
+        msg, raw = message("trades", [{
+            "instId": "BTC-USDT-SWAP", "tradeId": "hash-1",
+            "ts": "1796112000100", "px": "10", "sz": "1", "side": "buy",
+        }])
+        c.ingest(msg, raw, "2026-12-01T08:00:01Z")
+        checkpoint = c.export_checkpoint()
+        checkpoint["trades"][0]["rows"][0]["size"] = "99"
+        restored = MarketEventCompactor()
+        with self.assertRaisesRegex(ValueError, "hash mismatch"):
+            restored.restore_checkpoint(checkpoint)
+        self.assertEqual(restored.flush(), [])
+
+    def test_checkpoint_rejects_mismatched_limits_and_nonempty_target(self):
+        c = MarketEventCompactor(max_pending_buckets=10)
+        checkpoint = c.export_checkpoint()
+        with self.assertRaisesRegex(ValueError, "limits do not match"):
+            MarketEventCompactor(max_pending_buckets=11).restore_checkpoint(checkpoint)
+        target = MarketEventCompactor()
+        msg, raw = message("tickers", [{
+            "instId": "BTC-USDT-SWAP", "ts": "1796112000100", "bidPx": "1",
+        }])
+        target.ingest(msg, raw, "2026-12-01T08:00:01Z")
+        with self.assertRaisesRegex(ValueError, "empty compactor"):
+            target.restore_checkpoint(checkpoint)
+
     def test_latest_ticker_wins_even_when_messages_arrive_out_of_order(self):
         c = MarketEventCompactor()
         for ts, bid in [("1796112000900", "90"), ("1796112000100", "10")]:
