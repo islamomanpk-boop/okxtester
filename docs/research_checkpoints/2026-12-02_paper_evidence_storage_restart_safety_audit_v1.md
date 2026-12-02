@@ -165,3 +165,8 @@ This is a design decision and test plan only. The current compactor flush remain
 - Commits: source `44fd29e5a2d50ea4b7bb9532f3b71ba0edc93693`; tests `ceddbcc40aee4f6ebc2ade5fa0881fdcb7aa932f`; workflow `f0d813bd0983d87e009729c2bc6447d63ae6fe2b`.
 - **Validation pending:** no corresponding Actions run was visible for the latest workflow commit at the time of this update. Do not treat this primitive as accepted until CI passes.
 - **Not integrated:** compactor outputs still do not carry deterministic stable IDs, the collector still uses ordinary append, and checkpoint restore/commit recovery remains disconnected.
+
+
+## CI trigger visibility follow-up — 2026-12-02
+
+The ledger test workflow path filters now include this audit checkpoint in both push and pull-request triggers. This allows a documentation-only validation-status update to produce a fresh run that compiles the modified ledger and executes the complete paper-evidence unittest discovery. The trigger update is commit `3b730ea869064f75175596ecc9ce895660d3a5ef`; this audit update is intended to trigger that workflow. The run result must be checked before accepting the idempotent append implementation.
