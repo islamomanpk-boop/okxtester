@@ -19,7 +19,7 @@ from src.unified_candle_aggregator_v1 import UnifiedCandleAggregator
 
 BASE_TS = 1_767_225_600_000  # 2026-01-01 00:00 UTC
 ASSETS = ("BTC", "ETH", "SOL", "DOGE", "AVAX")
-TOTAL_MINUTES = 2 * 1440 + 7
+TOTAL_MINUTES = 2 * 1440 + 22
 GAP_INDEX = 7 * 60 + 7
 CHECKPOINT_INDEX = 3 * 60 + 23
 
