@@ -1,0 +1,4 @@
+One-time trigger for the offline causal signal bootstrap on a GitHub-hosted runner. No VPS process, network fetch, account endpoint, order, or trade simulation.
+Trigger revision 2: run after artifact path correction.
+Trigger revision 3: perform second full bootstrap and deterministic comparison.
+Trigger revision 4: push-only full deterministic replay; no PR-event cancellation.

@@ -1,0 +1,132 @@
+name: Causal Signal Adapter V1 - Frozen Snapshot Bootstrap
+
+on:
+  push:
+    branches:
+      - paper-evidence-v1
+    paths:
+      - "ops/trigger-causal-signal-bootstrap-v1.txt"
+  workflow_dispatch:
+
+concurrency:
+  group: causal-signal-bootstrap-v1
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  offline-bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout frozen implementation branch
+        uses: actions/checkout@v4
+        with:
+          ref: paper-evidence-v1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install offline dependencies
+        run: python -m pip install --upgrade pip numpy pandas
+
+      - name: Verify pinned source hashes and reconstruct signal ledger
+        env:
+          PYTHONPATH: src
+        run: |
+          python src/causal_signal_adapter_v1.py \
+            --data-dir data/market_1m \
+            --output-dir "$RUNNER_TEMP/causal-signal-bootstrap-v1"
+
+      - name: Independently verify output ledger
+        env:
+          PYTHONPATH: src
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from paper_evidence_ledger_v1 import verify_ledger
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "causal-signal-bootstrap-v1"
+          summary = json.loads((root / "adapter_summary.json").read_text())
+          integrity = verify_ledger(root / "signals_bootstrap.jsonl")
+          assert integrity["valid"] is True
+          assert integrity["rows"] == summary["total_signal_events"]
+          assert summary["paper_orders_created"] == 0
+          assert summary["paper_fills_created"] == 0
+          print(json.dumps({
+              "status": summary["status"],
+              "signal_events": summary["total_signal_events"],
+              "ledger_rows": integrity["rows"],
+              "ledger_head_hash": integrity["head_hash"],
+              "source_manifest_sha256": summary["source_manifest_sha256"],
+          }, indent=2))
+          PY
+
+      - name: Repeat full bootstrap and compare deterministic event projections
+        env:
+          PYTHONPATH: src
+        run: |
+          python src/causal_signal_adapter_v1.py \
+            --data-dir data/market_1m \
+            --output-dir "$RUNNER_TEMP/causal-signal-bootstrap-v1-replay"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          base = Path(os.environ["RUNNER_TEMP"])
+          first = base / "causal-signal-bootstrap-v1"
+          second = base / "causal-signal-bootstrap-v1-replay"
+          a = json.loads((first / "adapter_summary.json").read_text())
+          b = json.loads((second / "adapter_summary.json").read_text())
+          assert a["source_manifest_sha256"] == b["source_manifest_sha256"]
+          assert a["total_signal_events"] == b["total_signal_events"]
+          assert a["total_signal_counts"] == b["total_signal_counts"]
+          fields = (
+              "schema_version", "sequence", "event_id", "event_type",
+              "event_time_utc", "instrument", "payload",
+          )
+          count = 0
+          with (first / "signals_bootstrap.jsonl").open() as left, \
+               (second / "signals_bootstrap.jsonl").open() as right:
+              for line_no, (left_line, right_line) in enumerate(zip(left, right), 1):
+                  x, y = json.loads(left_line), json.loads(right_line)
+                  if any(x[k] != y[k] for k in fields):
+                      raise AssertionError(f"Deterministic event mismatch at row {line_no}")
+                  count += 1
+              if left.readline() or right.readline():
+                  raise AssertionError("Replay ledger row count differs")
+          assert count == a["total_signal_events"]
+          print(json.dumps({
+              "status": "DETERMINISTIC_REPLAY_PASS",
+              "compared_events": count,
+              "source_manifest_sha256": a["source_manifest_sha256"],
+              "signal_counts_match": True,
+              "ordered_event_ids_and_payloads_match": True,
+              "receipt_times_and_hash_chains_excluded": True,
+          }, indent=2))
+          PY
+
+      - name: Publish compact run summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/causal-signal-bootstrap-v1/adapter_summary.json" ]; then
+            cat "$RUNNER_TEMP/causal-signal-bootstrap-v1/adapter_summary.json" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload signal evidence artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: causal-signal-bootstrap-v1
+          path: |
+            ${{ runner.temp }}/causal-signal-bootstrap-v1/source_manifest.json
+            ${{ runner.temp }}/causal-signal-bootstrap-v1/signals_bootstrap.jsonl
+            ${{ runner.temp }}/causal-signal-bootstrap-v1/adapter_summary.json
+          if-no-files-found: error
+          retention-days: 30
