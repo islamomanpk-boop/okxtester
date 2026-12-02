@@ -110,6 +110,17 @@ Overall `PASS` must be impossible if any mandatory proof obligation is BLOCKED, 
 
 ## 5. Mandatory proof-obligation groups
 
+Registry crosswalk (all IDs refer to the versioned inventory named above):
+- **A. Input and source-ledger integrity:** IV-LED-001 through IV-LED-007.
+- **B. Source-reference resolution:** IV-SRC-001 through IV-SRC-006.
+- **C. Envelope integrity and coverage:** IV-ENV-001 through IV-ENV-003.
+- **D. Checkpoint and state reconstruction:** IV-CKP-001 through IV-CKP-006.
+- **E. Durable journal and transaction/durability:** IV-JRN-001 through IV-JRN-003 and IV-DUR-001 through IV-DUR-003.
+- **F. Non-mutation and report integrity:** IV-NON-001 and IV-RPT-001.
+
+This crosswalk is a reporting-coverage aid, not a declaration that every check is mandatory under the still-open policy or that any check has passed. Applicability must be explicit in the report; no registry ID may disappear silently.
+
+
 ### A. Input and source-ledger integrity
 - exact input bytes hashed before verification;
 - raw JSON duplicate-key rejection before canonical interpretation;
