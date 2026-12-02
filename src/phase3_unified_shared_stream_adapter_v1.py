@@ -89,6 +89,9 @@ class Phase3UnifiedSharedStreamAdapter:
         self.engine = engine
         self.aggregator = UnifiedCandleAggregator(self.asset)
         self.last_received_at_utc: str | None = None
+        self.last_ledger_sequence: int | None = None
+        self.last_ledger_event_id: str | None = None
+        self.last_ledger_event_hash: str | None = None
 
     def process_record(
         self, record: dict, *, source_ledger_path: str | None = None
@@ -101,6 +104,20 @@ class Phase3UnifiedSharedStreamAdapter:
         if self.last_received_at_utc is not None and received < self.last_received_at_utc:
             raise CandidateEngineError("shared-stream receipt time moved backwards")
         result = self.aggregator.observe_record(record)
+        sequence = record.get("sequence")
+        if sequence is not None:
+            if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 1:
+                raise CandidateEngineError("shared-stream ledger sequence is invalid")
+            if self.last_ledger_sequence is not None and sequence <= self.last_ledger_sequence:
+                raise CandidateEngineError("shared-stream ledger sequence did not advance")
+        event_id = record.get("event_id")
+        event_hash = record.get("event_hash")
+        if not isinstance(event_id, str) or not event_id:
+            raise CandidateEngineError("shared-stream source ledger event ID is required")
+        if not isinstance(event_hash, str) or len(event_hash) != 64 or any(
+            ch not in "0123456789abcdef" for ch in event_hash
+        ):
+            raise CandidateEngineError("shared-stream source ledger event hash is invalid")
         output = self.engine._resolve_pending(
             int(result["minute_open_ts_ms"]), record, received
         )
@@ -130,6 +147,9 @@ class Phase3UnifiedSharedStreamAdapter:
             ))
         self.engine.last_received_at_utc = received
         self.last_received_at_utc = received
+        self.last_ledger_sequence = sequence
+        self.last_ledger_event_id = event_id
+        self.last_ledger_event_hash = event_hash
         return output
 
     def checkpoint(self) -> dict:
@@ -145,6 +165,9 @@ class Phase3UnifiedSharedStreamAdapter:
             "unified_aggregator": self.aggregator.checkpoint(),
             "phase3_engine": engine_state,
             "last_received_at_utc": self.last_received_at_utc,
+            "last_ledger_sequence": self.last_ledger_sequence,
+            "last_ledger_event_id": self.last_ledger_event_id,
+            "last_ledger_event_hash": self.last_ledger_event_hash,
         }
         payload["checkpoint_sha256"] = _sha256(canonical_bytes(payload))
         return payload
@@ -167,6 +190,29 @@ class Phase3UnifiedSharedStreamAdapter:
         if obj.aggregator.asset != obj.asset:
             raise ValueError("shared-stream unified aggregator asset mismatch")
         obj.last_received_at_utc = payload.get("last_received_at_utc")
+        obj.last_ledger_sequence = payload.get("last_ledger_sequence")
+        obj.last_ledger_event_id = payload.get("last_ledger_event_id")
+        obj.last_ledger_event_hash = payload.get("last_ledger_event_hash")
+        if obj.last_ledger_sequence is not None and (
+            isinstance(obj.last_ledger_sequence, bool)
+            or not isinstance(obj.last_ledger_sequence, int)
+            or obj.last_ledger_sequence < 1
+        ):
+            raise ValueError("shared-stream ledger sequence checkpoint is invalid")
+        if obj.last_ledger_event_id is not None and (
+            not isinstance(obj.last_ledger_event_id, str) or not obj.last_ledger_event_id
+        ):
+            raise ValueError("shared-stream ledger event ID checkpoint is invalid")
+        if obj.last_ledger_event_hash is not None and (
+            not isinstance(obj.last_ledger_event_hash, str)
+            or len(obj.last_ledger_event_hash) != 64
+            or any(ch not in "0123456789abcdef" for ch in obj.last_ledger_event_hash)
+        ):
+            raise ValueError("shared-stream ledger event hash checkpoint is invalid")
+        if (obj.last_ledger_sequence is None) != (obj.last_ledger_event_id is None) or (
+            obj.last_ledger_sequence is None
+        ) != (obj.last_ledger_event_hash is None):
+            raise ValueError("shared-stream ledger cursor checkpoint is incomplete")
         if engine.last_received_at_utc != obj.last_received_at_utc:
             raise ValueError("shared-stream receipt checkpoint mismatch")
         return obj
