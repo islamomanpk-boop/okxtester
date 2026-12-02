@@ -56,6 +56,8 @@ class ReadOnlyReplayTests(unittest.TestCase):
                 "src.unified_five_phase_read_only_replay_v1.verify_ledger",
                 return_value={"valid": True, "rows": 3, "head_hash": "d" * 64},
             ), patch(
+                "src.unified_five_phase_read_only_replay_v1._verify_asset_cursors",
+            ), patch(
                 "src.unified_five_phase_read_only_replay_v1.UnifiedFivePhaseObservationSupervisor",
                 FakeSupervisor,
             ):
