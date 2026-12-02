@@ -90,7 +90,18 @@ The verifier must distinguish an observed record from evidence that the record w
 
 This section carries forward the recorded D0 B3 policy. Exact evidence sufficient to distinguish these conditions remains open for B3/B5/B7 review.
 
-## 8. Completeness and comparison boundaries
+## 8. Capacity and incomplete-run handling — working guidance
+
+Carry forward the preliminary D0 B4 failure policy without selecting unmeasured limits or retention rules:
+
+- On a short write, ENOSPC, or equivalent evidence-capacity failure, stop accepting new evidence for the affected run.
+- Preserve existing evidence; do not automatically prune, rotate, overwrite, or delete to make room.
+- Mark the run INCOMPLETE/BLOCKED and retain the failure evidence. Do not report PASS from a partial evidence set.
+- Capacity thresholds, reserves, workload measurements, retention, and any archival/pruning authority remain open. This draft does not infer a safe horizon or authorize cleanup.
+
+These are working policy notes, not finalized statuses or implementation instructions. Acceptance of the failure behavior remains subject to B4/B6/B7.
+
+## 9. Completeness and comparison boundaries
 
 - A supplied checkpoint or internally consistent suffix is insufficient by itself to establish complete history.
 - Verification must establish trusted genesis/current-head anchors and reconstruct the complete declared ledger history before PASS.
@@ -100,7 +111,7 @@ This section carries forward the recorded D0 B3 policy. Exact evidence sufficien
 
 The precise mandatory coverage denominator, lifecycle event inventory, cross-context constituent rules, status vocabulary, aggregation, and report fields remain B6 decisions. A record lacking required provenance or retained source material must not be upgraded to PASS merely because its ledger chain is internally consistent.
 
-## 9. Duplicate, conflict, and unsupported-record disposition — working guidance
+## 10. Duplicate, conflict, and unsupported-record disposition — working guidance
 
 The following is conservative review guidance, not a frozen status vocabulary or acceptance rule:
 
@@ -115,7 +126,7 @@ The following is conservative review guidance, not a frozen status vocabulary or
 
 A later approved contract may define exact duplicate equivalence, retention, status labels, or compatibility behavior. Until then, this guidance favors preserving evidence and making uncertainty visible over deduplication, coercion, repair, or omission.
 
-## 10. Open owner/review questions
+## 11. Open owner/review questions
 
 1. What canonical field encoding applies to the working identity tuple, and are any event-family-specific fields needed?
 2. Which source sequence/cursor namespaces and reset/epoch boundaries are authoritative, and how are absent-sequence collisions resolved?
@@ -126,6 +137,6 @@ A later approved contract may define exact duplicate equivalence, retention, sta
 7. What is the accepted behavior for duplicate identity, conflicting content, unknown event types, and unsupported versions?
 8. What independent evidence distinguishes ledger integrity from upstream source authenticity?
 
-## 11. Explicit non-decisions
+## 12. Explicit non-decisions
 
 The identity tuple and source-time handling above are working decisions under delegated authority, not a frozen schema or canonical encoding. This draft does not freeze a digest/canonicalization algorithm, enum, source-authenticity claim, reconciliation authority, report format, or acceptance suite. It does not authorize implementation or tests. B1–B7 remain OPEN, and `price-action-v1` remains untouched.
