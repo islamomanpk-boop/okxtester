@@ -7,6 +7,7 @@ instrument metadata use the public endpoint. No account/order endpoints.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import select
@@ -178,15 +179,47 @@ class DailyLedgerRouter:
         self.output_dir = output_dir
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.max_bytes = int(max_bytes)
-        self.ledger: PaperEvidenceLedger | None = None
-        self.ledger_date: str | None = None
-        self.total_bytes = sum(
-            p.stat().st_size for p in self.output_dir.glob("events_*.jsonl")
-        )
         if self.max_bytes <= 1024 * 1024:
             raise ValueError("max_bytes must exceed the 1 MiB safety margin")
-        if self.total_bytes >= self.max_bytes:
-            raise StorageLimitReached("Existing evidence has reached storage ceiling")
+        self.ledger: PaperEvidenceLedger | None = None
+        self.ledger_date: str | None = None
+        self._lock_handle = (self.output_dir / ".paper-evidence.lock").open("a+")
+        try:
+            fcntl.flock(
+                self._lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB
+            )
+        except BlockingIOError as exc:
+            self._lock_handle.close()
+            raise RuntimeError(
+                "Evidence directory is already held by another collector"
+            ) from exc
+        try:
+            self._lock_handle.seek(0)
+            self._lock_handle.truncate()
+            self._lock_handle.write(json.dumps({
+                "pid": __import__("os").getpid(),
+                "purpose": "exclusive paper evidence collector writer lock",
+            }, sort_keys=True) + "\\n")
+            self._lock_handle.flush()
+            __import__("os").fsync(self._lock_handle.fileno())
+            self.total_bytes = sum(
+                p.stat().st_size for p in self.output_dir.glob("events_*.jsonl")
+            )
+            if self.total_bytes >= self.max_bytes:
+                raise StorageLimitReached(
+                    "Existing evidence has reached storage ceiling"
+                )
+        except Exception:
+            self.close()
+            raise
+
+    def close(self) -> None:
+        """Release the exclusive directory writer lock."""
+        handle = getattr(self, "_lock_handle", None)
+        if handle is not None and not handle.closed:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            handle.close()
+
 
     def append(self, event: dict[str, Any]) -> dict[str, Any]:
         received = event.get("received_at_utc") or utc_now()
@@ -509,6 +542,7 @@ def capture(
                 session["ws"].close()
             except Exception:
                 pass
+        router.close()
 
     ended = utc_now()
     expected_acks = sum(len(args) for args in subscriptions_by_endpoint().values())
