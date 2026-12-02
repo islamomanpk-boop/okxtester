@@ -198,6 +198,15 @@ def write_atomic_checkpoint(
             raise AtomicCheckpointError("commit generation does not follow current checkpoint")
         if checkpoint["parent_checkpoint_sha256"] != current["checkpoint_sha256"]:
             raise AtomicCheckpointError("commit parent does not match current checkpoint")
+        old_cursor = current["ledger_cursor"]
+        new_cursor = checkpoint["ledger_cursor"]
+        if new_cursor["sequence"] < old_cursor["sequence"]:
+            raise AtomicCheckpointError("committed ledger cursor cannot move backwards")
+        if new_cursor["sequence"] == old_cursor["sequence"] and (
+            new_cursor["event_id"] != old_cursor["event_id"]
+            or new_cursor["event_hash"] != old_cursor["event_hash"]
+        ):
+            raise AtomicCheckpointError("same committed ledger sequence has conflicting identity")
     else:
         if checkpoint["generation"] != 1 or checkpoint["parent_checkpoint_sha256"] is not None:
             raise AtomicCheckpointError("first committed checkpoint must be generation 1")
