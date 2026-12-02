@@ -832,3 +832,16 @@ The versioned offline envelope and adapter tests are accepted. Full scope and li
 - Order/fill/PnL flags remain false; no detection or execution is performed by the envelope.
 
 **Disposition:** G4 is PARTIAL, not closed. Schema and offline wrappers are accepted; end-to-end supervisor routing, persistence, cross-route deduplication, reporting and health metrics remain. G5 remains PARTIAL for atomic all-route checkpoint/recovery, ledger-bound replay and combined VPS resource/stop/alert tests. No collector/runtime or paper observation is authorized.
+
+
+## 35. Unified five-phase atomic checkpoint v1 — 2026-12-02
+
+Offline checkpoint bundle and atomic file-commit tests are accepted. Evidence: `docs/research_checkpoints/2026-12-02_unified_five_phase_atomic_checkpoint_v1.md`.
+
+- CI [46798523188](https://github.com/islamomanpk-boop/okxtester/actions/runs/46798523188): SUCCESS, 51 tests.
+- Bundle includes the five-asset Phase 3 portfolio, all five Phase 1/2/4/5 contexts, shared source-manifest identity, global ledger cursor, generation and parent checkpoint hash.
+- Per-asset Phase 3 checkpoint now retains last ledger sequence/event ID/event hash; invalid sequence is rejected before aggregator state advances.
+- Same-directory temp write, file fsync, atomic replace and directory fsync implemented.
+- Crash-before-replace preserves the old checkpoint; crash-after-replace recovers the new checkpoint. Parent/generation, cursor monotonicity, source state, future timestamps and tampering are tested.
+
+**Disposition:** G5 remains PARTIAL. This is a single-writer offline atomic file protocol; the global cursor is not independently verified against a full ledger replay. Concurrent writers, unified supervisor dispatch, exactly-once cross-route replay, VPS power-loss/resource/stop/alert tests remain open. No runtime or paper observation is authorized.
