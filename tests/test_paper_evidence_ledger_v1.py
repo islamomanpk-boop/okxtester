@@ -102,6 +102,57 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "finite JSON"):
                 ledger.append("market_snapshot", {"price": float("nan")})
 
+    def test_append_respects_exact_file_byte_limit_without_mutating_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            # Measure the exact deterministic encoded size of the next record
+            # by creating the equivalent event in a separate temporary ledger.
+            with tempfile.TemporaryDirectory() as other:
+                probe_path = Path(other) / "probe.jsonl"
+                probe = PaperEvidenceLedger(probe_path)
+                probe.append(
+                    "heartbeat", {"status": "ok"},
+                    event_time_utc="2026-12-01T08:00:00Z",
+                    received_at_utc="2026-12-01T08:00:01Z",
+                    event_id="fixed-event-id",
+                )
+                exact_size = probe_path.stat().st_size
+
+            ledger.append(
+                "heartbeat", {"status": "ok"},
+                event_time_utc="2026-12-01T08:00:00Z",
+                received_at_utc="2026-12-01T08:00:01Z",
+                event_id="fixed-event-id",
+                max_file_bytes=exact_size,
+            )
+            self.assertEqual(path.stat().st_size, exact_size)
+            self.assertTrue(verify_ledger(path)["valid"])
+
+    def test_oversized_append_is_rejected_before_file_mutation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            with self.assertRaisesRegex(ValueError, "exceed the configured"):
+                ledger.append(
+                    "heartbeat", {"status": "ok"},
+                    event_time_utc="2026-12-01T08:00:00Z",
+                    received_at_utc="2026-12-01T08:00:01Z",
+                    event_id="fixed-event-id",
+                    max_file_bytes=1,
+                )
+            self.assertFalse(path.exists())
+            self.assertEqual(ledger.sequence, 1)
+            self.assertEqual(ledger.previous_hash, GENESIS_HASH)
+
+    def test_invalid_file_byte_limit_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = PaperEvidenceLedger(Path(temp) / "events.jsonl")
+            for invalid in (-1, True, 1.5):
+                with self.subTest(invalid=invalid):
+                    with self.assertRaisesRegex(ValueError, "non-negative integer"):
+                        ledger.append("heartbeat", {"status": "ok"}, max_file_bytes=invalid)
+
     def test_tampering_is_detected(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "events.jsonl"
