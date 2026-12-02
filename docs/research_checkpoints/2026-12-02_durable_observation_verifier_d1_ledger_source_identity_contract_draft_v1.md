@@ -216,11 +216,15 @@ Accordingly, D1's candidate identity discussion must not be used to assume that 
 
 The exact family/source-mode registry, constituent denominators, boundary rules, resolver versions, and treatment of unsupported or deferred source modes remain unresolved under B1/B6/B7. This clarification does not select historical-file or REST admission, freeze a tuple, or claim that any source resolver or manifest reconstruction has passed.
 
-## 22. D0 register reconciliation hold — source-mode authority record conflict
+## 22. D0 register wording reconciliation — completed
 
-A cross-register consistency check found conflicting D0 status statements that must be reconciled before this draft is used as an implementation basis:
+A cross-register consistency check found that the unresolved-question register still described all owner decisions as unselected, even though the separate D0 owner decision register recorded the initial ledger-only source scope.
 
-- `2026-12-02_durable_observation_verifier_d0_owner_decision_register_v1.md` records under D1 that the owner decision was approved: initial verifier is ledger-only, with historical-file and REST modes deferred.
-- `2026-12-02_durable_observation_unresolved_decision_by_decision_register_v1.md` states in its opening status that no owner decisions were selected and lists SA-01 source-mode authority as UNDECIDED.
+The unresolved-question register has now been corrected to:
+- identify the owner decision register as the record of decisions already made;
+- carry forward ledger-only as the initial verifier scope, with historical-file and REST modes deferred, not rejected;
+- mark SA-01 as a recorded owner decision while keeping its dependent identity, provenance, trust-anchor and comparison details open;
+- describe historical-source admission as deferred and outside the initial scope; and
+- retain all remaining unresolved questions and blocker states.
 
-The D1 draft's ledger-only initial scope is consistent with the first register, but the second register contradicts that recorded decision. This draft does not adjudicate which register is authoritative, silently overwrite either record, or expand the approved scope. The D0 owners/reviewers must reconcile the registers and record a traceable correction or explicit precedence decision. Until then, treat the ledger-only scope as a recorded D0 owner-register statement with a document-control inconsistency, not as an independently re-approved decision in D1. B1/B6 remain OPEN; identity, source binding, trust-anchor details, canonicalization and acceptance evidence remain unresolved.
+This was a document-control alignment only. It did not create a new owner decision, expand the initial scope, approve historical-file or REST admission, freeze identity/canonicalization, or close any blocker. The ledger-only wording is carried forward from the existing D0 owner decision register, not independently re-approved by this D1 draft. B1/B6 and the remaining technical evidence requirements remain open.
