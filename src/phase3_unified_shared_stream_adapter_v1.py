@@ -113,6 +113,7 @@ class Phase3UnifiedSharedStreamAdapter:
                 "low": bar15["low"], "close": bar15["close"],
                 "vol": bar15["vol"],
                 "available_at_ts_ms": bar15["available_ts_ms"],
+                "component_minute_count": 15,
                 "source_minute_event_ids": list(bar15["source_minute_event_ids"]),
                 "source_minute_event_hashes": list(bar15["source_minute_event_hashes"]),
                 "source_minute_event_count": 15,
