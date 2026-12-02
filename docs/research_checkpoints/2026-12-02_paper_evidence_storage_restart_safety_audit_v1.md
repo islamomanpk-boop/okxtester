@@ -88,7 +88,10 @@ No retention deletion, automatic truncation, scheduled capture, persistent servi
 
 - Exact prospective record-size enforcement: implemented; boundary tests and CI passed.
 - Exclusive directory writer lock: implemented; contention/reacquisition test and CI passed. Separate-process contention test: implemented and passed in GitHub Actions. Target-filesystem validation remains outstanding.
-- Durable compactor checkpointing, overlap/replay policy, and evidence-preserving torn-tail recovery: not implemented.
+- Capture-session lifecycle markers: implemented in the bounded collector. A new session first verifies every existing daily ledger, appends explicit interruption markers for any prior session without a terminal marker, then records its own start. Normal bounded completion records an end marker and final status.
+- Session recovery is deliberately gap-first: it does not restore in-memory compactor buckets or deduplication IDs. It never truncates, rewrites, or repairs an existing ledger. A damaged ledger causes recovery to fail closed and leaves the source bytes unchanged.
+- New session-recovery unit tests cover interrupted sessions, normally closed sessions, orphan terminal markers, and damaged-ledger refusal. The ledger/capture workflow run 46932857478 and broader offline workflow run 46932857486 passed for the helper; after collector integration, runs 46932924036 and 46932924017 both passed.
+- Remaining: session markers do not make pending ticker/trade buckets durable. Abrupt termination can still lose buffered compacted observations; the interruption marker records the gap rather than recovering those observations. Cross-session trade replay/deduplication policy, durable checkpoints, torn-tail forensic recovery, and target-filesystem lock validation remain outstanding.
 
 ## Current decision
 
