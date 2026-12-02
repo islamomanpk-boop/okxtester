@@ -110,3 +110,17 @@ The 30-minute compacted pilot remains a bounded measurement, not a 30-day observ
 - Cross-session trade replay policy remains unresolved. A checkpoint can preserve the compactor's current in-memory trade-ID set, but it does not by itself prove how the exchange will replay trades across a reconnect/session boundary or prevent duplicates outside the retained set.
 
 **Next safe step:** design and test a bounded checkpoint cadence and explicit restart policy, including a recorded coverage gap for observations after the last durable checkpoint. Keep checkpoint persistence disconnected from the collector until that policy and crash/replay tests pass.
+
+
+## Additional integration blocker found during checkpoint review — 2026-12-02
+
+Review of the current collector/compactor call path found a second-order recovery issue that must be solved before wiring checkpoint persistence:
+
+- `MarketEventCompactor.flush()` currently increments compaction counters and clears the pending ticker/trade buckets before returning the output list.
+- The collector then appends those returned events to the hash-chained ledger one at a time.
+- If an append fails or the process stops part-way through that loop, the in-memory pending state has already been cleared, while only a prefix of the flush output may have reached the ledger.
+- A checkpoint written before the flush would still contain the entire pending batch. Restoring it and replaying the flush without an idempotency/commit protocol could duplicate the prefix already written. A checkpoint written after the destructive flush would be too late if one of the ledger appends failed.
+
+**Required design before integration:** make compaction output preparation non-destructive, and define a durable/idempotent commit boundary between the prepared batch and ledger writes. The design must handle interruption before the first append, between individual appends, after the final append but before checkpoint advancement, and during checkpoint replacement. Tests must prove that restart produces neither missing nor duplicate committed aggregates. Do not assume a multi-record JSONL append is atomic.
+
+This finding is based on code-path inspection; it is not a test failure. It is an additional reason the standalone checkpoint helper must remain disconnected from the collector.
