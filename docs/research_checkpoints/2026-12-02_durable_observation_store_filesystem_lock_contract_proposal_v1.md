@@ -29,11 +29,16 @@ This is a local cooperative-process guarantee, not distributed consensus or prot
 
 ## Transaction durability boundaries
 
-The protocol's intended order remains: append journal → fsync journal → write/fsync/rename immutable checkpoint → fsync checkpoint directory → write/fsync/replace manifest → fsync manifest directory → revalidate → acknowledge.
+Candidate order: append journal → fsync journal → write/fsync/rename immutable checkpoint → fsync checkpoint directory → write/fsync/replace manifest → fsync manifest directory → revalidate → acknowledge.
 
-The manifest replacement is the logical commit point, but acknowledgment must wait for the final directory fsync and successful revalidation. If a durability operation errors, do not acknowledge; preserve evidence and fail closed. On restart, accept only the state proven by the manifest and its referenced bytes.
+The manifest replacement is the logical commit point, but acknowledgment requires directory-fsync confirmation and successful revalidation. A visible replacement alone does not prove durable commit. If manifest replacement succeeds but directory fsync fails or completion is unknown:
+- do not acknowledge; report durability-unknown;
+- preserve all evidence; do not automatically roll back, truncate, delete, or infer commit from visible files;
+- enter non-writing recovery hold on restart until a separately approved recovery procedure resolves the outcome.
 
-A successful `fsync` is not a universal guarantee against every hardware/controller failure. The implementation must state the actual supported failure model and avoid claiming stronger durability than the deployed stack provides.
+The recovery mechanism for this ambiguous state remains **BLOCKED**. “Accept only state proven by the manifest” is insufficient to resolve this case and must not be interpreted as permission to accept the currently visible manifest.
+
+A successful `fsync` is not a universal guarantee against every hardware/controller failure. The implementation must state the supported failure model and avoid claiming stronger durability than the deployed stack provides.
 
 ## Deployment checks required before implementation acceptance
 
@@ -44,6 +49,7 @@ A successful `fsync` is not a universal guarantee against every hardware/control
 5. Confirm the store is not on a network, FUSE, or synchronization mount.
 6. Document disk-full and read-only remount behavior; both must fail closed without acknowledgment.
 7. Confirm only one host is authorized to access the store.
+8. Test manifest-replace-success/directory-fsync-failure and restart behavior against the approved recovery protocol.
 
 ## Still open
 
@@ -51,5 +57,6 @@ A successful `fsync` is not a universal guarantee against every hardware/control
 - Whether the selected filesystem and storage stack meet the proposed durability model is unproven.
 - Lock behavior under the exact deployment environment needs tests.
 - Journal rotation/size policy and recovery/quarantine limits remain unresolved.
+- Ambiguous manifest durability recovery is not designed or approved.
 
 This is a design proposal only. It changes no source code, workflow, VPS state, or trading permissions.
