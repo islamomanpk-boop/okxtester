@@ -805,3 +805,17 @@ The real historical warm-start replay is accepted. Private VPS workflow [4672469
 - No live runtime, orders, fills, PnL, or paper observation was created or authorized.
 
 **Disposition:** incremental detector warm-start parity is accepted for the pinned historical dataset. This is a detector/data-pipeline milestone only; it does not establish strategy profitability, execution-grade fills, paper readiness, or live readiness. It does not promote Phase 3 gates. The next engineering scope is adapter integration with the unified five-phase observation schema and a prerequisite audit. Keep the five phases together for any eventual observation window; runtime and paper observation remain separately gated and unauthorized.
+
+
+## 33. Phase 3 shared-stream adapter integration — 2026-12-02
+
+Offline Phase 3 candidate-engine integration with the unified canonical stream is accepted at synthetic parity scope. Full evidence and limits: `docs/research_checkpoints/2026-12-02_phase3_shared_stream_adapter_contract_v1.md`.
+
+- CI [46796647494](https://github.com/islamomanpk-boop/okxtester/actions/runs/46796647494): SUCCESS, 34 tests.
+- Five-asset portfolio adapter enforces BTC/ETH/SOL/DOGE/AVAX scope and common source-manifest identity; checkpoint/restore and tamper rejection pass.
+- Completed 15m/4h candle and source-manifest translation pass parity and the unchanged Phase 3 4h validator. Partial 1d bucket state and gap reset semantics remain preserved.
+- Exact candidate-event parity passes for support rejection, resistance rejection, breakout continuation, and failed-breakout reversal across all five assets.
+- Breakout/failed-breakout candidate state survives a mid-15m/mid-4h checkpoint and restore; subsequent event output remains identical.
+- A missing `component_minute_count=15` field was exposed by observer-level tests and corrected without relaxing validation.
+
+**Disposition:** accept the offline shared-stream adapter integration and synthetic event/restart parity only. No real WebSocket collector/runtime, paper observation, order intent, fill, or PnL was created or authorized. Next: separately audit the unified five-phase observation envelope, atomic multi-route checkpoint/recovery, ledger-bound replay, and combined VPS resource/stop/alert behavior. Existing Phase 3 Gate 0 and downstream execution-gate statuses are unchanged.
