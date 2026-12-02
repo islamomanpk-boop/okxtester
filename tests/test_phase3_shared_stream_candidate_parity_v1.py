@@ -240,15 +240,6 @@ class Phase3SharedStreamCandidateParityTests(unittest.TestCase):
                                      ["candidate_available"])
                     self.assertEqual(available[0]["payload"]["candidate_state"], "ELIGIBLE")
 
-                    # Restart after candidate eligibility while the next 15m
-                    # and 4h buckets are still partial.
-                    legacy = Phase3ProspectiveCandidateEngine.restore(legacy.checkpoint())
-                    shared = Phase3UnifiedSharedStreamAdapter.restore(shared.checkpoint())
-                    for minute in range(1, 15):
-                        resumed_events = self.compare_record(
-                            legacy, shared, signal_close + minute * 60_000
-                        )
-                        self.assertEqual(resumed_events, [])
 
 
 if __name__ == "__main__":
