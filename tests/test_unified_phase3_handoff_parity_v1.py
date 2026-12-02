@@ -162,15 +162,9 @@ class UnifiedPhase3HandoffParityTests(unittest.TestCase):
                         resumed_phase3 = restarted_phase3.observe_record(record)
                         self.assertEqual(resumed_common, common_result)
                         self.assertEqual(resumed_phase3, phase3_result)
-                        self.assertEqual(
-                            restarted_unified.checkpoint(),
-                            unified.checkpoint(),
-                        )
-                        self.assertEqual(
-                            restarted_phase3.checkpoint(),
-                            phase3.checkpoint(),
-                        )
 
+                self.assertEqual(restarted_unified.checkpoint(), unified.checkpoint())
+                self.assertEqual(restarted_phase3.checkpoint(), phase3.checkpoint())
                 self.assertEqual(unified.gap_count, 1)
                 self.assertEqual(phase3.gap_count, 1)
                 self.assertGreater(completed["15m"], 0)
