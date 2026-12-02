@@ -74,7 +74,22 @@ This list is a minimum proposal for review, not an approved schema. Provenance s
 
 The precise mandatory coverage denominator, lifecycle event inventory, cross-context constituent rules, status vocabulary, aggregation, and report fields remain B6 decisions. A record lacking required provenance or retained source material must not be upgraded to PASS merely because its ledger chain is internally consistent.
 
-## 7. Open owner/review questions
+## 7. Duplicate, conflict, and unsupported-record disposition — working guidance
+
+The following is conservative review guidance, not a frozen status vocabulary or acceptance rule:
+
+| Observed condition | Required handling in this draft |
+|---|---|
+| Same proposed identity and same canonical content, with identity/content comparison rules not yet approved | Preserve both evidence occurrences and report a duplicate candidate; do not silently discard either occurrence. |
+| Same proposed identity but differing content | Record an identity/content conflict; BLOCKED pending an independently reviewable explanation. Never overwrite or mint a second identity to evade the conflict. |
+| Required identity/provenance field absent, malformed, or uninterpretable | Preserve the observed evidence and classify the record/run as BLOCKED or INCOMPLETE; do not fill by inference. |
+| Event type or schema version not recognized by the verifier | Preserve and surface it as unsupported/unknown. Do not coerce, skip, or claim complete coverage for it; the declared run cannot PASS while in-scope evidence is unresolved. |
+| A version is recognized but its compatibility or migration semantics are not explicitly supported | Treat as unsupported for that run; do not assume forward/backward compatibility. |
+| A reset, epoch, or source namespace boundary is suspected but not evidenced | Keep the collision ambiguous/BLOCKED; do not infer a boundary from timing or arrival order. |
+
+A later approved contract may define exact duplicate equivalence, retention, status labels, or compatibility behavior. Until then, this guidance favors preserving evidence and making uncertainty visible over deduplication, coercion, repair, or omission.
+
+## 8. Open owner/review questions
 
 1. What canonical field encoding applies to the working identity tuple, and are any event-family-specific fields needed?
 2. Which source sequence/cursor namespaces and reset/epoch boundaries are authoritative, and how are absent-sequence collisions resolved?
@@ -85,6 +100,6 @@ The precise mandatory coverage denominator, lifecycle event inventory, cross-con
 7. What is the accepted behavior for duplicate identity, conflicting content, unknown event types, and unsupported versions?
 8. What independent evidence distinguishes ledger integrity from upstream source authenticity?
 
-## 8. Explicit non-decisions
+## 9. Explicit non-decisions
 
 The identity tuple and source-time handling above are working decisions under delegated authority, not a frozen schema or canonical encoding. This draft does not freeze a digest/canonicalization algorithm, enum, source-authenticity claim, reconciliation authority, report format, or acceptance suite. It does not authorize implementation or tests. B1–B7 remain OPEN, and `price-action-v1` remains untouched.
