@@ -195,3 +195,15 @@ The report-completion review identifies two separate questions that this ledger/
 A report can be complete while its verification disposition is FAIL or BLOCKED. Conversely, passing-looking check rows, a populated summary field, a valid serialization, file existence, or process exit do not by themselves establish that the report is complete or finalized. An interrupted or partial report must not be represented as a completed verification result.
 
 This is a traceability clarification only. It selects no lifecycle labels, finalization protocol, atomicity/durability mechanism, mandatory inventory, status precedence, or schema. Those remain subject to the report-completion and aggregation reviews and owner resolution under B3/B5/B6/B7. This draft does not add a PASS rule or close any blocker.
+
+## 20. Keep snapshot, non-mutation, and durability proof dimensions separate
+
+The existing failure-classification review distinguishes three independent evidence dimensions that must not be collapsed:
+
+- **Input snapshot:** whether the verifier established exactly which input set it examined and whether that view was complete and coherent.
+- **Non-mutation:** whether the declared protected scope was demonstrably unchanged during the observation window, whether a change was observed with attribution unknown, whether verifier-caused mutation was established, or whether coverage was insufficient to prove non-mutation.
+- **Transaction durability:** whether the committed generation is established, or whether commit/recovery state remains uncertain.
+
+These dimensions can legitimately disagree. For example, a complete stable read view does not establish which generation durably committed; a changed before/after inventory does not by itself prove the verifier caused the change; and an incomplete inventory does not prove mutation occurred. A D1 ledger/source finding must therefore retain the relevant evidence and limitation without substituting one dimension's state for another.
+
+This is a cross-document consistency reminder, not a selection of status labels, precedence, mandatory scope, attribution standard, or recovery policy. Exact classifications and aggregation remain open under B3/B5/B6/B7. No new acceptance rule or implementation authority is created.
