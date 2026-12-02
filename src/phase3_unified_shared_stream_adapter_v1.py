@@ -92,6 +92,7 @@ class Phase3UnifiedSharedStreamAdapter:
         self.last_ledger_sequence: int | None = None
         self.last_ledger_event_id: str | None = None
         self.last_ledger_event_hash: str | None = None
+        self.last_completed_bars: dict | None = None
 
     def process_record(
         self, record: dict, *, source_ledger_path: str | None = None
@@ -124,6 +125,7 @@ class Phase3UnifiedSharedStreamAdapter:
             int(result["minute_open_ts_ms"]), record, received
         )
         bars = result["completed_bars"]
+        self.last_completed_bars = bars
         bar15 = bars["15m"]
         if bar15 is not None:
             phase3_15m = {
