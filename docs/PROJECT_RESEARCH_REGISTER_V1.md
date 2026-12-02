@@ -1668,3 +1668,17 @@ Evidence: `docs/research_checkpoints/2026-12-02_unified_five_phase_observation_e
 - G5 remains PARTIAL: atomic multi-route checkpoint, ledger-bound replay, crash recovery and VPS resource/stop/alert tests remain.
 - No collector/runtime, paper observation, order intent, fill or PnL.
 
+
+
+### 12.96 Unified five-phase atomic checkpoint v1 — 2026-12-02
+
+Evidence: `docs/research_checkpoints/2026-12-02_unified_five_phase_atomic_checkpoint_v1.md`.
+
+- CI [46798523188](https://github.com/islamomanpk-boop/okxtester/actions/runs/46798523188): SUCCESS, 51 tests.
+- Accepted offline atomic bundle for five Phase 3 asset adapters, five Phase 1/2/4/5 contexts, shared manifest identity and declared global ledger cursor.
+- Phase 3 adapter persists last accepted sequence/event ID/event hash. Sequence validation precedes aggregator mutation.
+- Same-directory temp write, fsync, atomic replace and directory fsync; before/after replace crash failpoints recover old/new complete checkpoints respectively.
+- Parent/generation linkage, monotonic ledger cursor, cursor identity conflicts, context timestamps, tampering and all five state restores tested.
+- G5 remains PARTIAL: no independent full-ledger verification/replay, concurrent writer lock, integrated live supervisor, exactly-once cross-route dispatch, or VPS resource/power-loss/stop/alert validation.
+- No live collector/runtime, paper observation, order intent, fill or PnL.
+
