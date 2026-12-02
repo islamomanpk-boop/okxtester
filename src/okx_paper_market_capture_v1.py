@@ -12,6 +12,7 @@ import hashlib
 import json
 import select
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,7 @@ from okx_instrument_ws_monitor import (
     is_okx_heartbeat_pong,
 )
 from paper_evidence_ledger_v1 import PaperEvidenceLedger, utc_now
+from paper_capture_session_v1 import mark_interrupted_capture_sessions
 
 PUBLIC_WS_URL = "wss://ws.okx.com/ws/v5/public"
 BUSINESS_WS_URL = "wss://ws.okx.com:8443/ws/v5/business"
@@ -416,8 +418,26 @@ def capture(
     }
     errors: list[str] = []
     sessions: list[dict[str, Any]] = []
+    session_id = str(uuid.uuid4())
+    session_started = False
 
     try:
+        mark_interrupted_capture_sessions(
+            output_dir, router.append, received_at_utc=started
+        )
+        router.append({
+            "event_type": "connection",
+            "event_time_utc": started,
+            "received_at_utc": started,
+            "instrument": None,
+            "payload": {
+                "event": "capture_session_started",
+                "session_id": session_id,
+                "storage_mode": "compact_v2" if compact_market_data else "raw_v1",
+                "coverage_policy": "gaps_are_explicit; no_restart_backfill",
+            },
+        })
+        session_started = True
         endpoints = subscriptions_by_endpoint()
         for endpoint, args in endpoints.items():
             worker = "business" if endpoint == BUSINESS_WS_URL else "public"
@@ -542,7 +562,6 @@ def capture(
                 session["ws"].close()
             except Exception:
                 pass
-        router.close()
 
     ended = utc_now()
     expected_acks = sum(len(args) for args in subscriptions_by_endpoint().values())
@@ -556,9 +575,30 @@ def capture(
         and counts["market_snapshot"] > 0
         else "CAPTURE_INCOMPLETE"
     )
+    if session_started:
+        try:
+            router.append({
+                "event_type": "connection",
+                "event_time_utc": ended,
+                "received_at_utc": ended,
+                "instrument": None,
+                "payload": {
+                    "event": "capture_session_ended",
+                    "session_id": session_id,
+                    "status": status,
+                    "coverage_gap": status != "CAPTURE_COMPLETED",
+                    "counts": counts,
+                },
+            })
+        except Exception as exc:
+            errors.append(
+                f"session_end_marker: {type(exc).__name__}: {str(exc)[:400]}"
+            )
+            status = "CAPTURE_INCOMPLETE"
     summary = {
         "schema_version": "paper-evidence-capture-summary-v2" if compact_market_data else "paper-evidence-capture-summary-v1",
         "status": status,
+        "capture_session_id": session_id,
         "started_at_utc": started,
         "ended_at_utc": ended,
         "duration_seconds_requested": duration_seconds,
@@ -605,6 +645,7 @@ def capture(
         json.dumps(summary, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
+    router.close()
     return summary
 
 
