@@ -1,6 +1,7 @@
 import hashlib
 import json
 import unittest
+from datetime import datetime, timezone
 
 from src.expanding_prior_threshold_v1 import ExpandingPriorThresholdState
 from src.okx_confirmed_candle_collector_v1 import (
@@ -56,7 +57,9 @@ def make_record(ts, asset):
         "event_id": event_id,
         "instrument": instrument,
         "event_time_utc": timestamp_ms_to_utc(ts),
-        "received_at_utc": timestamp_ms_to_utc(ts + 61_000),
+        "received_at_utc": datetime.fromtimestamp(
+            (ts + 61_000) / 1000, tz=timezone.utc
+        ).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "payload": payload,
         "event_hash": hashlib.sha256(canonical_bytes({
             "event_id": event_id, "payload": payload,
