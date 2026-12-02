@@ -53,6 +53,7 @@ def make_record(ts, asset):
         "raw_message": raw,
     }
     return {
+        "sequence": index + 1,
         "event_type": "market_candle",
         "event_id": event_id,
         "instrument": instrument,
@@ -85,6 +86,11 @@ class Phase3SharedStreamPortfolioAdapterTests(unittest.TestCase):
         checkpoint = interrupted.checkpoint()
         restored = Phase3UnifiedSharedStreamPortfolioAdapter.restore(checkpoint)
         self.assertEqual(restored.checkpoint(), checkpoint)
+        for asset in ASSETS:
+            adapter = restored.adapters[asset]
+            self.assertEqual(adapter.last_ledger_sequence, 1)
+            self.assertEqual(adapter.last_ledger_event_id, make_record(BASE_TS, asset)["event_id"])
+            self.assertEqual(adapter.last_ledger_event_hash, make_record(BASE_TS, asset)["event_hash"])
 
         for asset in ASSETS:
             record = make_record(BASE_TS + MINUTE_MS, asset)
@@ -98,6 +104,19 @@ class Phase3SharedStreamPortfolioAdapterTests(unittest.TestCase):
 
         self.assertEqual(restored.checkpoint(), uninterrupted.checkpoint())
         self.assertEqual(restored.pending_candidate_count, 0)
+
+    def test_invalid_ledger_sequence_does_not_advance_aggregator(self):
+        portfolio = self.make_portfolio()
+        first = make_record(BASE_TS, "BTC")
+        first["sequence"] = 10
+        portfolio.process_record(first)
+        invalid = make_record(BASE_TS + MINUTE_MS, "BTC")
+        invalid["sequence"] = 10
+        with self.assertRaises(Exception):
+            portfolio.process_record(invalid)
+        adapter = portfolio.adapters["BTC"]
+        self.assertEqual(adapter.aggregator.last_minute_open_ms, BASE_TS)
+        self.assertEqual(adapter.last_ledger_sequence, 10)
 
     def test_checkpoint_tampering_and_unknown_instrument_fail_closed(self):
         portfolio = self.make_portfolio()
