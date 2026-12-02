@@ -4,8 +4,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from src.phase3_range_context_v1 import ASSETS
 from src.unified_five_phase_read_only_replay_v1 import (
-    FivePhaseReplayError, replay_from_checkpoint,
+    FivePhaseReplayError, _verify_asset_cursors, replay_from_checkpoint,
 )
 
 
@@ -43,6 +44,31 @@ class ReadOnlyReplayTests(unittest.TestCase):
             {"sequence": 3, "event_id": "id-3", "event_hash": "d" * 64,
              "received_at_utc": "2026-01-01T00:02:00.000Z", "event_type": "collector_health"},
         ]
+
+    def test_asset_cursors_bind_exact_rows_for_all_assets(self):
+        adapters = {}
+        rows_by_sequence = {}
+        for sequence, asset in enumerate(ASSETS, start=1):
+            row = {
+                "sequence": sequence, "event_type": "market_candle",
+                "instrument": f"{asset}-USDT-SWAP",
+                "event_id": f"event-{asset}", "event_hash": str(sequence) * 64,
+                "received_at_utc": f"2026-01-01T00:0{sequence}:00.000Z",
+            }
+            rows_by_sequence[sequence] = row
+            adapters[asset] = {
+                "last_ledger_sequence": sequence,
+                "last_ledger_event_id": row["event_id"],
+                "last_ledger_event_hash": row["event_hash"],
+                "last_received_at_utc": row["received_at_utc"],
+            }
+        checkpoint = {"phase3_portfolio_checkpoint": {"adapters": adapters}}
+        _verify_asset_cursors(checkpoint, rows_by_sequence)
+
+        altered = {key: dict(value) for key, value in rows_by_sequence.items()}
+        altered[3]["event_hash"] = "f" * 64
+        with self.assertRaises(FivePhaseReplayError):
+            _verify_asset_cursors(checkpoint, altered)
 
     def test_replays_only_market_rows_after_exact_cursor_read_only(self):
         with tempfile.TemporaryDirectory() as directory:
