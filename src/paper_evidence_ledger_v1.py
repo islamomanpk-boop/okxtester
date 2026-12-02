@@ -150,10 +150,13 @@ class PaperEvidenceLedger:
         self.sequence = int(summary["rows"]) + 1
         self.previous_hash = str(summary["head_hash"])
         self._event_ids: set[str] = set()
+        self._records_by_id: dict[str, dict[str, Any]] = {}
         if self.path.exists():
             with self.path.open("r", encoding="utf-8") as handle:
                 for line in handle:
-                    self._event_ids.add(json.loads(line)["event_id"])
+                    record = json.loads(line)
+                    self._event_ids.add(record["event_id"])
+                    self._records_by_id[record["event_id"]] = record
 
     def append(
         self,
@@ -232,6 +235,52 @@ class PaperEvidenceLedger:
             os.close(fd)
 
         self._event_ids.add(identifier)
+        self._records_by_id[identifier] = record
         self.sequence += 1
         self.previous_hash = record["event_hash"]
         return record
+
+    def append_idempotent(
+        self,
+        event_type: str,
+        payload: dict[str, Any],
+        *,
+        event_time_utc: str,
+        received_at_utc: str,
+        instrument: str | None,
+        event_id: str,
+        max_file_bytes: int | None = None,
+    ) -> dict[str, Any]:
+        """Append once by stable ID; exact semantic replay returns the original row.
+
+        A reused ID with different event content is a hard conflict. This method
+        assumes the ledger's existing single-writer lock is held by its caller.
+        """
+        if not isinstance(event_id, str) or not event_id.strip():
+            raise ValueError("event_id must be a non-empty string")
+        normalised_event_time = _normalise_utc(event_time_utc, "event_time_utc")
+        normalised_received = _normalise_utc(received_at_utc, "received_at_utc")
+        existing = self._records_by_id.get(event_id)
+        if existing is not None:
+            expected = {
+                "event_type": event_type,
+                "event_time_utc": normalised_event_time,
+                "received_at_utc": normalised_received,
+                "instrument": instrument,
+                "payload": payload,
+            }
+            actual = {key: existing[key] for key in expected}
+            if _canonical_bytes(actual) != _canonical_bytes(expected):
+                raise ValueError(
+                    f"Idempotency key conflict for existing event_id: {event_id}"
+                )
+            return existing
+        return self.append(
+            event_type,
+            payload,
+            event_time_utc=normalised_event_time,
+            received_at_utc=normalised_received,
+            instrument=instrument,
+            event_id=event_id,
+            max_file_bytes=max_file_bytes,
+        )
