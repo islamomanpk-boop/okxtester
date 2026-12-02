@@ -1627,3 +1627,12 @@ Architecture proposal: `docs/research_checkpoints/2026-12-01_multi_agent_researc
 - Initial scope is research-process improvement only. No exchange credentials, live orders, paper-trading actions, strategy mutation, gate promotion, or raw-data mutation are permitted.
 - The current 1-vCPU / approximately 1-GB VPS is not approved for a persistent agent installation without measured resource and cost feasibility.
 - Adoption stages E0–E4 and success/rollback criteria are defined in the architecture proposal. This does not change any Phase 3 execution gate or the deferred trading-system programme.
+
+
+## 30. Supporting-repository unified historical replay/parity — 2026-12-02
+
+- Workflow [46888484089](https://github.com/islamomanpk-boop/okxtester_private/actions/runs/46888484089), job 143485921630; supporting repo commit `af11de0f95879fd87a05f99ac2e674931854028d`; successful.
+- Replayed existing pinned five-asset inputs through 2026-12-01 17:29 UTC: BTC/ETH/DOGE/AVAX 587,130 bars each; SOL 587,129.
+- Independent parity: zero mismatches for 15M/4H/1D across five assets, including Phase 3 15M/4H checks.
+- Artifacts: replay report 15606484171, SHA-256 `925c8769dac9789744548fa76d948b1b240db75084cbd15f8be003097eab9048`; parity report 15606973675, SHA-256 `c9bd4abde4a63953b031bc78adfcdb60ae30b1ce3485b6847307db908617b7f3` (both in supporting repo; listed expiry 2027-03-02).
+- This is replay/parity evidence only, not verified fills, execution-grade strategy replay, PnL, profitability, live readiness, or a gate pass. It does not reopen or repeat the archived 1M source preflight/aggregation audits. No gate status changes.
