@@ -66,16 +66,15 @@ class ReadOnlyReplayTests(unittest.TestCase):
     def test_rejects_cursor_mismatch(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "ledger.jsonl"
-            path.write_text("".join(json.dumps(row) + "\n" for row in self.rows))
+            path.write_text("".join(json.dumps(row) + "\\n" for row in self.rows))
+            bad = dict(self.checkpoint)
+            bad["ledger_cursor"] = dict(self.checkpoint["ledger_cursor"], event_hash="f" * 64)
             with patch("src.unified_five_phase_read_only_replay_v1.validate_checkpoint",
-                       return_value=self.checkpoint), \
+                       return_value=bad), \\
                  patch("src.unified_five_phase_read_only_replay_v1.verify_ledger",
                        return_value={"valid": True, "rows": 3, "head_hash": "d" * 64}):
-                bad = dict(self.checkpoint)
-                bad["ledger_cursor"] = dict(self.checkpoint["ledger_cursor"], event_hash="f" * 64)
                 with self.assertRaises(FivePhaseReplayError):
                     replay_from_checkpoint(path, bad)
-
 
 if __name__ == "__main__":
     unittest.main()
