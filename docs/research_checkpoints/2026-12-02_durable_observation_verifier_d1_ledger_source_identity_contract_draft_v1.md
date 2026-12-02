@@ -39,7 +39,7 @@ A result may describe only the declared and actually examined scope. It must dis
 
 A count of records successfully read is not, by itself, a completeness denominator. PASS must not be stated when the expected population, required event families, anchor range, or applicable version support is unknown. The exact scope manifest, coverage denominator, and report vocabulary remain open under B6.
 
-## 4. Observation identity — working decision
+## 5. Observation identity — working decision
 
 Use this provisional identity tuple for the ledger-only draft:
 
@@ -58,7 +58,7 @@ Rules for this draft:
 
 This tuple is a working draft, not a frozen schema or encoding. Canonical field serialization, sequence namespace/reuse behavior, and payload disambiguator rules remain open. A missing-sequence marker is not itself unique: absent-sequence records that collide on the remaining fields require a separately approved deterministic disambiguator or remain ambiguous/BLOCKED. Identity is distinct from content integrity: same identity with differing content is a conflict, not an overwrite or a new identity. Content, chain/checkpoint, and report digests remain separate domains.
 
-## 5. Source-time and arrival-time handling — working rules
+## 6. Source-time and arrival-time handling — working rules
 
 - Preserve source event time exactly as received, alongside parsed value, declared timezone/offset or time basis, and precision when those are available. The final canonical representation remains open.
 - Keep source event time, receipt/collection time, durable-write/commit time, and verifier observation time as distinct fields. Never substitute one for another or present local receipt time as exchange event time.
@@ -66,7 +66,7 @@ This tuple is a working draft, not a frozen schema or encoding. Canonical field 
 - If source event time is absent or cannot be interpreted, do not fabricate it. The event is BLOCKED for identity/replay unless an event-family-specific, independently reviewable identity rule explicitly permits an alternative.
 - Record clock basis and uncertainty where known. Do not infer clock synchronization or precision from formatting alone.
 
-## 6. Minimum provenance envelope — proposed
+## 7. Minimum provenance envelope — proposed
 
 Each admitted ledger record should be traceable to:
 
@@ -86,7 +86,7 @@ For derived or aggregated observations (including higher-timeframe contexts), li
 
 This list is a minimum proposal for review, not an approved schema. Provenance should distinguish source-supplied values from collector/producer-generated values and explicitly mark unavailable fields; unknown must not be encoded as an empty string or a guessed value. The verifier must not infer upstream source authenticity merely from a matching hash, internally consistent chain, or successful replay.
 
-## 7. Durability and append/commit evidence — working guidance
+## 8. Durability and append/commit evidence — working guidance
 
 The verifier must distinguish an observed record from evidence that the record was durably committed to the declared ledger. A visible file, filename, directory entry, or locally plausible append sequence is not sufficient on its own to resolve an uncertain write, rename, or fsync outcome.
 
@@ -98,7 +98,7 @@ The verifier must distinguish an observed record from evidence that the record w
 
 This section carries forward the recorded D0 B3 policy. Exact evidence sufficient to distinguish these conditions remains open for B3/B5/B7 review.
 
-## 8. Capacity and incomplete-run handling — working guidance
+## 9. Capacity and incomplete-run handling — working guidance
 
 Carry forward the preliminary D0 B4 failure policy without selecting unmeasured limits or retention rules:
 
@@ -109,7 +109,7 @@ Carry forward the preliminary D0 B4 failure policy without selecting unmeasured 
 
 These are working policy notes, not finalized statuses or implementation instructions. Acceptance of the failure behavior remains subject to B4/B6/B7.
 
-## 9. Completeness and comparison boundaries
+## 10. Completeness and comparison boundaries
 
 - A supplied checkpoint or internally consistent suffix is insufficient by itself to establish complete history.
 - Verification must establish trusted genesis/current-head anchors and reconstruct the complete declared ledger history before PASS.
@@ -119,7 +119,7 @@ These are working policy notes, not finalized statuses or implementation instruc
 
 The precise mandatory coverage denominator, lifecycle event inventory, cross-context constituent rules, status vocabulary, aggregation, and report fields remain B6 decisions. A record lacking required provenance or retained source material must not be upgraded to PASS merely because its ledger chain is internally consistent.
 
-## 10. Duplicate, conflict, and unsupported-record disposition — working guidance
+## 11. Duplicate, conflict, and unsupported-record disposition — working guidance
 
 The following is conservative review guidance, not a frozen status vocabulary or acceptance rule:
 
@@ -134,7 +134,7 @@ The following is conservative review guidance, not a frozen status vocabulary or
 
 A later approved contract may define exact duplicate equivalence, retention, status labels, or compatibility behavior. Until then, this guidance favors preserving evidence and making uncertainty visible over deduplication, coercion, repair, or omission.
 
-## 11. Open owner/review questions
+## 12. Open owner/review questions
 
 1. What canonical field encoding applies to the working identity tuple, and are any event-family-specific fields needed?
 2. Which source sequence/cursor namespaces and reset/epoch boundaries are authoritative, and how are absent-sequence collisions resolved?
@@ -145,6 +145,6 @@ A later approved contract may define exact duplicate equivalence, retention, sta
 7. What is the accepted behavior for duplicate identity, conflicting content, unknown event types, and unsupported versions?
 8. What independent evidence distinguishes ledger integrity from upstream source authenticity?
 
-## 12. Explicit non-decisions
+## 13. Explicit non-decisions
 
 The identity tuple and source-time handling above are working decisions under delegated authority, not a frozen schema or canonical encoding. This draft does not freeze a digest/canonicalization algorithm, enum, source-authenticity claim, reconciliation authority, report format, or acceptance suite. It does not authorize implementation or tests. B1–B7 remain OPEN, and `price-action-v1` remains untouched.
