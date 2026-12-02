@@ -143,6 +143,11 @@ class Phase3SharedStreamCandidateParityTests(unittest.TestCase):
                                  ["candidate_available"])
                 self.assertEqual(available[0]["payload"]["candidate_id"], pending["candidate_id"])
 
+                # Restore both routes with the eligible breakout source and a
+                # partially accumulated next 15m/4h bucket.
+                legacy = Phase3ProspectiveCandidateEngine.restore(legacy.checkpoint())
+                shared = Phase3UnifiedSharedStreamAdapter.restore(shared.checkpoint())
+
                 failure_close = signal_close + FIFTEEN_MIN
                 failure_events = []
                 for minute in range(1, 15):
@@ -234,6 +239,16 @@ class Phase3SharedStreamCandidateParityTests(unittest.TestCase):
                     self.assertEqual([item["event_type"] for item in available],
                                      ["candidate_available"])
                     self.assertEqual(available[0]["payload"]["candidate_state"], "ELIGIBLE")
+
+                    # Restart after candidate eligibility while the next 15m
+                    # and 4h buckets are still partial.
+                    legacy = Phase3ProspectiveCandidateEngine.restore(legacy.checkpoint())
+                    shared = Phase3UnifiedSharedStreamAdapter.restore(shared.checkpoint())
+                    for minute in range(1, 15):
+                        resumed_events = self.compare_record(
+                            legacy, shared, signal_close + minute * 60_000
+                        )
+                        self.assertEqual(resumed_events, [])
 
 
 if __name__ == "__main__":
