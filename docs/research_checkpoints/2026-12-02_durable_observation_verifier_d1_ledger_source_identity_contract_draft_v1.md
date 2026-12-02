@@ -112,6 +112,12 @@ Carry forward the preliminary D0 B4 failure policy without selecting unmeasured 
 
 These are working policy notes, not finalized statuses or implementation instructions. Acceptance of the failure behavior remains subject to B4/B6/B7.
 
+## 10. Stable-read boundary — working guidance
+
+A verification result must be tied to a stable, declared ledger view. If the verifier cannot establish that the examined history and anchor references belong to one coherent view—or if the target changes during the bounded examination—the run must remain BLOCKED/INCOMPLETE. Record the available before/after inventory and the observed change; do not infer that the verifier caused it, silently retry against a different view, or combine observations from different views into one PASS.
+
+The snapshot/stability mechanism and exact inventory evidence remain open under B5/B6. This guidance does not claim that a stable snapshot or non-mutation has been implemented or proven.
+
 ## 10. Completeness and comparison boundaries
 
 - A supplied checkpoint or internally consistent suffix is insufficient by itself to establish complete history.
