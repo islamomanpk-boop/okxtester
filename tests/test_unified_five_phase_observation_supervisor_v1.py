@@ -40,11 +40,12 @@ class UnifiedFivePhaseObservationSupervisorTests(unittest.TestCase):
         sequence = 1
         cursor_record = None
         for minute in range(62):
+            start_sequence = sequence
             expected, sequence, cursor_record = self.process_minute_for_all(
-                uninterrupted, minute, sequence
+                uninterrupted, minute, start_sequence
             )
             actual, _, _ = self.process_minute_for_all(
-                interrupted, minute, sequence - len(ASSETS)
+                interrupted, minute, start_sequence
             )
             self.assertEqual(actual, expected)
 
@@ -62,11 +63,12 @@ class UnifiedFivePhaseObservationSupervisorTests(unittest.TestCase):
         expected_all = []
         actual_all = []
         for minute in range(62, 240):
+            start_sequence = sequence
             expected, sequence, cursor_record = self.process_minute_for_all(
-                uninterrupted, minute, sequence
+                uninterrupted, minute, start_sequence
             )
             actual, _, _ = self.process_minute_for_all(
-                restored, minute, sequence - len(ASSETS)
+                restored, minute, start_sequence
             )
             expected_all.extend(expected)
             actual_all.extend(actual)
