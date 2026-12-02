@@ -19,7 +19,15 @@ The B2 decision also applies: an empty store is valid only when explicitly initi
 
 A verifier run must declare its source mode and scope. It must not silently substitute a deferred source, combine source modes, or describe ledger-only results as full cross-source reconciliation.
 
-## 3. Declared verification scope and coverage — working guidance
+## 3. Trusted-anchor evidence boundary — working guidance
+
+“Independently preserved” must mean the verifier does not establish trust solely by reading an anchor from the same ledger/store whose history is being checked. A self-hash, internally consistent chain, checkpoint supplied alongside the ledger, or successful replay may support integrity/reconstruction but does not independently establish the trusted starting point or current head.
+
+For any anchor used, the evidence should identify its exact scope (store/ledger instance and covered position or range), value/representation, provenance, preservation location or control boundary, and the basis on which it is treated as trusted. If that basis or scope cannot be established, the anchor is unresolved and the affected result cannot PASS.
+
+The independent preservation mechanism, responsible authority, anchor rotation/current-head procedure, and exact evidence format remain open under B2/B6/B7. This paragraph does not select an external service, signature scheme, key custody model, or operational procedure.
+
+## 4. Declared verification scope and coverage — working guidance
 
 Before interpreting a result, the run should identify the exact ledger/store instance, declared source mode, instrument/product scope, event-family scope, history interval or anchor range, verifier build/schema support, and the trusted anchor(s) used. Any omitted or unavailable scope dimension must be explicit; it must not be inferred from whatever records happen to be present.
 
