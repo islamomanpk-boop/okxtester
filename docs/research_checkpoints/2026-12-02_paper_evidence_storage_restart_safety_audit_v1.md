@@ -53,14 +53,15 @@ Trade-ID deduplication uses an in-memory set. It is reset when a new `MarketEven
 - Require an independently reviewed recovery report; do not silently truncate or rewrite the original.
 - Add fault-injection tests for short writes, process interruption during append, and restart on a damaged tail.
 
-### F5 — Single-writer exclusion is not established by the reviewed router
+### F5 — Single-writer exclusion (implemented; CI passed)
 
-The ledger is described as single-writer, but the reviewed router/ledger path does not establish an inter-process lock or lease. Two collectors pointed at the same output directory could each verify the same previous head and then append conflicting sequence/hash-chain records.
+The collector now opens a persistent lock file in the evidence directory and acquires a non-blocking OS-level exclusive `flock` for the router lifetime. A second collector targeting the same directory fails closed with an explicit error. The lock file records the owning PID and purpose. The operating system releases the advisory lock when the process exits, including abnormal process termination; the lock file itself is intentionally retained and is not treated as proof that a writer is active.
 
-**Required remediation before persistent use**
-- Add an OS-level exclusive lock/lease for the output directory or ledger segment, with owner/process metadata and safe stale-lock handling.
-- Refuse a second writer; do not rely only on workflow concurrency settings.
-- Add a two-process contention test proving one writer fails closed.
+A test verifies that a second router is rejected while the first holds the lock, and that a new router can acquire it after the first closes. The ledger/capture CI workflow and broader offline tests passed for this change.
+
+**Remaining limitation**
+- This is an advisory filesystem lock. It must be validated on the actual target filesystem and runner/host before deployment; network filesystems and non-POSIX platforms may have different semantics.
+- The current test exercises competing router instances in one test process, not a separately spawned OS process. Add a true multi-process contention test before persistent use.
 
 ## Existing controls confirmed
 
@@ -82,6 +83,12 @@ The ledger is described as single-writer, but the reviewed router/ledger path do
 5. Re-run bounded engineering tests and a short, explicitly bounded pilot only after the above changes are independently reviewed.
 
 No retention deletion, automatic truncation, scheduled capture, persistent service, live/demo order, candidate generation, paper-order intent, or paper fill is authorized by this audit.
+
+## Progress update — 2026-12-02
+
+- Exact prospective record-size enforcement: implemented; boundary tests and CI passed.
+- Exclusive directory writer lock: implemented; contention/reacquisition test and CI passed. Separate-process and target-filesystem validation remain outstanding.
+- Durable compactor checkpointing, overlap/replay policy, and evidence-preserving torn-tail recovery: not implemented.
 
 ## Current decision
 
