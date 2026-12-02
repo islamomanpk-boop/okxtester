@@ -39,9 +39,9 @@ A result may describe only the declared and actually examined scope. It must dis
 
 A count of records successfully read is not, by itself, a completeness denominator. PASS must not be stated when the expected population, required event families, anchor range, or applicable version support is unknown. The exact scope manifest, coverage denominator, and report vocabulary remain open under B6.
 
-## 5. Observation identity — working decision
+## 5. Observation identity — candidate proposal, unresolved
 
-Use this provisional identity tuple for the ledger-only draft:
+Candidate tuple for owner/review discussion only; it is not selected or approved:
 
 `source_mode + venue + instrument_id + product_type + event_type + source_event_time + source_sequence_or_explicit_missing_marker + deterministic_disambiguator`
 
@@ -160,7 +160,7 @@ A later approved contract may define exact duplicate equivalence, retention, sta
 
 ## 15. Explicit non-decisions
 
-The identity tuple and source-time handling above are working decisions under delegated authority, not a frozen schema or canonical encoding. This draft does not freeze a digest/canonicalization algorithm, enum, source-authenticity claim, reconciliation authority, report format, or acceptance suite. It does not authorize implementation or tests. B1–B7 remain OPEN, and `price-action-v1` remains untouched.
+The identity tuple and source-time handling above are candidate guidance for review, not owner-approved decisions or a frozen schema/canonical encoding. D0 continues to list identity selection and canonicalization as unresolved; this draft does not close that question. This draft does not freeze a digest/canonicalization algorithm, enum, source-authenticity claim, reconciliation authority, report format, or acceptance suite. It does not authorize implementation or tests. B1–B7 remain OPEN, and `price-action-v1` remains untouched.
 
 ## 16. D0 traceability crosswalk — non-decision
 
@@ -176,3 +176,7 @@ This crosswalk records where the working D1 guidance relates to the D0 owner reg
 | Verifier/build/configuration binding and common-mode limitations | D1/D6/D9 supplemental questions | Binding fields and independence/oracle requirements are proposals, not an acceptance contract. |
 
 If D0 is revised, this crosswalk and the relevant D1 wording should be reconciled before either is treated as a basis for implementation. B1–B7 remain OPEN.
+
+## 17. D0 consistency correction — identity remains unresolved
+
+The candidate tuple in section 5 is presented solely to make review concrete. It must not be read as an approved identity decision: D0 explicitly leaves the identity tuple and canonicalization contract open. No implementation or acceptance work should treat the candidate as normative until the owner decision and dependent B1/B6/B7 evidence are recorded.
