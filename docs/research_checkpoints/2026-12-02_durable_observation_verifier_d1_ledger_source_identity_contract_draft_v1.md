@@ -50,13 +50,15 @@ This tuple is a working draft, not a frozen schema or encoding. Canonical field 
 
 Each admitted ledger record should be traceable to:
 
-- declared source mode and source/venue;
-- exact instrument and event family/type;
+- declared source mode and source/venue, including the source namespace;
+- exact instrument identifier, product type, and event family/type;
+- field-level origin/provenance classification (source-supplied, collector/producer-generated, derived, or unavailable);
 - source event timestamp and time basis, if supplied;
 - receipt/collection timestamp and clock basis;
 - producer/build and record-schema version;
 - source-provided sequence/cursor or an explicit indication that it is unavailable;
 - durable ledger location/reference and append/commit linkage;
+- immutable reference to the retained raw source payload or exact source representation, where the ledger contract says one is retained; otherwise an explicit statement that it is not retained;
 - integrity evidence linking the record to its ledger ancestry;
 - any transformation/aggregation lineage, with constituent references where applicable.
 
@@ -70,7 +72,7 @@ This list is a minimum proposal for review, not an approved schema. Provenance s
 - A source disagreement, duplicate identity with differing content, missing constituent, or unsupported event type must remain visible as a finding or blocked condition; it must not be silently normalized away.
 - Ledger-only verification does not establish agreement with historical files, REST responses, or upstream exchange truth.
 
-The precise mandatory coverage denominator, lifecycle event inventory, cross-context constituent rules, status vocabulary, aggregation, and report fields remain B6 decisions.
+The precise mandatory coverage denominator, lifecycle event inventory, cross-context constituent rules, status vocabulary, aggregation, and report fields remain B6 decisions. A record lacking required provenance or retained source material must not be upgraded to PASS merely because its ledger chain is internally consistent.
 
 ## 7. Open owner/review questions
 
