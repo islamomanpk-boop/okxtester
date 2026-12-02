@@ -71,11 +71,11 @@ Under the exclusive writer lock:
 2. Stage the candidate observations and checkpoint without changing the accepted manifest.
 3. Validate IDs/digests against committed observations. Same ID + same digest is a no-op; same ID + different digest is a hard conflict.
 4. Append only new records in deterministic order; flush and fsync the journal.
-5. Write the complete next checkpoint to a temporary file in its target directory; flush and fsync it, then atomically replace the checkpoint and fsync that directory.
+5. Write the complete next checkpoint to a generation-specific, immutable path (never overwrite the checkpoint referenced by the current manifest), using a temporary file in that directory; flush and fsync it, atomically rename it to its final generation-specific name, then fsync that directory.
 6. Write the complete next manifest to a same-directory temporary file; flush and fsync it, atomically replace the manifest, then fsync the manifest directory.
 7. Acknowledge only after step 6 succeeds and the committed state revalidates.
 
-The manifest replacement is the logical commit point. If a crash occurs before it, appended journal bytes and any newly written checkpoint not referenced by the accepted manifest are uncommitted. Recovery ignores/quarantines these tails and orphan files; it must not truncate or rewrite bytes inside the committed range. If a crash occurs after manifest replacement but before acknowledgment, recovery recognizes the committed generation and a retry returns the already-committed result without duplicating records.
+The manifest replacement is the logical commit point. If a crash occurs before it, appended journal bytes and any newly written generation-specific checkpoint not referenced by the accepted manifest are uncommitted. Recovery ignores/quarantines these tails and orphan files; it must not truncate or rewrite bytes inside the committed range. The prior manifest and its checkpoint remain intact. If a crash occurs after manifest replacement but before acknowledgment, recovery recognizes the committed generation and a retry returns the already-committed result without duplicating records.
 
 Recovery must fail closed if the manifest is absent (except explicit initialization), malformed, non-canonical, hash-invalid, references missing or mismatched checkpoint/journal bytes, has an invalid chain, or conflicts with source cursors. Do not select an older manifest automatically or silently roll back. Recovery may quarantine only data strictly beyond the accepted committed boundary; quarantine itself must not mutate committed data.
 
@@ -115,7 +115,7 @@ Every test must assert both the reported status and relevant on-disk bytes. Test
 
 The following must be explicitly frozen in a reviewed implementation contract:
 - deterministic event-ID formula and complete observation schema;
-- whether checkpoint replacement occurs before manifest commit (the sequence above assumes it does) and how orphan checkpoints are named/quarantined;
+- generation-specific checkpoint naming and orphan-checkpoint quarantine policy;
 - exact lock mechanism, stale-lock handling, and supported filesystem assumptions;
 - journal rotation policy and behavior at the 1 MiB record / configured store-size limits;
 - whether the source ledger uses the same canonicalization rules or requires a separately specified adapter.
