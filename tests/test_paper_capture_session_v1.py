@@ -76,6 +76,19 @@ class CaptureSessionRecoveryTests(unittest.TestCase):
                 find_open_capture_sessions(temp)
             self.assertEqual(path.read_bytes(), original)
 
+    def test_terminal_marker_without_start_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events_20261202.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            ledger.append(
+                "connection",
+                {"event": "capture_session_ended", "session_id": "orphan"},
+                event_time_utc="2026-12-02T10:00:00Z",
+                received_at_utc="2026-12-02T10:00:00Z",
+            )
+            with self.assertRaisesRegex(ValueError, "no open start"):
+                find_open_capture_sessions(temp)
+
 
 if __name__ == "__main__":
     unittest.main()
