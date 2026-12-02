@@ -163,3 +163,26 @@ A follow-up inspection of `unified_five_phase_atomic_checkpoint_v1.py`, `unified
 
 This is a specification gap, not a claim that the existing read-only replay is defective for its stated purpose. Its current report accurately disclaims persisted reconciliation. B1 remains **OPEN**, and all seven durable-store blockers remain open.
 
+## Genesis and checkpoint-lineage cross-check
+
+The atomic checkpoint implementation distinguishes checkpoint generation 1 from later generations by requiring a null parent hash for generation 1 and a SHA-256 parent reference thereafter. Each later checkpoint is created with generation exactly one greater than the supplied previous checkpoint and embeds that previous checkpoint's digest. Its ledger cursor cannot move backwards; if the sequence is unchanged, event ID and event hash must also remain unchanged.
+
+Important limits of the current contract:
+
+- Generation 1 is a genesis *checkpoint*, not an empty-store genesis. Its global ledger cursor must have sequence >= 1, and the checkpoint validator requires every asset route to have an initialized sequenced ledger cursor. It therefore does not define the empty journal/store genesis bytes or initialization transaction required by B2.
+- `create_checkpoint` validates the supplied previous checkpoint object and links its digest, but a standalone checkpoint contains no full parent object or independently verifiable durable checkpoint-history index. `validate_checkpoint` validates only the supplied checkpoint's own digest and structure; it cannot establish that its parent was committed, that all intermediate generations exist, or that the supplied lineage is complete.
+- The checkpoint writer checks the currently installed file's generation and digest before replacing it. This protects a single current-file transition, but does not itself provide a retained, independently verifiable history of every committed generation.
+- The read-only replay verifies the full source ledger and binds the global and per-asset cursors to exact rows. It does not traverse a checkpoint parent chain or reconstruct the checkpointed state from ledger genesis through the checkpoint cursor.
+- A checkpoint can therefore be internally well-formed and hash-valid, and its cursor can point to a genuine ledger row, while its saved aggregator/context state is not proven to be the deterministic result of replaying the ledger prefix.
+
+### B2/B6/B7 implications
+
+1. Define empty-store genesis separately from generation-1 operational checkpoint: exact canonical bytes, digest, source-ledger starting condition, manifest identity, and atomic installation/recovery states.
+2. Define whether checkpoint history is retained as immutable generations, an authenticated manifest/index, or deterministically reconstructed from the source ledger. Specify how a verifier proves every parent link and detects missing, forked, substituted, or rolled-back generations.
+3. Require monotonic checkpoint cursor semantics across the verified lineage, including explicit handling of skipped source sequence ranges and non-market rows.
+4. Require deterministic prefix replay (or an equivalently strong independent state proof) from the trusted genesis boundary through the exact checkpoint cursor, comparing all five asset aggregators, pending Phase 3 candidate state, and all five incremental phase contexts.
+5. Add negative fixtures for a hash-valid checkpoint with tampered-and-rehashed context, missing parent generation, forked parent, parent cursor regression, generation jump, and a valid cursor paired with an inconsistent saved state.
+6. Keep the distinction explicit in reports: checkpoint self-integrity, parent-lineage integrity, source-cursor binding, prefix-state reconstruction, and persisted-envelope reconciliation are separate claims.
+
+These findings refine the B2 and B6/B7 acceptance questions; they do not change blocker status or select a storage architecture. B1 remains **OPEN** and all seven blockers remain **OPEN**.
+
