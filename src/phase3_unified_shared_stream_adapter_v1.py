@@ -104,6 +104,8 @@ class Phase3UnifiedSharedStreamAdapter:
         if self.last_received_at_utc is not None and received < self.last_received_at_utc:
             raise CandidateEngineError("shared-stream receipt time moved backwards")
         sequence = record.get("sequence")
+        if sequence is None and self.last_ledger_sequence is not None:
+            raise CandidateEngineError("shared-stream ledger sequence is missing after cursor initialization")
         if sequence is not None:
             if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 1:
                 raise CandidateEngineError("shared-stream ledger sequence is invalid")
@@ -209,10 +211,12 @@ class Phase3UnifiedSharedStreamAdapter:
             or any(ch not in "0123456789abcdef" for ch in obj.last_ledger_event_hash)
         ):
             raise ValueError("shared-stream ledger event hash checkpoint is invalid")
-        if (obj.last_ledger_sequence is None) != (obj.last_ledger_event_id is None) or (
-            obj.last_ledger_sequence is None
-        ) != (obj.last_ledger_event_hash is None):
-            raise ValueError("shared-stream ledger cursor checkpoint is incomplete")
+        if (obj.last_ledger_event_id is None) != (obj.last_ledger_event_hash is None):
+            raise ValueError("shared-stream ledger event identity checkpoint is incomplete")
+        if obj.last_ledger_sequence is not None and (
+            obj.last_ledger_event_id is None or obj.last_ledger_event_hash is None
+        ):
+            raise ValueError("shared-stream sequenced ledger cursor checkpoint is incomplete")
         if engine.last_received_at_utc != obj.last_received_at_utc:
             raise ValueError("shared-stream receipt checkpoint mismatch")
         return obj
