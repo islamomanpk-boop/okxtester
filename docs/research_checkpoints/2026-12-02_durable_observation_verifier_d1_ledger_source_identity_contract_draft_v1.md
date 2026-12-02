@@ -180,3 +180,7 @@ If D0 is revised, this crosswalk and the relevant D1 wording should be reconcile
 ## 17. D0 consistency correction — identity remains unresolved
 
 The candidate tuple in section 5 is presented solely to make review concrete. It must not be read as an approved identity decision: D0 explicitly leaves the identity tuple and canonicalization contract open. No implementation or acceptance work should treat the candidate as normative until the owner decision and dependent B1/B6/B7 evidence are recorded.
+
+## 18. Draft force and interpretation — clarification
+
+Unless a statement explicitly identifies itself as carrying forward a recorded D0 owner policy, the prescriptive wording in this document (including “must,” “should,” “required,” and candidate BLOCKED/INCOMPLETE handling) is proposed review guidance only. It is not an approved verifier contract, status vocabulary, acceptance criterion, or implementation instruction. Where this draft appears more specific than D0, D0's unresolved owner questions and dependencies control; record a decision before treating the wording as normative. This clarification does not weaken or expand the recorded D0 policies and does not close B1–B7.
