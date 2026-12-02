@@ -133,6 +133,12 @@ class UnifiedFivePhaseObservationEnvelopeTests(unittest.TestCase):
             with self.subTest(item=item), self.assertRaises(ObservationEnvelopeError):
                 adapt_phase3_candidate_event(item)
 
+    def test_phase3_missing_exact_source_manifest_rejected(self):
+        source = phase3_candidate()
+        source["payload"].pop("observation_15m_source_minute_event_manifest_sha256")
+        with self.assertRaises(ObservationEnvelopeError):
+            adapt_phase3_candidate_event(source)
+
     def test_duplicate_unified_event_identity_rejected(self):
         source = phase_state()
         with self.assertRaises(ObservationEnvelopeError):
