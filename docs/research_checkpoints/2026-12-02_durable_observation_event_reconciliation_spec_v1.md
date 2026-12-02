@@ -107,4 +107,4 @@ The journal-plus-manifest layout is a **candidate**, not frozen. Implementation 
 - target VPS filesystem/mount and writer-lock verification;
 - completed acceptance tests and independent-verifier report schema.
 
-Next step: resolve these blockers in the authoritative implementation contract and review them before any source changes. No paper observation or runtime startup is authorized here.
+Next step: maintain closure evidence in the durable observation-store blocker resolution register, then perform the final cross-document consistency review. Any source changes require a separately scoped implementation authorization after all blockers are closed. No paper observation or runtime startup is authorized here.
