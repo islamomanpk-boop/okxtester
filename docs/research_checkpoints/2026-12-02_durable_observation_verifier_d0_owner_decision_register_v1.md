@@ -3,7 +3,7 @@
 Date: 2026-12-02  
 Branch: `detector-warmstart-v1`  
 Stage: D0 — documentation-only register  
-Status: unresolved questions consolidated; B1–B3, B6 sequencing decision, B4 preliminary failure policy, and B5 owner decisions recorded
+Status: unresolved questions consolidated; B1–B3, B6 sequencing and B7 acceptance-evidence decisions, B4 preliminary failure policy, and B5 owner decisions recorded
 
 ## 1. Purpose and boundary
 
@@ -237,6 +237,6 @@ The index preserves source titles for navigation; it does not claim every item w
 - B4 — OPEN (preliminary failure policy recorded; measured capacity/retention and acceptance remain open)
 - B5 — OPEN (policy decision recorded; implementation/evidence acceptance remains open)
 - B6 — OPEN (owner approved continued deferral; contract decisions and acceptance remain open)
-- B7 — OPEN
+- B7 — OPEN (owner approved continued deferral pending acceptance-suite contract and independent expected-result evidence)
 
-D0 register only. B1 ledger-only initial scope, B2 and B3 owner policies, B4 preliminary failure policy, B5 policy decision, and B6 sequencing decision recorded. No schema frozen, no implementation/tests/workflows/runtime run, and no blocker closed. Canonical `price-action-v1` remains untouched.
+D0 register only. B1 ledger-only initial scope, B2 and B3 owner policies, B4 preliminary failure policy, B5 policy decision, and B6/B7 sequencing decisions recorded. No schema frozen, no implementation/tests/workflows/runtime run, and no blocker closed. B7 remains deferred until acceptance cases, independent expected-result oracles, and code/configuration-bound evidence are specified. Canonical `price-action-v1` remains untouched.
