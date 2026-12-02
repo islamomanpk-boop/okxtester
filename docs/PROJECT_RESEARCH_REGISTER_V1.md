@@ -1640,3 +1640,17 @@ Acceptance record: `docs/research_checkpoints/2026-12-01_real_five_asset_detecto
 - No live runtime, orders/fills, PnL or paper observation.
 
 **Disposition:** accept historical incremental detector parity only. Do not promote any Phase 3 execution gate or infer strategy/operational readiness. Next work is unified five-phase observation-schema integration and prerequisite audit, with all runtime and paper stages remaining separately gated and unauthorized.
+
+
+### 12.94 Phase 3 shared-stream adapter integration — 2026-12-02
+
+Evidence: `docs/research_checkpoints/2026-12-02_phase3_shared_stream_adapter_contract_v1.md`.
+
+- CI [46796647494](https://github.com/islamomanpk-boop/okxtester/actions/runs/46796647494): SUCCESS, 34 tests.
+- Accepted offline integration of the Phase 3 candidate engine with the unified per-asset canonical stream.
+- Five-asset routing, common source-manifest identity, integrity-checked checkpoint/restore, tamper rejection, gap handling, partial 15m/4h/1d buckets, and exact 15m/4h provenance translation are tested.
+- Candidate event dictionaries match the legacy route for all four Phase 3 families across BTC, ETH, SOL, DOGE and AVAX.
+- Breakout/failed-breakout candidate state survives a mid-15m/mid-4h restart with identical subsequent event output.
+- Observer-required 15m component count was restored in the adapter after event-level testing exposed its omission.
+
+**Disposition:** accept synthetic offline shared-stream adapter and candidate-event parity only. No live collector/runtime, paper observation, order intent, fill or PnL. The next engineering gate is the unified five-phase observation envelope plus atomic multi-route checkpoint/recovery, ledger-bound replay, and combined VPS resource/stop/alert audit. Phase 3 execution Gate 0 and downstream gate statuses do not change.
