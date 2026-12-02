@@ -247,17 +247,18 @@ Acceptance evidence and scope limits are recorded in
 - The Phase 3 detector definitions and event semantics were not changed.
 - No collector/runtime, paper observation, order intent, fill or PnL.
 
-### Updated gap disposition
+### Updated gap disposition — after unified envelope v1
 
 | Gap | Updated status | Remaining work |
 |---|---|---|
-| G1 — shared canonical stream and aggregation | Historical 1m→15m/4h/1d parity accepted; Phase 3 prospective adapter and five-asset synthetic event parity accepted | Integrate the unified Phase 1/2/4/5 adapters through one observation supervisor and verify combined stream orchestration |
-| G2 — historical warm-start/source continuity | Accepted for the five pinned assets through common endpoint | Preserve pins and confirmed-only gap semantics in any later prospective handoff |
-| G3 — incremental Phase 1/2/4/5 state machines | Real historical parity accepted | Unified multi-route orchestration and combined observation envelope remain |
-| G4 — unified event envelope and reporting | OPEN | Define common versioned event schema, deterministic event IDs, route/family identity, overlap-preserving reports, and combined health/coverage diagnostics |
-| G5 — checkpoint, restart and resource controls | PARTIAL | Atomic all-route checkpoint, ledger-bound replay, crash/recovery and stale/duplicate/out-of-order cross-route tests, VPS resource ceilings and stop/alert tests |
-| G6 — Stage and execution boundaries | HARD-OFF / INCOMPLETE | Keep order/fill/PnL paths unreachable; all paper/runtime prerequisites and approvals remain separate |
+| G1 — shared canonical stream and aggregation | Historical parity and Phase 3 prospective adapter/five-asset synthetic event parity accepted | Route Phase 1/2/4/5 and Phase 3 through one observation supervisor; verify combined stream ordering and dispatch |
+| G2 — historical warm-start/source continuity | Accepted for five pinned assets through common endpoint | Preserve pins and confirmed-only gap semantics in later prospective handoff |
+| G3 — incremental Phase 1/2/4/5 state machines | Real historical parity accepted | Combined prospective orchestration and supervisor dispatch remain |
+| G4 — unified event envelope and reporting | **PARTIAL — v1 envelope schema and offline wrappers accepted** | End-to-end routing, durable event persistence, cross-route deduplication, combined reports and health/coverage diagnostics |
+| G5 — checkpoint, restart and resource controls | PARTIAL | Atomic all-route checkpoint, ledger-bound replay, crash/recovery, stale/duplicate/out-of-order cross-route tests, VPS resource ceilings and stop/alert tests |
+| G6 — Stage and execution boundaries | HARD-OFF / INCOMPLETE | Keep order/fill/PnL paths unreachable; all paper/runtime prerequisites and approvals remain |
 
-**Next bounded step:** specify the unified five-phase observation envelope and
-its versioning/identity contract, then add atomic multi-route checkpoint and
-ledger-bound replay tests. Do not start a WebSocket collector or paper runtime.
+Envelope evidence: `docs/research_checkpoints/2026-12-02_unified_five_phase_observation_envelope_v1.md`.
+CI [46797775532](https://github.com/islamomanpk-boop/okxtester/actions/runs/46797775532): SUCCESS, 41 tests.
+
+**Next bounded step:** design and test an atomic five-asset, multi-route checkpoint coordinator bound to the canonical ledger cursor and source-manifest identity. Include crash-before-commit, crash-after-commit, restore, replay deduplication, and partial candle state. Do not start a WebSocket collector or paper runtime.
