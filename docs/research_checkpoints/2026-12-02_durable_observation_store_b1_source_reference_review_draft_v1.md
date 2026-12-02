@@ -10,6 +10,7 @@ Status: source-contract review draft; B1 remains open
 - `src/paper_evidence_ledger_v1.py`
 - `src/incremental_phase_context_v1.py`
 - `src/unified_candle_aggregator_v1.py`
+- `src/phase3_candle_aggregator_v1.py`
 - `src/unified_five_phase_observation_supervisor_v1.py`
 - Existing B1 projection inventory draft
 
@@ -23,7 +24,11 @@ Upstream, the incremental phase context derives `observation_id` from asset, 4H 
 
 The unified aggregator constructs the 4H manifest from the ordered 240 constituent minute event IDs, minute event hashes, source types, source identities, asset, bar-open timestamp, and count. For ledger-backed WebSocket rows, the source identity is the source ledger row's `event_hash`; the minute event hash/ID are separately produced by the candle-row validator. The aggregator's emitted bar retains those constituent arrays, but the phase-state envelope retains only the aggregate manifest hash and source observation ID.
 
-This narrows the likely verification route: recompute the 4H manifest from the exact 240 verified source minute records, then recompute the observation ID. However, B1 still needs to specify which immutable source ledger/artifact is authoritative for the observation stream, how its exact 240 records are selected, and whether the journal stores redundant sequence/hash references or relies on verified lookup. The source adapters also support historical CSV inputs with different source identity semantics; do not assume all source modes map to one ledger-row contract without a source-mode decision.
+The candle-row validator requires a `market_candle` record, exact instrument, confirmed OKX business-WebSocket provenance, candle-row hash, raw-message hash and matching raw row, event identity, receipt-time validation, and a lowercase source ledger event hash. It does not itself verify the complete ledger chain; that is the responsibility of the ledger verifier before replay. Therefore a source lookup must start from a fully verified ledger, not from an isolated record that merely passes candle validation.
+
+For ledger-backed WebSocket mode, a candidate verification route is now concrete: verify the ledger, select the exact 240 consecutive minute records for the asset and 4H interval, run the same candle-row validation/normalization, recompute the manifest, and recompute the observation ID. Gaps, duplicates, conflicting timestamps, wrong instrument, or manifest mismatch must fail closed. This is a code-derived route, not yet an approved journal contract.
+
+The unified aggregator also accepts normalized historical CSV sources. The historical adapter verifies the entire CSV file hash and exact schema/confirmed rows, and creates minute source IDs/hashes with a source identity that is either the VPS file SHA or verified REST bridge-manifest SHA. These inputs do not inherently provide the same per-minute ledger sequence/event-hash references as WebSocket ledger records. The authoritative artifact and permitted source modes for durable observations must therefore be decided explicitly; do not silently treat CSV-derived provenance as ledger-backed provenance.
 
 ## Phase 3 candidate lifecycle
 
@@ -49,7 +54,7 @@ A journal record should preserve references to these domains, not substitute one
 
 ## B1 decisions still required
 
-1. Identify the authoritative source artifact(s) for Phase 1/2/4/5 snapshots by source mode, and specify the exact 4H constituent-record selection and verification contract.
+1. Identify authoritative source artifact(s) and allowed source modes for Phase 1/2/4/5 snapshots; specify exact 4H constituent-record selection and verification.
 2. Specify source-binding fields per event family and, where needed, per Phase 3 event type, including whether `candidate_cluster_finalized` is in scope.
 3. Define behavior for zero matches, multiple matches, a valid ID with mismatched asset/type/payload, and a source manifest mismatch. All should fail closed unless a separately reviewed rule says otherwise.
 4. Decide whether source sequence/hash/cursor are stored redundantly in journal records or resolved from the verified source artifact during verification.
@@ -58,4 +63,4 @@ A journal record should preserve references to these domains, not substitute one
 
 ## Disposition
 
-The upstream code establishes a deterministic 4H manifest recipe, but not the authoritative artifact-selection and journal-reference policy. B1 remains **OPEN**; no journal projection or digest is frozen, and no implementation/runtime authorization is granted.
+The upstream code establishes a deterministic verification route for WebSocket-backed 4H manifests, but not the authoritative artifact/source-mode policy or journal-reference policy. B1 remains **OPEN**; no journal projection or digest is frozen, and no implementation/runtime authorization is granted.
