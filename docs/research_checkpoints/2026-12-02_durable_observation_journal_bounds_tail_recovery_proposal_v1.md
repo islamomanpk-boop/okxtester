@@ -1,0 +1,38 @@
+# Durable observation journal bounds and tail recovery — proposal v1
+
+Date: 2026-12-02
+Branch: `detector-warmstart-v1`
+Status: **design proposal; not implementation authorization**
+
+## Scope
+
+This proposal narrows journal growth and recovery behavior for the durable observation store. It does not authorize implementation, a collector, paper runtime, orders, fills, PnL, or gate promotion.
+
+## Proposed v1 policy
+
+1. **One append-only journal; no automatic rotation or compaction in v1.** Rotation changes the journal-chain/manifest model and should be designed and tested separately rather than added implicitly.
+2. **A configured hard store-size ceiling is mandatory before enabling writes.** The value is an operator/deployment setting, not a guessed constant. It must account for journal, manifests, generation-specific checkpoints, temporary files, and retained orphan files. The ceiling and available-space reserve must be validated before a transaction begins.
+3. **Fail closed before append when the next transaction could exceed the configured ceiling or required free-space reserve.** Do not partially accept a batch, prune records, overwrite an older checkpoint, or delete committed data to make room. Report a distinct capacity-blocked result; retry only after an explicitly reviewed offline maintenance procedure.
+4. **The 1 MiB record limit remains a per-record protocol limit**, enforced before parsing. Oversized records reject the transaction before any durable mutation. The implementation must also bound total batch bytes before append.
+5. **The manifest remains the sole commit boundary.** Recovery validates exactly the committed byte range and its chain. Bytes strictly after that boundary are an uncommitted tail, regardless of whether they end with LF or appear valid.
+6. **Recovery does not truncate or rewrite the journal.** It ignores uncommitted tail bytes and reports their byte range/size. Quarantine is optional and deferred; if later implemented, it must be an atomic move/copy outside the committed journal and must never be required for recovery to succeed.
+7. **Orphan generation-specific checkpoints are likewise ignored and reported**, not automatically deleted. No automatic rollback to an older manifest or checkpoint is permitted.
+8. If the accepted manifest points to missing, malformed, or hash-mismatched committed content, recovery fails closed. This is corruption, not an uncommitted tail.
+
+## Required evidence before freezing
+
+- Measure representative and worst-case observation/batch sizes using synthetic fixtures; document expected growth and a defensible deployment ceiling.
+- Test capacity checks and failure paths (including short writes, disk-full, and free-space changes) without modifying committed bytes.
+- Test crash recovery with valid, invalid, LF-terminated, and partial-record tails; verify byte-for-byte preservation of the committed prefix.
+- Verify repeated recovery is idempotent and does not mutate the journal, manifest, or committed checkpoints.
+- Define operator-visible diagnostics for capacity block, orphan tail, and orphan checkpoint.
+
+## Open questions
+
+- What store-size ceiling and free-space reserve fit the actual VPS filesystem and expected event rate? This requires measurement; do not guess.
+- What offline maintenance/archive procedure is permitted once capacity is reached?
+- Whether a future version needs segmented journals/rotation, and how segment identity and manifest chaining would work.
+
+## Decision
+
+Use the above as the v1 implementation candidate only after review and tests. No size values, filesystem guarantees, or operational readiness are asserted here.
