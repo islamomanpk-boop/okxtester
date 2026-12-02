@@ -74,7 +74,7 @@ The following is a conceptual outline, not frozen JSON:
 | Section | Required content |
 |---|---|
 | `report_identity` | report schema/version, verifier version, verifier source commit, deterministic run identifier |
-| `scope` | declared store root, source mode, assets, event families, expected time range, read-only assertion |
+| `scope` | declared store root, source mode, assets, event families, expected time range, read-only assertion; initial admitted source mode is ledger-only under the recorded D0 owner decision |
 | `inputs` | exact paths/logical IDs, byte lengths, SHA-256, schema versions, presence/absence |
 | `authority` | policy ID and decision reference, trusted genesis/head anchors, authority status |
 | `source_ledger` | syntax, strict schema, duplicate-key check, chain, event counts, trusted-head binding |
@@ -88,6 +88,7 @@ The following is a conceptual outline, not frozen JSON:
 | `non_mutation` | pre/post byte hashes and sizes for every inspected artifact |
 | `coverage` | assets, routes, event families, source modes, time intervals and explicit gaps |
 | `findings` | stable finding codes, severity, affected object, evidence references and remediation owner |
+| `check_results` | exactly one result row per applicable stable check ID, with check version, status, blocker IDs, input/source references, expected contract, observed result, match count, evidence digest, finding codes, and blocked/not-run reason |
 | `disposition` | PASS/FAIL/BLOCKED/NOT_RUN by proof obligation; overall disposition; prohibited downstream claims |
 | `report_integrity` | canonicalization ID and report SHA-256 checksum |
 
@@ -100,6 +101,8 @@ Do not reduce all outcomes to a single boolean.
 - `BLOCKED`: the check could not be meaningfully performed because authority, trusted anchor, or required artifact is missing.
 - `NOT_RUN`: no check was attempted.
 - `NOT_APPLICABLE`: only when the frozen schema/policy explicitly says the check does not apply.
+
+`POLICY_BLOCKED` is used in the planning inventory to identify a check whose contract cannot yet be finalized. It is not a substitute for an execution result: if a report is emitted before that policy is resolved, the applicable check result is `BLOCKED` (or `NOT_RUN` if it was not attempted), with the policy dependency recorded in `blocker_ids` and the reason. Keep planning readiness distinct from execution status.
 
 Overall `PASS` must be impossible if any mandatory proof obligation is BLOCKED, NOT_RUN, or FAIL. Whether optional scope may be excluded is a policy decision and remains open.
 
@@ -177,8 +180,9 @@ At minimum, overall disposition cannot be PASS when:
 
 ## 8. Decisions intentionally not made
 
-This outline does not select:
-- authoritative source mode(s);
+The initial source-mode scope is already recorded in the D0 owner decision register: the initial verifier is ledger-only; historical-file and REST modes are deferred, not rejected. This outline does not independently re-approve or expand that decision.
+
+The following decisions remain open:
 - empty-store genesis representation or trust anchor;
 - checkpoint history retention/lineage index;
 - journal digest or chain projection;
@@ -188,7 +192,7 @@ This outline does not select:
 - filesystem/lock deployment requirements;
 - optional versus mandatory report scopes.
 
-These require explicit contract decisions and evidence. No values are inferred from current implementation.
+These remaining items require explicit contract decisions and evidence. No values are inferred from current implementation.
 
 ## 9. Disposition
 
