@@ -161,3 +161,18 @@ A later approved contract may define exact duplicate equivalence, retention, sta
 ## 15. Explicit non-decisions
 
 The identity tuple and source-time handling above are working decisions under delegated authority, not a frozen schema or canonical encoding. This draft does not freeze a digest/canonicalization algorithm, enum, source-authenticity claim, reconciliation authority, report format, or acceptance suite. It does not authorize implementation or tests. B1–B7 remain OPEN, and `price-action-v1` remains untouched.
+
+## 16. D0 traceability crosswalk — non-decision
+
+This crosswalk records where the working D1 guidance relates to the D0 owner register. It does not resolve any dependency or change blocker status.
+
+| D1 topic | D0 decision cluster / supplemental question | Boundary retained |
+|---|---|---|
+| Ledger-only source mode, identity, source time, transitions, and provenance | D1; source-transition and canonicalization questions | Historical-file/REST modes remain deferred; identity encoding and source authority remain open. |
+| Trusted anchors, complete ancestry, and replay | D2 | Anchor mechanism and evidence sufficiency remain open; no automatic recovery. |
+| Durability uncertainty and stable-read/target-change evidence | D3 and D5; inventory/race semantics | No commit inference from visible artifacts; snapshot and inventory proof remain open. |
+| Capacity failures and incomplete runs | D4 | No measured limits, retention, rotation, or pruning authority is selected. |
+| Scope, coverage, findings, and result interpretation | D6–D8 | Denominators, exclusions, status vocabulary, aggregation, and scoped-PASS semantics remain open. |
+| Verifier/build/configuration binding and common-mode limitations | D1/D6/D9 supplemental questions | Binding fields and independence/oracle requirements are proposals, not an acceptance contract. |
+
+If D0 is revised, this crosswalk and the relevant D1 wording should be reconciled before either is treated as a basis for implementation. B1–B7 remain OPEN.
