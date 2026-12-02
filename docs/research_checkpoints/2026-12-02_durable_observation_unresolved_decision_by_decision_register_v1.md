@@ -3,17 +3,17 @@
 Date: 2026-12-02  
 Branch: `detector-warmstart-v1`  
 Stage: D0 — documentation/inventory only  
-Status: no owner decisions selected; all seven blockers OPEN
+Status: unresolved policy and contract questions remain; recorded D0 owner decisions are carried forward; all seven blockers OPEN
 
 ## 1. Purpose and boundary
 
-This register consolidates unresolved policy and contract questions exposed by the source-authority, identity, source-reference, genesis, recovery, filesystem, capacity and independent-verifier reviews. It is designed to make each decision explicit, show its dependencies and prevent a documentation recommendation from being mistaken for user approval.
+This register consolidates the policy and contract questions that remain unresolved after the D0 owner decisions were recorded. Read it together with `2026-12-02_durable_observation_verifier_d0_owner_decision_register_v1.md`: that register is the record of decisions already made; this document tracks remaining questions and dependencies. A documentation recommendation must not be mistaken for a new owner decision.
 
-This is not a questionnaire and does not request an immediate decision. No option is recommended as an approved default. The instruction “continue” authorizes this documentation-only review, not D1 policy selection, D2 contract freeze, D3 implementation, D4 acceptance, or any runtime activity.
+This is not a questionnaire and does not request an immediate decision. The recorded initial source-mode decision is ledger-only; historical-file and REST modes are deferred, not rejected. Remaining details in this register are not approved by that scope decision. The instruction “continue” authorizes documentation-only review, not further policy selection, contract freeze, implementation, acceptance, or runtime activity.
 
 ## 2. Decision status vocabulary
 
-- **UNDECIDED** — multiple policy options remain; no authorized selection recorded.
+- **RECORDED OWNER DECISION** — an authorized policy direction is recorded in the D0 owner decision register; dependent details may still be unresolved.\n- **UNDECIDED** — multiple policy options remain; no authorized selection recorded.
 - **BLOCKED BY DEPENDENCY** — cannot be finalized until an earlier decision is made.
 - **SPECIFICATION GAP** — policy direction may be known later, but exact schema/bytes/semantics are not defined.
 - **EMPIRICAL PROOF REQUIRED** — documentation alone cannot establish the property.
@@ -23,8 +23,8 @@ This is not a questionnaire and does not request an immediate decision. No optio
 
 | ID | Decision | Options / question requiring resolution | Dependency | Current status |
 |---|---|---|---|---|
-| SA-01 | Authoritative durable-observation source mode | A: verified append-only evidence ledger only. B: ledger plus separately hash-pinned historical source artifacts. C: separate versioned contracts for live WS, historical CSV, REST bridge and collector-originated capture. | None; first policy package. | UNDECIDED |
-| SA-02 | Historical-source admissibility | Are historical CSV and REST-history bridge rows permitted as first-class evidence, seed-only inputs, or excluded from durable observation? Define immutable file/manifest anchor and row identity for any allowed mode. | SA-01. | BLOCKED BY DEPENDENCY |
+| SA-01 | Authoritative durable-observation source mode | Initial verifier scope: verified append-only evidence ledger only. Historical-file and REST modes are deferred, not rejected. Their future admission requires separate review. | Recorded in D0 owner decision register; detailed identity, provenance and comparison contracts remain open. | RECORDED OWNER DECISION; dependent details OPEN |
+| SA-02 | Historical-source admissibility | If historical CSV or REST-history bridge modes are considered for a later verifier scope, decide whether they are first-class evidence, seed-only inputs, or excluded; define immutable file/manifest anchor and row identity before admission. | Future source-mode review; not part of the initial ledger-only scope. | DEFERRED; NOT ADMITTED IN INITIAL SCOPE |
 | SA-03 | Trusted source root/head | What independently controlled value anchors the source history: signed head, externally stored digest, controlled release manifest, or another explicit authority? Who controls and rotates it? | SA-01/SA-02. | UNDECIDED |
 | SA-04 | Phase 3 lifecycle family scope | Should `candidate_cluster_finalized` be excluded explicitly, represented as a fourth envelope family, or stored as a separate versioned auxiliary record? Define retained-ledger and reconciliation behavior. | SA-01. | UNDECIDED |
 | SA-05 | Event family/version evolution | How are unknown event families, schema upgrades and backward compatibility handled without silently accepting or dropping records? | SA-01/SA-04. | SPECIFICATION GAP |
@@ -36,7 +36,7 @@ This is not a questionnaire and does not request an immediate decision. No optio
 - Separate source-mode contracts preserve different identity/cursor semantics, but increase verifier and acceptance scope.
 - Cluster-finalized exclusion must be visible in the report and reconciliation contract; inclusion requires deterministic cluster/member identity and ordering.
 
-No option is selected.
+The initial ledger-only scope is already recorded in the D0 owner decision register. No further source mode, trust-anchor design, event-family scope or historical-source admission is selected by this unresolved register.
 
 ## 4. Identity, canonicalization and source projections — depends on package 1
 
