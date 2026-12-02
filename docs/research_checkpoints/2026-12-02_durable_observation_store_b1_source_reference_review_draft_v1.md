@@ -22,9 +22,14 @@ For durable source verification, the source observation ID and manifest hash mus
 
 The adapter wraps an existing candidate ledger event and preserves its ledger event ID/type, candidate ID, source event ID, family/state, and source-minute manifest hash plus original payload. The underlying evidence ledger uses its own sequence and hash-chain fields.
 
-At minimum, a verifier must independently resolve the wrapped candidate's source ledger event ID to exactly one verified ledger row and check event type, asset/instrument, candidate identity, and source-minute manifest reference against that row. Whether the journal duplicates the source row's sequence/hash or instead relies on a verified lookup must be an explicit schema decision; the current proposal does not settle it.
+Code-level detail confirmed in the reviewed source:
+- The wrapper's `source_ledger_event_id` is copied from the source record's top-level `event_id`; `source_event_id` is a distinct payload field and must not be conflated with it.
+- The source ledger verifier checks contiguous sequence, previous-hash linkage, unique event IDs, event schema/type, and each record's event hash.
+- Candidate source-minute provenance contains 15 minute event IDs and 15 hashes, bound by a manifest computed from the bar-open timestamp and ordered ID/hash lists.
+- Candidate context provenance currently exposes a context manifest and 13 source-bar timestamps; this code excerpt does not establish a row-level context source lookup contract.
+- Some candidate event types have additional first-eligible/later-minute provenance requirements. The adapter accepts only three candidate event types, while the source ledger also defines `candidate_cluster_finalized`; scope/handling of that fourth type needs an explicit decision rather than an assumption.
 
-The candidate payload also contains lower-level source-minute IDs/hashes and context-manifest information. The exact required provenance fields may differ by candidate event kind; do not collapse them into a single assumed tuple without reviewing the candidate schema and validating every event family.
+At minimum, a verifier must independently resolve the wrapped candidate's source ledger event ID to exactly one verified ledger row and check event type, asset/instrument, candidate identity, and source-minute manifest reference against that row. Whether the journal duplicates the source row's sequence/hash or instead relies on a verified lookup must be an explicit schema decision; the current proposal does not settle it.
 
 ## Integrity domains (keep separate)
 
@@ -38,7 +43,7 @@ A journal record should preserve references to these domains, not substitute one
 ## B1 decisions still required
 
 1. Identify the authoritative source artifact for Phase 1/2/4/5 snapshots and the exact source-row lookup contract.
-2. Specify source-binding fields per event family and, where needed, per Phase 3 event type.
+2. Specify source-binding fields per event family and, where needed, per Phase 3 event type, including whether `candidate_cluster_finalized` is in scope.
 3. Define behavior for zero matches, multiple matches, a valid ID with mismatched asset/type/payload, and a source manifest mismatch. All should fail closed unless a separately reviewed rule says otherwise.
 4. Decide whether source sequence/hash/cursor are stored redundantly in journal records or resolved from the verified source ledger during verification.
 5. Freeze journal canonicalization, digest projection (if any), chain linkage, and golden vectors only after the preceding source-binding decisions.
@@ -46,4 +51,4 @@ A journal record should preserve references to these domains, not substitute one
 
 ## Disposition
 
-This review narrows the source-binding questions but does not answer them from the adapter alone. B1 remains **OPEN**; no journal projection or digest is frozen, and no implementation/runtime authorization is granted.
+The code review narrows Phase 3 source-reference requirements but does not identify the authoritative Phase 1/2/4/5 source artifact or settle journal-level redundancy. B1 remains **OPEN**; no journal projection or digest is frozen, and no implementation/runtime authorization is granted.
