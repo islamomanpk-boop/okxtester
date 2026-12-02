@@ -16,6 +16,9 @@ on:
     paths:
       - 'src/paper_evidence_ledger_v1.py'
       - 'tests/test_paper_evidence_ledger_v1.py'
+      - 'src/okx_paper_market_capture_v1.py'
+      - 'tests/test_okx_paper_market_capture_v1.py'
+      - 'tests/test_paper_evidence_writer_process_v1.py'
       - '.github/workflows/paper-evidence-ledger-tests.yml'
 
 permissions:
