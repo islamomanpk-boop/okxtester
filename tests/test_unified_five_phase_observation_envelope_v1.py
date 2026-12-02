@@ -43,7 +43,7 @@ def phase3_candidate(event_type="candidate_source_observed", asset="BTC"):
         "source_event_id": "source-event-001",
         "family": "BREAKOUT_CONTINUATION",
         "candidate_state": "PENDING_FIRST_MINUTE",
-        "source_minute_event_manifest_sha256": "d" * 64,
+        "observation_15m_source_minute_event_manifest_sha256": "d" * 64,
         "execution_mode": "NONE",
     }
     return {
