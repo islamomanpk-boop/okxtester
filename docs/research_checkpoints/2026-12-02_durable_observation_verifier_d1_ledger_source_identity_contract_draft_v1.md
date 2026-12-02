@@ -207,3 +207,11 @@ The existing failure-classification review distinguishes three independent evide
 These dimensions can legitimately disagree. For example, a complete stable read view does not establish which generation durably committed; a changed before/after inventory does not by itself prove the verifier caused the change; and an incomplete inventory does not prove mutation occurred. A D1 ledger/source finding must therefore retain the relevant evidence and limitation without substituting one dimension's state for another.
 
 This is a cross-document consistency reminder, not a selection of status labels, precedence, mandatory scope, attribution standard, or recovery policy. Exact classifications and aggregation remain open under B3/B5/B6/B7. No new acceptance rule or implementation authority is created.
+
+## 21. Source resolution and derived-manifest lineage remain family-specific
+
+The verifier inventory separates several distinct source-resolution obligations: generic source-reference resolution, minute-to-higher-timeframe manifest reconstruction, daily-context reconstruction, Phase 3 observation-minute resolution, signal/first-eligible/gap linkage, and the 13-bar context lineage. These are not interchangeable instances of one already-approved universal identity tuple.
+
+Accordingly, D1's candidate identity discussion must not be used to assume that every event family or source mode has identical identity fields, resolver behavior, or proof requirements. The eventual contract must define the applicable projection and resolver for each admitted family/source mode, including exact source-row references and uniqueness/conflict outcomes. A digest or timestamp list alone must not be described as proof that every required constituent was uniquely resolved; derived observations require independently reviewable constituent lineage or another explicitly approved immutable evidence form.
+
+The exact family/source-mode registry, constituent denominators, boundary rules, resolver versions, and treatment of unsupported or deferred source modes remain unresolved under B1/B6/B7. This clarification does not select historical-file or REST admission, freeze a tuple, or claim that any source resolver or manifest reconstruction has passed.
