@@ -262,3 +262,44 @@ Envelope evidence: `docs/research_checkpoints/2026-12-02_unified_five_phase_obse
 CI [46797775532](https://github.com/islamomanpk-boop/okxtester/actions/runs/46797775532): SUCCESS, 41 tests.
 
 **Next bounded step:** design and test an atomic five-asset, multi-route checkpoint coordinator bound to the canonical ledger cursor and source-manifest identity. Include crash-before-commit, crash-after-commit, restore, replay deduplication, and partial candle state. Do not start a WebSocket collector or paper runtime.
+
+
+## 12. Atomic checkpoint bundle and recovery protocol — 2026-12-02
+
+The offline five-phase checkpoint bundle and atomic file-commit protocol are
+accepted at synthetic test scope. Evidence:
+`docs/research_checkpoints/2026-12-02_unified_five_phase_atomic_checkpoint_v1.md`.
+
+- CI [46798523188](https://github.com/islamomanpk-boop/okxtester/actions/runs/46798523188): SUCCESS, 51 tests.
+- The bundle captures all five Phase 3 adapters, all five Phase 1/2/4/5
+  contexts, source-manifest identity, declared global ledger cursor, generation
+  and parent hash.
+- Phase 3 route checkpoints retain last accepted ledger sequence/event ID/hash.
+  Sequence checks happen before the shared aggregator advances.
+- Atomic temp-write/fsync/replace/directory-fsync and before/after-replace
+  recovery failpoints pass. Stale cursors, conflicting same-sequence heads,
+  future context timestamps, tampering and wrong parents are rejected.
+
+### Latest gap disposition
+
+| Gap | Updated status | Remaining work |
+|---|---|---|
+| G1 — shared canonical stream and aggregation | Historical parity and Phase 3 offline shared-stream parity accepted | One prospective supervisor must dispatch one canonical stream to Phase 3 and Phase 1/2/4/5; verify cross-route ordering and no duplicate aggregation |
+| G2 — historical warm-start/source continuity | ACCEPTED for five pinned assets through common 2026-12-01 17:29 UTC endpoint | Preserve pins and confirmed-only gap semantics |
+| G3 — incremental Phase 1/2/4/5 state machines | REAL HISTORICAL PARITY ACCEPTED | Prospective supervisor integration remains; detector definitions stay frozen |
+| G4 — unified event envelope and reporting | PARTIAL — versioned schema and offline wrappers accepted | End-to-end routing, durable persistence, cross-route deduplication, combined reports and health/coverage diagnostics |
+| G5 — checkpoint, restart and resource controls | PARTIAL — offline bundle and atomic replace protocol tested | Independently verify/replay the full ledger, concurrent-writer coordination, integrated supervisor recovery, VPS power-loss/resource/stop/alert validation |
+| G6 — Stage and execution boundaries | HARD-OFF / INCOMPLETE | Keep order/fill/PnL paths unreachable; paper/runtime gates and separate approval remain mandatory |
+
+The checkpoint's supplied global cursor is validated against the bundled
+per-asset cursors and timestamps; the coordinator does not independently read
+or replay the full evidence ledger. Atomic tests simulate crashes at replace
+boundaries and do not establish VPS power-loss durability.
+
+**Next bounded step:** implement the offline five-phase supervisor/dispatcher
+over the existing accepted aggregators and state routes, ensuring the 1m
+record is consumed exactly once and completed 4H/1D bars are delivered to the
+Phase 1/2/4/5 context while Phase 3 receives its required 15m/4H inputs.
+Connect the dispatcher to the new envelope and checkpoint bundle only after
+route ordering, restart and ledger replay parity tests pass. No WebSocket
+collector or paper runtime.
