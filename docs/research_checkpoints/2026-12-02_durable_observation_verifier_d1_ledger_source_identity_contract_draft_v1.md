@@ -184,3 +184,14 @@ The candidate tuple in section 5 is presented solely to make review concrete. It
 ## 18. Draft force and interpretation — clarification
 
 Unless a statement explicitly identifies itself as carrying forward a recorded D0 owner policy, the prescriptive wording in this document (including “must,” “should,” “required,” and candidate BLOCKED/INCOMPLETE handling) is proposed review guidance only. It is not an approved verifier contract, status vocabulary, acceptance criterion, or implementation instruction. Where this draft appears more specific than D0, D0's unresolved owner questions and dependencies control; record a decision before treating the wording as normative. This clarification does not weaken or expand the recorded D0 policies and does not close B1–B7.
+
+## 19. Report lifecycle is distinct from verification disposition — review dependency
+
+The report-completion review identifies two separate questions that this ledger/source draft must not collapse:
+
+- **Report lifecycle/completeness:** whether the complete report for the declared run was finalized and durably persisted.
+- **Verification disposition:** what the examined evidence establishes for the declared scope under an approved policy.
+
+A report can be complete while its verification disposition is FAIL or BLOCKED. Conversely, passing-looking check rows, a populated summary field, a valid serialization, file existence, or process exit do not by themselves establish that the report is complete or finalized. An interrupted or partial report must not be represented as a completed verification result.
+
+This is a traceability clarification only. It selects no lifecycle labels, finalization protocol, atomicity/durability mechanism, mandatory inventory, status precedence, or schema. Those remain subject to the report-completion and aggregation reviews and owner resolution under B3/B5/B6/B7. This draft does not add a PASS rule or close any blocker.
