@@ -186,3 +186,35 @@ Important limits of the current contract:
 
 These findings refine the B2 and B6/B7 acceptance questions; they do not change blocker status or select a storage architecture. B1 remains **OPEN** and all seven blockers remain **OPEN**.
 
+## Existing checkpoint/replay test coverage audit
+
+Inspected the current tests:
+- `tests/test_unified_five_phase_atomic_checkpoint_v1.py`
+- `tests/test_unified_five_phase_read_only_replay_v1.py`
+- `tests/test_unified_five_phase_observation_envelope_v1.py`
+- `tests/test_unified_five_phase_observation_supervisor_v1.py`
+
+Coverage that already exists:
+- Five-asset checkpoint structure and basic global-versus-route cursor ordering.
+- Parent digest linkage in a happy-path generation 1 -> 2 transition.
+- Backward cursor and same-sequence conflicting global event identity rejection.
+- A context availability timestamp later than the global cursor rejection.
+- Atomic checkpoint writer failpoints before and after replace, with old/new complete-file expectations.
+- Checkpoint self-hash tampering and a wrong-parent digest rejected by the current-file writer.
+- Exact route-cursor-to-row binding for all five assets, and global cursor mismatch rejection.
+- Suffix replay of only market rows after the cursor, plus a source-ledger byte-preservation assertion.
+- In-memory mid-bucket checkpoint/restore parity and supervisor rollback on a downstream envelope exception.
+
+Important gaps in the inspected tests:
+- No empty-store genesis bytes/manifest/install/recovery test; current "generation 1" fixture starts at ledger sequence 5.
+- No traversal or verification of a complete retained checkpoint parent chain; no missing-parent, fork, substituted-parent, generation-gap, or rollback-to-an-older-valid-checkpoint fixture.
+- No test that mutates saved aggregator/phase-context state, recomputes the checkpoint hash, and proves source-prefix reconstruction detects the inconsistency.
+- No replay from trusted genesis through the checkpoint cursor comparing all five aggregators, pending Phase 3 state, and five incremental contexts.
+- Route cursor negative coverage is limited: one altered hash case. Missing row, wrong instrument, wrong event type, event-ID mismatch, receipt mismatch, duplicate sequence handling, and route cursor collision cases are not all exercised.
+- The replay test patches `verify_ledger`, route-cursor verification, checkpoint validation, and supervisor restore in its suffix-replay test. It is therefore a unit test of replay orchestration, not end-to-end evidence for the underlying integrity proof.
+- No persisted observation journal is supplied to replay tests; exact expected-versus-persisted envelope reconciliation, missing/extra/duplicate records, digest mismatch, and byte-for-byte nonmutation of both source and persisted observation stores are not tested.
+- Atomic failpoints cover before/after replacement at the checkpoint file, but not manifest replacement plus directory-fsync ambiguity, process kill/reboot, filesystem/mount-specific behavior, or ENOSPC/short writes.
+- The supervisor mid-bucket parity test proves in-memory deterministic continuation for its fixture; it does not bind that state to a verified ledger prefix or verify the checkpoint's historical lineage.
+
+These are observations about the inspected test files only; no test suite was run in this documentation-only review. Existing tests provide useful component-level evidence but do not close B2, B3, B5, B6, or B7. All seven durable-store blockers remain **OPEN**.
+
