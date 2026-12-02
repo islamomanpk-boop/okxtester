@@ -12,6 +12,7 @@ on:
       - 'src/paper_capture_session_v1.py'
       - 'tests/test_paper_capture_session_v1.py'
       - 'tests/test_paper_evidence_writer_process_v1.py'
+      - 'docs/research_checkpoints/2026-12-02_paper_evidence_storage_restart_safety_audit_v1.md'
       - '.github/workflows/paper-evidence-ledger-tests.yml'
   pull_request:
     branches:
@@ -24,6 +25,7 @@ on:
       - 'src/paper_capture_session_v1.py'
       - 'tests/test_paper_capture_session_v1.py'
       - 'tests/test_paper_evidence_writer_process_v1.py'
+      - 'docs/research_checkpoints/2026-12-02_paper_evidence_storage_restart_safety_audit_v1.md'
       - '.github/workflows/paper-evidence-ledger-tests.yml'
 
 permissions:
