@@ -64,3 +64,10 @@ A journal record should preserve references to these domains, not substitute one
 ## Disposition
 
 The upstream code establishes a deterministic verification route for WebSocket-backed 4H manifests, but not the authoritative artifact/source-mode policy or journal-reference policy. B1 remains **OPEN**; no journal projection or digest is frozen, and no implementation/runtime authorization is granted.
+
+
+## Existing project-control documentation cross-check
+
+The project control center and research register were also checked for an existing source-mode decision. They establish repository authority, preserve historical data, and prohibit treating workflow success as gate acceptance; they do not define an authoritative source artifact or permitted source mode for this proposed durable observation store. The historical adapter explicitly names `OKX_VPS_CONFIRMED_CSV` and `OKX_REST_HISTORY_CANDLES`, with the latter requiring a verified immutable bridge-manifest SHA. This confirms that multiple historical modes exist, but does not authorize them as inputs to the new observation journal.
+
+Accordingly, the source-mode question is not resolved by existing project-control docs. Keep it as an explicit B1 decision; do not infer approval from the adapter's allowlist or from the broader five-phase descriptive closeout.
