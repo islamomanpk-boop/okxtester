@@ -229,3 +229,35 @@ Private VPS workflow [46724697742](https://github.com/islamomanpk-boop/okxtester
 | G6 — Stage and execution boundaries | **HARD-OFF / INCOMPLETE** | Stage 3 policy/protocol gates remain incomplete; preserve order/fill/PnL hard-off and separate runtime approvals |
 
 **Next bounded engineering step:** audit and integrate the accepted Phase 3 four-family prospective engine with the common completed 1M/15M/4H/1D stream while leaving its detector semantics unchanged. Then define one versioned five-phase observation envelope. Do not start a collector or paper observation as part of this integration.
+
+
+## 11. Phase 3 shared-stream handoff accepted — 2026-12-02
+
+The Phase 3 candidate engine is now integrated offline with the unified per-asset
+canonical stream through `src/phase3_unified_shared_stream_adapter_v1.py` and
+the five-asset wrapper `src/phase3_unified_shared_stream_portfolio_adapter_v1.py`.
+Acceptance evidence and scope limits are recorded in
+`docs/research_checkpoints/2026-12-02_phase3_shared_stream_adapter_contract_v1.md`.
+
+- CI [46796647494](https://github.com/islamomanpk-boop/okxtester/actions/runs/46796647494):
+  SUCCESS, 34 tests.
+- Five-asset 15m/4h aggregation and provenance translation, Phase 3 four-family
+  event parity across BTC/ETH/SOL/DOGE/AVAX, source-manifest identity, and
+  synthetic checkpoint/restart are accepted.
+- The Phase 3 detector definitions and event semantics were not changed.
+- No collector/runtime, paper observation, order intent, fill or PnL.
+
+### Updated gap disposition
+
+| Gap | Updated status | Remaining work |
+|---|---|---|
+| G1 — shared canonical stream and aggregation | Historical 1m→15m/4h/1d parity accepted; Phase 3 prospective adapter and five-asset synthetic event parity accepted | Integrate the unified Phase 1/2/4/5 adapters through one observation supervisor and verify combined stream orchestration |
+| G2 — historical warm-start/source continuity | Accepted for the five pinned assets through common endpoint | Preserve pins and confirmed-only gap semantics in any later prospective handoff |
+| G3 — incremental Phase 1/2/4/5 state machines | Real historical parity accepted | Unified multi-route orchestration and combined observation envelope remain |
+| G4 — unified event envelope and reporting | OPEN | Define common versioned event schema, deterministic event IDs, route/family identity, overlap-preserving reports, and combined health/coverage diagnostics |
+| G5 — checkpoint, restart and resource controls | PARTIAL | Atomic all-route checkpoint, ledger-bound replay, crash/recovery and stale/duplicate/out-of-order cross-route tests, VPS resource ceilings and stop/alert tests |
+| G6 — Stage and execution boundaries | HARD-OFF / INCOMPLETE | Keep order/fill/PnL paths unreachable; all paper/runtime prerequisites and approvals remain separate |
+
+**Next bounded step:** specify the unified five-phase observation envelope and
+its versioning/identity contract, then add atomic multi-route checkpoint and
+ledger-bound replay tests. Do not start a WebSocket collector or paper runtime.
