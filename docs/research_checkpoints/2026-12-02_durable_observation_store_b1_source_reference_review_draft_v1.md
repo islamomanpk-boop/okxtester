@@ -141,3 +141,25 @@ Inspection of `unified_candle_aggregator_v1.py`, `phase3_unified_shared_stream_a
 5. Test missing, duplicate, reordered, wrong-asset, wrong-instrument, unconfirmed, gapped, and hash-mismatched constituent rows, including boundary cases at 15m/4H/1D alignment.
 
 These are verifier requirements inferred from the current code path, not a claim that the checks already exist. Source-mode policy remains unresolved because the unified aggregator currently lists WebSocket, confirmed CSV, and REST-history source types as allowed normalized sources, while the supervisor/replay route inspected here consumes ledger-backed `market_candle` records. No source-mode equivalence or historical-source authorization is assumed.
+
+## Checkpoint-to-source replay boundary cross-check
+
+A follow-up inspection of `unified_five_phase_atomic_checkpoint_v1.py`, `unified_five_phase_observation_supervisor_v1.py`, and `unified_five_phase_read_only_replay_v1.py` establishes the current boundary:
+
+- The read-only replay first verifies the complete evidence-ledger hash chain, then binds the global checkpoint cursor (`sequence`, `event_id`, `event_hash`, `received_at_utc`) to the exact verified ledger row.
+- It separately binds each of the five saved Phase 3 adapter cursors to the exact row at that saved sequence, checking `market_candle`, asset instrument, event ID, event hash, and receipt timestamp. This is stronger than the checkpoint module's standalone structural validation.
+- Standalone checkpoint validation checks that each route sequence is not ahead of the global sequence, route receipt time is not ahead of the global receipt time, and saved 4H/1D context availability is not later than the global cursor receipt time. It does not independently replay the entire pre-checkpoint ledger to reconstruct and compare every saved aggregator and phase-context state.
+- The supervisor restores the checkpointed Phase 3 portfolio and five incremental contexts, then replay processes only subsequent `market_candle` rows. The report explicitly sets `persisted_observation_reconciliation` to `NOT_PERFORMED`; it reports newly generated event IDs, not a comparison against a previously persisted observation journal.
+- Consequently, current controls prove ledger integrity and exact cursor-row binding, but do not yet prove that the saved checkpoint state is the unique deterministic state produced by all source rows through that cursor. Nor do they prove that persisted envelopes correspond one-to-one with the expected observations across the full pre-cursor history.
+
+### Acceptance requirements exposed by this boundary
+
+1. Define a deterministic checkpoint-to-source reconciliation procedure: replay from a trusted genesis/checkpoint lineage through the exact cursor, or provide an independently verifiable state commitment with an equivalently strong proof.
+2. Verify all five route cursors against the exact ledger rows and bind the global cursor as the current replay already does; retain explicit tests for absent, duplicate, wrong-asset, wrong-type, and mismatched cursor rows.
+3. Recompute each 4H/1D source manifest from the exact verified constituent records and compare the resulting phase-context state/observation IDs with the checkpoint. Availability-time bounds alone are insufficient.
+4. Compare expected envelopes with persisted envelopes using exact deterministic identity and content digests; require one-to-one matching and fail closed on missing, extra, duplicate, reordered-conflicting, or same-identity/different-provenance records.
+5. Keep post-checkpoint replay output separate from persisted-history reconciliation. A successful suffix replay must not be reported as proof that the prefix or persisted journal reconciles.
+6. Include crash/restart fixtures at genesis, an ordinary checkpoint boundary, a partially processed multi-asset interval, and a checkpoint whose cursor is valid but whose saved context has been tampered with and re-hashed.
+
+This is a specification gap, not a claim that the existing read-only replay is defective for its stated purpose. Its current report accurately disclaims persisted reconciliation. B1 remains **OPEN**, and all seven durable-store blockers remain open.
+
