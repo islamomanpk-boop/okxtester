@@ -103,7 +103,6 @@ class Phase3UnifiedSharedStreamAdapter:
         received = record["received_at_utc"]
         if self.last_received_at_utc is not None and received < self.last_received_at_utc:
             raise CandidateEngineError("shared-stream receipt time moved backwards")
-        result = self.aggregator.observe_record(record)
         sequence = record.get("sequence")
         if sequence is not None:
             if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 1:
@@ -118,6 +117,7 @@ class Phase3UnifiedSharedStreamAdapter:
             ch not in "0123456789abcdef" for ch in event_hash
         ):
             raise CandidateEngineError("shared-stream source ledger event hash is invalid")
+        result = self.aggregator.observe_record(record)
         output = self.engine._resolve_pending(
             int(result["minute_open_ts_ms"]), record, received
         )
