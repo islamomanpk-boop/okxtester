@@ -20,6 +20,33 @@ from src.unified_five_phase_observation_supervisor_v1 import (
 SCHEMA_VERSION = "UNIFIED_FIVE_PHASE_READ_ONLY_REPLAY_REPORT_V1"
 
 
+def _verify_asset_cursors(checkpoint: dict, records_by_sequence: dict[int, dict]) -> None:
+    """Bind every saved Phase 3 route cursor to its exact verified ledger row."""
+    from src.phase3_range_context_v1 import ASSETS
+
+    portfolio = checkpoint.get("phase3_portfolio_checkpoint")
+    adapters = portfolio.get("adapters") if isinstance(portfolio, dict) else None
+    if not isinstance(adapters, dict) or set(adapters) != set(ASSETS):
+        raise FivePhaseReplayError("checkpoint does not contain all five asset route cursors")
+    for asset in ASSETS:
+        route = adapters[asset]
+        sequence = route.get("last_ledger_sequence")
+        event_id = route.get("last_ledger_event_id")
+        event_hash = route.get("last_ledger_event_hash")
+        received_at = route.get("last_received_at_utc")
+        if sequence is None or event_id is None or event_hash is None or received_at is None:
+            raise FivePhaseReplayError(f"{asset}: checkpoint route cursor is incomplete")
+        row = records_by_sequence.get(sequence)
+        if row is None:
+            raise FivePhaseReplayError(f"{asset}: checkpoint route sequence is absent from verified ledger")
+        if (row.get("event_type") != "market_candle"
+                or row.get("instrument") != f"{asset}-USDT-SWAP"
+                or row.get("event_id") != event_id
+                or row.get("event_hash") != event_hash
+                or row.get("received_at_utc") != received_at):
+            raise FivePhaseReplayError(f"{asset}: checkpoint route cursor does not match its exact ledger row")
+
+
 class FivePhaseReplayError(ValueError):
     """Ledger, checkpoint cursor, or replay integrity failure."""
 
@@ -33,9 +60,11 @@ def replay_from_checkpoint(
     target = validated["ledger_cursor"]
     cursor_record = None
     records_after = []
+    records_by_sequence = {}
     with Path(ledger_path).open("rb") as handle:
         for raw in handle:
             record = json.loads(raw)
+            records_by_sequence[record["sequence"]] = record
             if record["sequence"] == target["sequence"]:
                 cursor_record = record
             elif record["sequence"] > target["sequence"]:
@@ -50,6 +79,7 @@ def replay_from_checkpoint(
     ):
         raise FivePhaseReplayError("checkpoint cursor does not match exact verified ledger row")
 
+    _verify_asset_cursors(validated, records_by_sequence)
     supervisor = UnifiedFivePhaseObservationSupervisor.restore(validated)
     emitted = []
     replayed_market_rows = 0
