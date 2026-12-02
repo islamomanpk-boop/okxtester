@@ -132,6 +132,19 @@ class PublicMarketCaptureTests(unittest.TestCase):
         self.assertEqual(len(summary["head_hash"]), 64)
         self.assertNotEqual(summary["head_hash"], "0" * 64)
 
+    def test_second_router_for_same_directory_is_rejected_until_first_closes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp)
+            first = DailyLedgerRouter(output, max_bytes=5_000_000)
+            try:
+                with self.assertRaisesRegex(RuntimeError, "already held"):
+                    DailyLedgerRouter(output, max_bytes=5_000_000)
+            finally:
+                first.close()
+
+            second = DailyLedgerRouter(output, max_bytes=5_000_000)
+            second.close()
+
     def test_unknown_channel_is_ignored_not_misclassified(self):
         raw = json.dumps({
             "arg": {"channel": "books5", "instId": "BTC-USDT-SWAP"},
