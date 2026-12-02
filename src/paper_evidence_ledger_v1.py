@@ -164,6 +164,7 @@ class PaperEvidenceLedger:
         received_at_utc: str | None = None,
         instrument: str | None = None,
         event_id: str | None = None,
+        max_file_bytes: int | None = None,
     ) -> dict[str, Any]:
         if event_type not in ALLOWED_EVENT_TYPES:
             raise ValueError(f"Unsupported event_type: {event_type}")
@@ -210,6 +211,14 @@ class PaperEvidenceLedger:
         record["event_hash"] = _event_hash(record)
 
         line = _canonical_bytes(record) + b"\n"
+        if max_file_bytes is not None:
+            if isinstance(max_file_bytes, bool) or not isinstance(max_file_bytes, int) or max_file_bytes < 0:
+                raise ValueError("max_file_bytes must be a non-negative integer")
+            current_bytes = self.path.stat().st_size if self.path.exists() else 0
+            if current_bytes + len(line) > max_file_bytes:
+                raise ValueError(
+                    "Append would exceed the configured ledger file byte limit"
+                )
         flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT
         if hasattr(os, "O_NOFOLLOW"):
             flags |= os.O_NOFOLLOW
