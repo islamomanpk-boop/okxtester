@@ -303,3 +303,38 @@ Phase 1/2/4/5 context while Phase 3 receives its required 15m/4H inputs.
 Connect the dispatcher to the new envelope and checkpoint bundle only after
 route ordering, restart and ledger replay parity tests pass. No WebSocket
 collector or paper runtime.
+
+
+## 13. Five-phase offline supervisor integration — 2026-12-02
+
+Offline five-phase dispatcher and synthetic restart parity accepted.
+Evidence: `docs/research_checkpoints/2026-12-02_unified_five_phase_observation_supervisor_v1.md`.
+
+- CI [46798908594](https://github.com/islamomanpk-boop/okxtester/actions/runs/46798908594): SUCCESS, 54 tests.
+- Each confirmed 1M market-candle record is aggregated once by the asset's
+  canonical Phase 3 shared-stream adapter.
+- Completed 4H/1D bars feed the Phase 1/2/4/5 incremental context; Phase 3
+  retains its own candidate lifecycle events.
+- The versioned unified envelope returns deterministic phase-state and
+  candidate-lifecycle events.
+- Five assets, 1,200 synthetic minutes, mid-bucket checkpoint/restore and
+  final output/state parity pass; downstream mapping failure rolls back both
+  affected routes.
+
+### Latest gap disposition
+
+| Gap | Updated status | Remaining work |
+|---|---|---|
+| G1 — shared canonical stream and aggregation | **OFFLINE FIVE-PHASE SUPERVISOR ACCEPTED** | Full ledger replay, live collector/reconnect, real source-route handoff and VPS stability remain |
+| G2 — historical warm-start/source continuity | ACCEPTED for five pinned assets through common 2026-12-01 17:29 UTC endpoint | Preserve pins and confirmed-only gap semantics |
+| G3 — incremental Phase 1/2/4/5 state machines | REAL HISTORICAL PARITY ACCEPTED | Frozen definitions; no tuning before gates |
+| G4 — unified event envelope and reporting | PARTIAL — schema, offline wrappers and supervisor output accepted | Durable envelope persistence, full-ledger reconciliation, cross-route exactly-once deduplication, combined reports and health/coverage diagnostics |
+| G5 — checkpoint, restart and resource controls | PARTIAL — five-route state bundle, atomic file commit, supervisor rollback/restart tests accepted | Hash-chain-verified ledger replay, concurrent-writer coordination, real VPS power-loss/resource/stop/alert validation |
+| G6 — Stage and execution boundaries | HARD-OFF / INCOMPLETE | Keep order/fill/PnL paths unreachable; paper/runtime gates and separate approval remain mandatory |
+
+**Next bounded step:** implement a read-only hash-chain-verified ledger replay
+coordinator. It must verify the ledger tail against the checkpoint cursor,
+replay only subsequent confirmed market-candle rows, preserve original
+sequence/event IDs/hashes, reject stale/duplicate/conflicting rows, and
+reconcile deterministic emitted observation IDs on restart. Do not start a
+WebSocket collector or paper runtime.
