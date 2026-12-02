@@ -152,9 +152,12 @@ def adapt_phase3_candidate_event(event: dict) -> dict:
     }:
         raise ObservationEnvelopeError("unsupported Phase 3 candidate family")
     event_time = _timestamp_ms(event.get("event_time_utc"))
+    ledger_event_id = event.get("event_id")
+    if not isinstance(ledger_event_id, str) or not SHA256_RE.fullmatch(ledger_event_id):
+        raise ObservationEnvelopeError("Phase 3 source ledger event ID must be lowercase SHA-256")
     if payload.get("execution_mode") not in (None, "NONE"):
         raise ObservationEnvelopeError("Phase 3 candidate execution mode must remain NONE")
-    manifest = payload.get("source_minute_event_manifest_sha256")
+    manifest = payload.get("observation_15m_source_minute_event_manifest_sha256")
     if manifest is not None and (
         not isinstance(manifest, str) or not SHA256_RE.fullmatch(manifest)
     ):
@@ -165,18 +168,18 @@ def adapt_phase3_candidate_event(event: dict) -> dict:
         "asset": asset,
         "source_event_id": source_event_id,
         "candidate_id": candidate_id,
-        "source_ledger_event_id": event.get("event_id"),
+        "source_ledger_event_id": ledger_event_id,
         "source_ledger_event_type": event["event_type"],
         "event_time_utc": event["event_time_utc"],
     }
     wrapped_payload = {
         "source_ledger_event_type": event["event_type"],
-        "source_ledger_event_id": event.get("event_id"),
+        "source_ledger_event_id": ledger_event_id,
         "source_candidate_id": candidate_id,
         "family": family,
         "candidate_state": payload.get("candidate_state"),
         "source_event_id": source_event_id,
-        "source_minute_event_manifest_sha256": manifest,
+        "observation_15m_source_minute_event_manifest_sha256": manifest,
         "original_candidate_payload": payload,
         "execution_mode": "NONE",
         "orders_created": False,
