@@ -44,7 +44,7 @@ A check-level summary must not hide failed per-object rows. The report should pr
 
 | Check ID | Minimum report-specific evidence | Required detail / unresolved dependency |
 |---|---|---|
-| IV-LED-001 | `input_inventory[]`, `raw_input_digest`, `byte_length`, `record_count`, `schema_id`, `presence_status` | Hash exact bytes before parsing; identify path/object and capture interval. Full-root inventory and snapshot consistency depend on IV-ENV/IV-NON scope and FS/IV-02 decisions. |
+| IV-LED-001 | `input_inventory[]`, `raw_input_digest`, `byte_length`, `record_count`, `schema_id`, `presence_status` | Hash exact bytes before parsing; identify path/object and capture interval. Full-root inventory and snapshot consistency depend on a separately approved store-root inventory boundary, snapshot-consistency method and input-capture policy; IV-NON-001 supplies related non-mutation evidence but does not itself select those policies. |
 | IV-LED-002 | `parser_contract_id`, `duplicate_key_count`, `duplicate_key_locations[]`, `parse_status` | Evidence must come from raw bytes before dictionary conversion; report exact record/byte offset without silently canonicalizing duplicates. Parser behavior is not yet implemented or tested. |
 | IV-LED-003 | `type_validation_results[]`, `field_path`, `expected_type`, `observed_type`, `bool_as_int_rejected` | Explicitly distinguish booleans from integers and record every schema field's type result. Full strict-schema policy remains a specification gap. |
 | IV-LED-004 | `framing_results[]`, `newline_termination`, `record_size_bytes`, `approved_size_limit`, `limit_enforced` | Include exact boundary and over-limit disposition, malformed/truncated record location, and total bytes. Maximum record/batch bounds depend on B4 workload and capacity decisions. |
@@ -115,7 +115,7 @@ The following cannot be fully specified until upstream decisions are made:
 - Cluster-finalized event handling and family coverage: IV-ENV-002/003, IV-JRN-002.
 - Envelope and journal projection/canonicalization: IV-ENV-001, IV-JRN-001/002.
 - Genesis and trusted ancestry: IV-LED-007, IV-CKP-002/003/005.
-- Snapshot method and full-root boundary: IV-LED-001, IV-NON-001, IV-RPT-001.
+- Snapshot method and full-root boundary: IV-LED-001, IV-NON-001 and IV-RPT-001 are related verifier checks; the governing store-root boundary, snapshot-consistency method and input-capture policy remain undecided.
 - Capacity and maximum input bounds: IV-LED-004, IV-DUR-003.
 - Target filesystem and lock evidence: IV-DUR-002.
 - Report attestation and optional-scope aggregation: IV-RPT-001 and overall disposition.
