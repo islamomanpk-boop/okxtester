@@ -81,6 +81,7 @@ Each admitted ledger record should be traceable to:
 - source-provided sequence/cursor or an explicit indication that it is unavailable;
 - durable ledger location/reference and append/commit linkage;
 - immutable reference to the retained raw source payload or exact source representation, where the ledger contract says one is retained; otherwise an explicit statement that it is not retained;
+- where retained, distinguish original source bytes/raw representation from parsed or normalized payload; record any known encoding, parser/decoder version, or transformation that could affect interpretation. A parsed representation must not be described as byte-for-byte source evidence. If the original representation is unavailable, state that limitation rather than reconstructing or implying it;
 - integrity evidence linking the record to its ledger ancestry;
 - any transformation/aggregation lineage, with constituent references where applicable.
 
