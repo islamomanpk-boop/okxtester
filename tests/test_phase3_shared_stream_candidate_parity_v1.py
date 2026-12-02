@@ -66,7 +66,7 @@ def make_market_candle_record(
     ).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     record = {
         "schema_version": "paper-evidence-ledger-v1",
-        "sequence": 1,
+        "sequence": (ts - BASE) // 60_000 + 1,
         "event_id": event_id,
         "event_type": "market_candle",
         "event_time_utc": timestamp_ms_to_utc(str(ts)),
