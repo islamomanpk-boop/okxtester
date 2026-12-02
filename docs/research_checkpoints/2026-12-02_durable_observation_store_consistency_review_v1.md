@@ -39,3 +39,10 @@ Status: design review; no implementation authorization
 ## Recommendation
 
 Continue design review only. Resolve the blocking decisions in an implementation contract before source changes. This review does not authorize persistence implementation, collector/runtime work, paper observation, orders, fills, PnL, or gate promotion.
+
+
+## Follow-up cross-document check (2026-12-02)
+
+Reviewed the current reconciliation spec, authoritative implementation-contract proposal, blocker register, and acceptance-gap review together. The acceptance-gap review's eight recommendations are reflected in the spec's crash/durability wording, artifact classifications, candidate lock boundary, verifier scope, CI metadata, synthetic fixture coverage, and byte-preservation criteria.
+
+No contradiction was found in the current documentation set on those points. This is a documentation consistency check only—not the final implementation-readiness review, because B1–B7 closure evidence is still absent. The register remains authoritative; all seven blockers remain OPEN. Candidate transaction layout and `flock` are not frozen, and no source/runtime, collector, paper-observation, execution, or gate-promotion authorization is created.
