@@ -218,3 +218,34 @@ Important gaps in the inspected tests:
 
 These are observations about the inspected test files only; no test suite was run in this documentation-only review. Existing tests provide useful component-level evidence but do not close B2, B3, B5, B6, or B7. All seven durable-store blockers remain **OPEN**.
 
+## Evidence-ledger verifier and append-path review
+
+Inspected `src/paper_evidence_ledger_v1.py`, `tests/test_paper_evidence_ledger_v1.py`, and `src/unified_five_phase_read_only_replay_v1.py`. This was a source review only; no tests or runtime operations were performed.
+
+### Existing protections observed
+- Verifier checks newline termination, JSON parseability, exact top-level key set, schema version, contiguous sequence values, previous-hash linkage, duplicate event IDs, allowed event types, object payload, event hash, and timezone-aware timestamps.
+- Canonical hashing uses sorted keys, compact separators, UTF-8, `ensure_ascii=False`, and `allow_nan=False`.
+- Append path uses `O_APPEND`, `O_CREAT`, `O_NOFOLLOW` when available, mode `0600`, checks for a short write, and calls `fsync`.
+- Order lifecycle writes are explicitly disabled. Candidate evidence validates several event-specific identity and source-manifest fields.
+- Read-only replay first verifies the whole ledger, binds the global cursor and all five route cursors to exact rows, then replays only later market-candle records. Its report explicitly says persisted observation reconciliation was not performed.
+
+### Verifier gaps / unresolved contracts
+- Python's standard `json.loads` accepts duplicate object keys by keeping the last value. The verifier does not reject duplicate keys at raw ingestion, so the byte-level record can be ambiguous even though the resulting parsed object hashes consistently.
+- Sequence validation compares values but does not explicitly require an integer that is not a boolean. Python booleans compare equal to integers, so a boolean sequence value can potentially satisfy a numeric equality check in a one-row fixture.
+- Several fields are used before strict type/format validation: event ID, event type, previous hash, event hash, instrument, and payload subfields. Malformed types can produce inconsistent exception classes or pass checks that should be schema-level rejections.
+- Timestamp parsing verifies timezone awareness but does not require the stored timestamp string to equal its normalized canonical UTC representation. Multiple textual forms can represent the same instant.
+- Missing ledger path is treated as a valid empty ledger with the zero hash. That is useful for a low-level helper but does not define or authenticate the durable store's genesis transaction, manifest, or initialized checkpoint.
+- No explicit maximum line/record size, total-ledger capacity, or bounded-memory verification contract is present; verifier reads line by line, but a single hostile/accidental huge line remains unbounded.
+- Verifier does not validate domain-level candle identity/instrument/asset/time consistency or resolve candidate source IDs and hashes to exactly one verified market-candle row. Candidate append checks manifest shape/hash consistency but not existence and uniqueness of the referenced source rows in the ledger.
+- Hash chaining proves internal byte consistency from the assumed zero-hash start; it does not by itself authenticate that the file is the authoritative complete ledger, prevent replacement with a different valid prefix, or establish checkpoint lineage.
+
+### Append-path durability and concurrency concerns
+- `os.write` is called once. A short write raises, but any bytes already written remain; there is no durable tail-recovery protocol or quarantine/recovery state here.
+- If `fsync` raises after bytes have been appended, the durable outcome is ambiguous. The in-memory sequence/head are not advanced, but the code does not force a recovery hold or re-verify before a retry.
+- The class describes itself as single-writer, but this module does not acquire a process lock or verify exclusive ownership. Two independently initialized instances/processes can hold the same next sequence and previous hash.
+- `append_idempotent` scans for an existing event ID, then appends if absent; absent a cross-process lock, the check-and-append sequence is not atomic.
+- No explicit file/directory fsync protocol for first-time ledger creation, directory-entry durability, disk-full behavior, torn-write recovery, or filesystem-specific guarantees is implemented in this module.
+
+### Acceptance implications
+These findings reinforce, rather than close, B1 (raw identity and exact source binding), B2 (authenticated genesis), B3 (ambiguous append/fsync recovery), B4 (record and store bounds), B5 (VPS filesystem and locking), B6 (strict verifier/report contract), and B7 (crash, malformed-input, and reconciliation tests). All seven blockers remain **OPEN**. The source comments and current tests do not authorize collector operation, paper observation, or execution.
+
