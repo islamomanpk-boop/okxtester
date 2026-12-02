@@ -74,6 +74,8 @@ Each admitted ledger record should be traceable to:
 - integrity evidence linking the record to its ledger ancestry;
 - any transformation/aggregation lineage, with constituent references where applicable.
 
+For derived or aggregated observations (including higher-timeframe contexts), lineage should identify the exact source-record references, declared interval boundaries and time basis, transformation/aggregation implementation version, and relevant parameters. Missing, duplicated, late, or otherwise excluded constituents must be represented explicitly with the reason; do not silently fill gaps, fabricate constituents, or claim a complete derived observation from partial inputs. This is proposed guidance only: the required constituent set, boundary convention, and treatment of partial aggregates remain open for review under B6.
+
 This list is a minimum proposal for review, not an approved schema. Provenance should distinguish source-supplied values from collector/producer-generated values and explicitly mark unavailable fields; unknown must not be encoded as an empty string or a guessed value. The verifier must not infer upstream source authenticity merely from a matching hash, internally consistent chain, or successful replay.
 
 ## 7. Completeness and comparison boundaries
