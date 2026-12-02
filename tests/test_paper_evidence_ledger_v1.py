@@ -79,6 +79,66 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unsupported event_type"):
                 ledger.append("live_order", {"symbol": "BTC-USDT-SWAP"})
 
+    def test_idempotent_append_returns_existing_record_for_exact_replay(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            first = ledger.append_idempotent(
+                "market_snapshot", {"bucket": 1, "value": "10"},
+                event_time_utc="2026-12-01T08:00:00Z",
+                received_at_utc="2026-12-01T08:00:01Z",
+                instrument="BTC-USDT-SWAP", event_id="batch-event-1",
+            )
+            replay = ledger.append_idempotent(
+                "market_snapshot", {"bucket": 1, "value": "10"},
+                event_time_utc="2026-12-01T08:00:00Z",
+                received_at_utc="2026-12-01T08:00:01Z",
+                instrument="BTC-USDT-SWAP", event_id="batch-event-1",
+            )
+            self.assertEqual(replay, first)
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+
+    def test_idempotent_append_rejects_same_key_with_changed_content(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            ledger.append_idempotent(
+                "market_snapshot", {"value": "10"},
+                event_time_utc="2026-12-01T08:00:00Z",
+                received_at_utc="2026-12-01T08:00:01Z",
+                instrument="BTC-USDT-SWAP", event_id="batch-event-2",
+            )
+            before = path.read_bytes()
+            with self.assertRaisesRegex(ValueError, "Idempotency key conflict"):
+                ledger.append_idempotent(
+                    "market_snapshot", {"value": "11"},
+                    event_time_utc="2026-12-01T08:00:00Z",
+                    received_at_utc="2026-12-01T08:00:01Z",
+                    instrument="BTC-USDT-SWAP", event_id="batch-event-2",
+                )
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+
+    def test_idempotent_append_recognises_record_after_reopen(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            first = PaperEvidenceLedger(path)
+            original = first.append_idempotent(
+                "market_snapshot", {"value": "12"},
+                event_time_utc="2026-12-01T08:00:00Z",
+                received_at_utc="2026-12-01T08:00:01Z",
+                instrument="ETH-USDT-SWAP", event_id="batch-event-3",
+            )
+            reopened = PaperEvidenceLedger(path)
+            replay = reopened.append_idempotent(
+                "market_snapshot", {"value": "12"},
+                event_time_utc="2026-12-01T08:00:00Z",
+                received_at_utc="2026-12-01T08:00:01Z",
+                instrument="ETH-USDT-SWAP", event_id="batch-event-3",
+            )
+            self.assertEqual(replay, original)
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+
     def test_duplicate_event_id_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "events.jsonl"
