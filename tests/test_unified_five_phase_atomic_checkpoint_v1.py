@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from src.incremental_phase_context_v1 import IncrementalPhaseContext
+from src.paper_evidence_ledger_v1 import canonical_bytes
 from src.phase3_range_context_v1 import ASSETS
 from src.phase3_unified_shared_stream_portfolio_adapter_v1 import (
     Phase3UnifiedSharedStreamPortfolioAdapter,
@@ -202,6 +203,22 @@ class UnifiedFivePhaseAtomicCheckpointTests(unittest.TestCase):
             recovered = read_atomic_checkpoint(path)
             self.assertEqual(recovered, second)
             self.assertEqual(recovered["generation"], 2)
+
+    def test_atomic_commit_rejects_same_sequence_conflicting_ledger_head(self):
+        first = self.make_initial_checkpoint()
+        forged = copy.deepcopy(first)
+        forged["generation"] = 2
+        forged["parent_checkpoint_sha256"] = first["checkpoint_sha256"]
+        forged["ledger_cursor"]["event_hash"] = "f" * 64
+        payload = {k: v for k, v in forged.items() if k != "checkpoint_sha256"}
+        import hashlib
+        forged["checkpoint_sha256"] = hashlib.sha256(canonical_bytes(payload)).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "five-phase-checkpoint.json"
+            write_atomic_checkpoint(path, first)
+            with self.assertRaises(AtomicCheckpointError):
+                write_atomic_checkpoint(path, forged)
+            self.assertEqual(read_atomic_checkpoint(path), first)
 
     def test_checkpoint_tampering_and_wrong_parent_rejected(self):
         checkpoint = self.make_initial_checkpoint()
