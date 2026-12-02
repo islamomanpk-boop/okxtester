@@ -75,6 +75,138 @@ class MarketEventCompactor:
             "invalid_rows": 0,
         }
 
+    def export_checkpoint(self) -> dict[str, Any]:
+        """Return a versioned, JSON-safe snapshot of pending compaction state."""
+        tickers = []
+        for (inst, second), item in sorted(self._tickers.items()):
+            tickers.append({
+                "instrument": inst,
+                "second": second,
+                "item": item,
+            })
+        trades = []
+        for (inst, second), rows in sorted(self._trades.items()):
+            encoded_rows = []
+            for row in rows:
+                encoded_rows.append({
+                    **row,
+                    "price": _decimal_text(row["price"]),
+                    "size": _decimal_text(row["size"]),
+                })
+            trades.append({
+                "instrument": inst,
+                "second": second,
+                "rows": encoded_rows,
+            })
+        body = {
+            "schema": "okx-market-event-compactor-checkpoint-v1",
+            "limits": {
+                "max_pending_buckets": self.max_pending_buckets,
+                "max_tracked_trade_ids": self.max_tracked_trade_ids,
+            },
+            "tickers": tickers,
+            "trades": trades,
+            "trade_ids": [list(x) for x in sorted(self._trade_ids)],
+            "counts": dict(self.counts),
+        }
+        return {**body, "checkpoint_sha256": _canonical_hash(body)}
+
+    def restore_checkpoint(self, checkpoint: dict[str, Any]) -> None:
+        """Restore only a fully validated checkpoint into an empty compactor."""
+        if self._tickers or self._trades or self._trade_ids:
+            raise ValueError("checkpoint restore requires an empty compactor")
+        if not isinstance(checkpoint, dict):
+            raise ValueError("checkpoint must be an object")
+        expected_keys = {
+            "schema", "limits", "tickers", "trades", "trade_ids",
+            "counts", "checkpoint_sha256",
+        }
+        if set(checkpoint) != expected_keys:
+            raise ValueError("checkpoint has an invalid schema")
+        body = {k: v for k, v in checkpoint.items() if k != "checkpoint_sha256"}
+        if checkpoint["schema"] != "okx-market-event-compactor-checkpoint-v1":
+            raise ValueError("unknown compactor checkpoint schema")
+        if checkpoint["checkpoint_sha256"] != _canonical_hash(body):
+            raise ValueError("compactor checkpoint hash mismatch")
+        limits = checkpoint["limits"]
+        if limits != {
+            "max_pending_buckets": self.max_pending_buckets,
+            "max_tracked_trade_ids": self.max_tracked_trade_ids,
+        }:
+            raise ValueError("checkpoint compactor limits do not match")
+        if not all(isinstance(checkpoint[k], list) for k in ("tickers", "trades", "trade_ids")):
+            raise ValueError("checkpoint collections must be arrays")
+        if len(checkpoint["tickers"]) + len(checkpoint["trades"]) > self.max_pending_buckets:
+            raise CompactionLimitReached("checkpoint exceeds pending bucket limit")
+        if len(checkpoint["trade_ids"]) > self.max_tracked_trade_ids:
+            raise CompactionLimitReached("checkpoint exceeds tracked trade-ID limit")
+
+        new_tickers: dict[tuple[str, int], dict[str, Any]] = {}
+        new_trades: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
+        new_ids: set[tuple[str, str]] = set()
+        for entry in checkpoint["tickers"]:
+            if not isinstance(entry, dict) or set(entry) != {"instrument", "second", "item"}:
+                raise ValueError("invalid ticker checkpoint entry")
+            inst, second, item = entry["instrument"], entry["second"], entry["item"]
+            if inst not in INST_IDS or isinstance(second, bool) or not isinstance(second, int) or second < 0:
+                raise ValueError("invalid ticker checkpoint key")
+            if not isinstance(item, dict) or set(item) != {"ts_ms", "row", "source_hash", "received_at_utc"}:
+                raise ValueError("invalid ticker checkpoint item")
+            if isinstance(item["ts_ms"], bool) or not isinstance(item["ts_ms"], int) or item["ts_ms"] < 0 or item["ts_ms"] // 1000 != second:
+                raise ValueError("invalid ticker checkpoint timestamp")
+            if not isinstance(item["row"], dict) or not isinstance(item["source_hash"], str) or len(item["source_hash"]) != 64 or not isinstance(item["received_at_utc"], str):
+                raise ValueError("invalid ticker checkpoint content")
+            key = (inst, second)
+            if key in new_tickers:
+                raise ValueError("duplicate ticker checkpoint bucket")
+            new_tickers[key] = item
+
+        for entry in checkpoint["trades"]:
+            if not isinstance(entry, dict) or set(entry) != {"instrument", "second", "rows"}:
+                raise ValueError("invalid trade checkpoint entry")
+            inst, second, rows = entry["instrument"], entry["second"], entry["rows"]
+            if inst not in INST_IDS or isinstance(second, bool) or not isinstance(second, int) or second < 0 or not isinstance(rows, list) or not rows:
+                raise ValueError("invalid trade checkpoint bucket")
+            key = (inst, second)
+            if key in new_trades:
+                raise ValueError("duplicate trade checkpoint bucket")
+            for row in rows:
+                if not isinstance(row, dict) or set(row) != {
+                    "ts_ms", "trade_id", "price", "size", "side",
+                    "source_hash", "received_at_utc",
+                }:
+                    raise ValueError("invalid trade checkpoint row")
+                ts_ms = row["ts_ms"]
+                if isinstance(ts_ms, bool) or not isinstance(ts_ms, int) or ts_ms < 0 or ts_ms // 1000 != second:
+                    raise ValueError("invalid trade checkpoint timestamp")
+                price = _decimal(row["price"], "checkpoint trade price")
+                size = _decimal(row["size"], "checkpoint trade size")
+                if price <= 0 or size < 0 or row["side"] not in {"buy", "sell"}:
+                    raise ValueError("invalid trade checkpoint values")
+                if not isinstance(row["trade_id"], str) or not isinstance(row["source_hash"], str) or len(row["source_hash"]) != 64 or not isinstance(row["received_at_utc"], str):
+                    raise ValueError("invalid trade checkpoint provenance")
+                new_trades[key].append({
+                    **row, "price": price, "size": size,
+                })
+
+        for identity in checkpoint["trade_ids"]:
+            if not isinstance(identity, list) or len(identity) != 2 or not all(isinstance(x, str) for x in identity):
+                raise ValueError("invalid checkpoint trade identity")
+            pair = (identity[0], identity[1])
+            if pair[0] not in INST_IDS or not pair[1] or pair in new_ids:
+                raise ValueError("invalid or duplicate checkpoint trade identity")
+            new_ids.add(pair)
+        counts = checkpoint["counts"]
+        if not isinstance(counts, dict) or set(counts) != set(self.counts):
+            raise ValueError("invalid checkpoint counters")
+        if any(isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in counts.values()):
+            raise ValueError("invalid checkpoint counter value")
+
+        self._tickers = new_tickers
+        self._trades = new_trades
+        self._trade_ids = new_ids
+        self.counts = dict(counts)
+
     def ingest(
         self, message: dict[str, Any], raw: str, received_at_utc: str
     ) -> list[dict[str, Any]]:
