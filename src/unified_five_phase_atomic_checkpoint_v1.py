@@ -202,7 +202,7 @@ def write_atomic_checkpoint(
         if checkpoint["generation"] != 1 or checkpoint["parent_checkpoint_sha256"] is not None:
             raise AtomicCheckpointError("first committed checkpoint must be generation 1")
 
-    raw = canonical_bytes(checkpoint) + b"\\n"
+    raw = canonical_bytes(checkpoint) + b"\n"
     fd, temp_name = tempfile.mkstemp(
         prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent)
     )
