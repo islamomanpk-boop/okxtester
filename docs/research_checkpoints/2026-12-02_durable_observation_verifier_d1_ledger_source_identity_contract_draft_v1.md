@@ -118,7 +118,11 @@ A verification result must be tied to a stable, declared ledger view. If the ver
 
 The snapshot/stability mechanism and exact inventory evidence remain open under B5/B6. This guidance does not claim that a stable snapshot or non-mutation has been implemented or proven.
 
-## 10. Completeness and comparison boundaries
+## 11. Result interpretation boundary — working guidance
+
+A report should separate the verifier's observed findings from any overall disposition, and state the exact scope and unresolved limitations alongside it. A clean result within a narrow examined scope must not be generalized to excluded, unsupported, or unexamined records. If any mandatory prerequisite for the declared scope is unresolved, the report must not present an unqualified PASS; exact disposition labels and precedence remain open under B6.
+
+## 11. Completeness and comparison boundaries
 
 - A supplied checkpoint or internally consistent suffix is insufficient by itself to establish complete history.
 - Verification must establish trusted genesis/current-head anchors and reconstruct the complete declared ledger history before PASS.
@@ -128,7 +132,7 @@ The snapshot/stability mechanism and exact inventory evidence remain open under 
 
 The precise mandatory coverage denominator, lifecycle event inventory, cross-context constituent rules, status vocabulary, aggregation, and report fields remain B6 decisions. A record lacking required provenance or retained source material must not be upgraded to PASS merely because its ledger chain is internally consistent.
 
-## 11. Duplicate, conflict, and unsupported-record disposition — working guidance
+## 12. Duplicate, conflict, and unsupported-record disposition — working guidance
 
 The following is conservative review guidance, not a frozen status vocabulary or acceptance rule:
 
@@ -143,7 +147,7 @@ The following is conservative review guidance, not a frozen status vocabulary or
 
 A later approved contract may define exact duplicate equivalence, retention, status labels, or compatibility behavior. Until then, this guidance favors preserving evidence and making uncertainty visible over deduplication, coercion, repair, or omission.
 
-## 12. Open owner/review questions
+## 13. Open owner/review questions
 
 1. What canonical field encoding applies to the working identity tuple, and are any event-family-specific fields needed?
 2. Which source sequence/cursor namespaces and reset/epoch boundaries are authoritative, and how are absent-sequence collisions resolved?
@@ -154,6 +158,6 @@ A later approved contract may define exact duplicate equivalence, retention, sta
 7. What is the accepted behavior for duplicate identity, conflicting content, unknown event types, and unsupported versions?
 8. What independent evidence distinguishes ledger integrity from upstream source authenticity?
 
-## 13. Explicit non-decisions
+## 14. Explicit non-decisions
 
 The identity tuple and source-time handling above are working decisions under delegated authority, not a frozen schema or canonical encoding. This draft does not freeze a digest/canonicalization algorithm, enum, source-authenticity claim, reconciliation authority, report format, or acceptance suite. It does not authorize implementation or tests. B1–B7 remain OPEN, and `price-action-v1` remains untouched.
