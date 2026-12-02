@@ -63,6 +63,8 @@ This tuple is a working draft, not a frozen schema or encoding. Canonical field 
 - Preserve source event time exactly as received, alongside parsed value, declared timezone/offset or time basis, and precision when those are available. The final canonical representation remains open.
 - Keep source event time, receipt/collection time, durable-write/commit time, and verifier observation time as distinct fields. Never substitute one for another or present local receipt time as exchange event time.
 - Preserve late, backfilled, out-of-order, and repeated timestamps as observed. Do not reorder or rewrite ledger history to make timestamps monotonic.
+- Distinguish when evidence was collected live from when it was retrieved or backfilled later. A historical record appended today must not be described as live-observed at its source-event time; retain the collection/retrieval mode and time when available, and mark the distinction unresolved when it cannot be established.
+- Represent source-mode transitions, known gaps, overlaps, and late arrivals as explicit provenance/coverage facts. Do not rewrite earlier records to make a transition appear continuous; the exact transition and gap-reporting contract remains open under B1/B6.
 - If source event time is absent or cannot be interpreted, do not fabricate it. The event is BLOCKED for identity/replay unless an event-family-specific, independently reviewable identity rule explicitly permits an alternative.
 - Record clock basis and uncertainty where known. Do not infer clock synchronization or precision from formatting alone.
 
