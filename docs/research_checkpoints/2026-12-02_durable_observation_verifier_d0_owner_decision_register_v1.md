@@ -108,6 +108,58 @@ No implementation, tests, fixtures, workflows, collector, VPS/runtime inspection
 **Dependencies:** B6; B1 for digest/canonicalization domains; B4 for size bounds; B7 for acceptance.  
 **Do not infer:** report checksum equals signature, finalized equals verified, or schema drafting resolves policy.
 
+## 2A. Supplemental traceability questions (from completeness audit)
+
+These questions extend the existing clusters; they do not create new decisions, statuses or blocker closures.
+
+### D1 / D6 / D9 — Verifier independence and common-mode risk
+- Which verifier components, parsers, canonicalizers and source adapters are independent of the producer?
+- What shared code/configuration creates common-mode risk, and what independent evidence is required?
+- What does the verifier establish versus what remains an upstream source-authenticity claim?
+**Dependencies:** B6; B1; B7.
+
+### D1 / D3 — Source transition and temporal provenance
+- Which timestamps represent source event, receipt, collection/response, durable-store and verification time?
+- What prevents historical/backfilled data being represented as live-observed?
+- How are source-mode transitions, gaps, overlaps and late arrivals represented without rewriting prior evidence?
+**Dependencies:** B1; B3; B7.
+
+### D1 / D6 / D7 — Producer lifecycle and event-family completeness
+- Which lifecycle event types are in scope, including `candidate_cluster_finalized`?
+- Must each produced event type have a validated envelope and replay/verification rule?
+- How are unknown, future-version and unsupported event types represented?
+**Dependencies:** B1; B6; B7.
+
+### D1 / D2 / D6 — Cross-context source constituent completeness
+- Which source constituents must be retained to independently rebuild each 15m/4H/daily context and each asset/phase?
+- How are aggregation boundaries, missing constituents and partial intervals represented?
+- What proves a derived context is reproducible from declared raw inputs?
+**Dependencies:** B1; B2; B6; B7.
+
+### D1 / D9 — Canonicalization and golden-vector authority
+- Which canonicalization contract applies to each artifact type?
+- Which approved golden vectors establish byte-for-byte behavior and version changes?
+- How are Unicode, ordering, numeric representation, omitted/null fields and schema upgrades handled?
+**Dependencies:** B1; B6; B7.
+
+### D5 / D6 — Inventory and race semantics
+- What happens when inventory traversal encounters unreadable paths, symlink changes, mount changes or concurrent writers?
+- Is a stable snapshot required, and what is the outcome if snapshot consistency cannot be established?
+- Which metadata/content changes are within the protected non-mutation boundary?
+**Dependencies:** B5; B3; B6; B7.
+
+### D3 / D6 / D8 — Acceptance evidence and test-suite contract
+- Which reconciliation conflicts, crash points, restart cases, races, short writes and capacity failures require coverage?
+- What independent expected-result oracles are required, and how are evidence artifacts bound to reviewed code/configuration?
+- Which gaps block acceptance versus remain explicitly out of scope?
+**Dependencies:** B7; B1–B5 by failure domain; B6.
+
+### D9 / D1 / D4 — Artifact/version binding and report reproducibility
+- Which exact code revision, configuration, input snapshot/root inventory, policy version and verifier build are bound to a report?
+- Can a report be reproduced and independently checked from retained evidence?
+- How are version mismatch or unavailable referenced artifacts reported?
+**Dependencies:** B6; B1; B4; B7.
+
 ## 3. Decision ordering dependencies
 
 The reviews indicate this dependency order, recorded as non-binding:
