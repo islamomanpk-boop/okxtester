@@ -92,6 +92,8 @@ The following is a conceptual outline, not frozen JSON:
 | `disposition` | PASS/FAIL/BLOCKED/NOT_RUN by proof obligation; overall disposition; prohibited downstream claims |
 | `report_integrity` | canonicalization ID and report SHA-256 checksum |
 
+The stable check registry is the 30-ID set in `2026-12-02_durable_observation_independent_verifier_check_inventory_v1.md`. The eventual report must bind the exact inventory version/digest (or immutable source commit) used for the run and emit exactly one result row for each registry ID: applicable checks receive their execution status; a check may be `NOT_APPLICABLE` only where the frozen policy explicitly excludes it and the report records that authority. Do not silently omit a registry row. Any later registry change requires a versioned inventory update and corresponding report-contract update; this outline does not freeze the current inventory as final.
+
 ## 4. Required status vocabulary
 
 Do not reduce all outcomes to a single boolean.
