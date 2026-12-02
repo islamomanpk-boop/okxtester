@@ -25,6 +25,8 @@ on:
       - "tests/test_unified_five_phase_observation_envelope_v1.py"
       - "src/unified_five_phase_atomic_checkpoint_v1.py"
       - "tests/test_unified_five_phase_atomic_checkpoint_v1.py"
+      - "src/unified_five_phase_observation_supervisor_v1.py"
+      - "tests/test_unified_five_phase_observation_supervisor_v1.py"
       - ".github/workflows/incremental-detector-warmstart-tests.yml"
   pull_request:
     branches: [paper-trading-v1]
@@ -45,6 +47,8 @@ on:
       - "tests/test_unified_five_phase_observation_envelope_v1.py"
       - "src/unified_five_phase_atomic_checkpoint_v1.py"
       - "tests/test_unified_five_phase_atomic_checkpoint_v1.py"
+      - "src/unified_five_phase_observation_supervisor_v1.py"
+      - "tests/test_unified_five_phase_observation_supervisor_v1.py"
       - ".github/workflows/incremental-detector-warmstart-tests.yml"
   workflow_dispatch:
 
@@ -63,7 +67,7 @@ jobs:
       - name: Install pinned scientific test dependencies
         run: python -m pip install "numpy==2.2.6" "pandas==2.2.3"
       - name: Compile
-        run: python -m py_compile src/incremental_structure_state_v1.py src/incremental_er_rv_state_v1.py src/incremental_phase_labels_v1.py src/incremental_phase_context_v1.py src/unified_historical_replay_v1.py src/unified_detector_warmstart_replay_v1.py tests/test_unified_detector_warmstart_replay_v1.py tests/test_incremental_structure_state_v1.py tests/test_incremental_er_rv_state_v1.py tests/test_incremental_phase_labels_v1.py tests/test_incremental_phase_context_v1.py tests/test_unified_phase3_handoff_parity_v1.py src/phase3_unified_shared_stream_adapter_v1.py tests/test_phase3_unified_shared_stream_adapter_v1.py src/phase3_unified_shared_stream_portfolio_adapter_v1.py tests/test_phase3_unified_shared_stream_portfolio_adapter_v1.py tests/test_phase3_shared_stream_candidate_parity_v1.py src/unified_five_phase_observation_envelope_v1.py tests/test_unified_five_phase_observation_envelope_v1.py src/unified_five_phase_atomic_checkpoint_v1.py tests/test_unified_five_phase_atomic_checkpoint_v1.py
+        run: python -m py_compile src/incremental_structure_state_v1.py src/incremental_er_rv_state_v1.py src/incremental_phase_labels_v1.py src/incremental_phase_context_v1.py src/unified_historical_replay_v1.py src/unified_detector_warmstart_replay_v1.py tests/test_unified_detector_warmstart_replay_v1.py tests/test_incremental_structure_state_v1.py tests/test_incremental_er_rv_state_v1.py tests/test_incremental_phase_labels_v1.py tests/test_incremental_phase_context_v1.py tests/test_unified_phase3_handoff_parity_v1.py src/phase3_unified_shared_stream_adapter_v1.py tests/test_phase3_unified_shared_stream_adapter_v1.py src/phase3_unified_shared_stream_portfolio_adapter_v1.py tests/test_phase3_unified_shared_stream_portfolio_adapter_v1.py tests/test_phase3_shared_stream_candidate_parity_v1.py src/unified_five_phase_observation_envelope_v1.py tests/test_unified_five_phase_observation_envelope_v1.py src/unified_five_phase_atomic_checkpoint_v1.py tests/test_unified_five_phase_atomic_checkpoint_v1.py src/unified_five_phase_observation_supervisor_v1.py tests/test_unified_five_phase_observation_supervisor_v1.py
       - name: Run incremental structure tests
         run: |
           python -m unittest discover -s tests -p "test_incremental_*.py" -v
@@ -74,3 +78,4 @@ jobs:
           python -m unittest discover -s tests -p "test_phase3_shared_stream_candidate_parity_v1.py" -v
           python -m unittest discover -s tests -p "test_unified_five_phase_observation_envelope_v1.py" -v
           python -m unittest discover -s tests -p "test_unified_five_phase_atomic_checkpoint_v1.py" -v
+          python -m unittest discover -s tests -p "test_unified_five_phase_observation_supervisor_v1.py" -v
