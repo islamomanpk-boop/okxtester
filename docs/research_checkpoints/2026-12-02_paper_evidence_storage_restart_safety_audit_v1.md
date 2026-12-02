@@ -124,3 +124,33 @@ Review of the current collector/compactor call path found a second-order recover
 **Required design before integration:** make compaction output preparation non-destructive, and define a durable/idempotent commit boundary between the prepared batch and ledger writes. The design must handle interruption before the first append, between individual appends, after the final append but before checkpoint advancement, and during checkpoint replacement. Tests must prove that restart produces neither missing nor duplicate committed aggregates. Do not assume a multi-record JSONL append is atomic.
 
 This finding is based on code-path inspection; it is not a test failure. It is an additional reason the standalone checkpoint helper must remain disconnected from the collector.
+
+
+## Required batch-commit protocol — design decision — 2026-12-02
+
+The recovery design must treat one compactor flush as a replayable batch, not as a destructive in-memory operation followed by unrelated ledger appends.
+
+### Required ordering
+
+1. **Persist pre-flush state.** Atomically save a validated checkpoint containing all pending ticker/trade buckets and the trade-ID deduplication set. The checkpoint must remain available until the batch is fully committed.
+2. **Prepare a deterministic batch.** Derive each output event's stable idempotency key from its canonical semantic content (including instrument, bucket, representation and source provenance). Re-preparing the same checkpoint must produce the same ordered events and keys.
+3. **Append idempotently.** Append events one at a time to the hash-chained ledger. If a stable key already exists, accept it only if the stored event's semantic content matches exactly; a key collision with different content must fail closed. This handles a crash after any prefix of the batch has been appended.
+4. **Verify commit.** Verify the ledger chain and confirm that every expected batch key is present with matching content.
+5. **Advance checkpoint only after verification.** Persist the post-flush/empty pending state atomically. If the process stops before this final checkpoint replacement, replay from the pre-flush checkpoint; idempotent appends must skip the already committed prefix.
+6. **Record recovery gaps honestly.** Observations received after the last durable pre-flush checkpoint can still be lost on abrupt termination. The capture lifecycle must mark this as a coverage gap; the protocol must not imply that checkpointing recovers data that was never checkpointed.
+
+### Mandatory fault-injection cases
+
+- Stop after pre-flush checkpoint, before first ledger append.
+- Stop after the first append in a multi-event batch.
+- Stop after an arbitrary middle append.
+- Stop after the final append but before post-flush checkpoint replacement.
+- Fail during temporary checkpoint write, file fsync, atomic replace, and directory fsync.
+- Replay the same batch twice and prove no duplicate ledger records are created.
+- Present an existing idempotency key with altered content and prove the system fails closed.
+- Start with a damaged/torn ledger and prove recovery does not truncate, rewrite, or append to it.
+- Enforce storage limits during a partial batch and prove restart can safely resume or explicitly mark the session incomplete without losing the checkpoint.
+
+### Implementation boundary
+
+This is a design decision and test plan only. The current compactor flush remains destructive, the ledger does not yet provide semantic idempotent append, and the collector does not restore checkpoints. No automatic checkpoint writes, collector integration, schedule, or observation clock is enabled by this document. Implement and test the ledger idempotency primitive and non-destructive batch preparation separately before any live collector wiring.
