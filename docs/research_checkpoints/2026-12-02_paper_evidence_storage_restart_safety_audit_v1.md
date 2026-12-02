@@ -154,3 +154,14 @@ The recovery design must treat one compactor flush as a replayable batch, not as
 ### Implementation boundary
 
 This is a design decision and test plan only. The current compactor flush remains destructive, the ledger does not yet provide semantic idempotent append, and the collector does not restore checkpoints. No automatic checkpoint writes, collector integration, schedule, or observation clock is enabled by this document. Implement and test the ledger idempotency primitive and non-destructive batch preparation separately before any live collector wiring.
+
+
+## First implementation slice — semantic idempotent ledger append — 2026-12-02
+
+- Added `PaperEvidenceLedger.append_idempotent(...)` as a separate primitive; the existing strict `append()` behavior remains unchanged.
+- On ledger open, the writer now indexes existing event records by `event_id` after the full chain has been verified. An exact replay of an existing stable ID returns the original stored record without appending; reusing that ID with different event type, normalized timestamps, instrument, or payload raises an idempotency conflict and leaves the file unchanged.
+- Added tests for same-process exact replay, changed-content conflict, and exact replay after reopening the ledger.
+- Updated the ledger test workflow to compile the checkpoint helper as well; its unittest discovery already includes the ledger test module.
+- Commits: source `44fd29e5a2d50ea4b7bb9532f3b71ba0edc93693`; tests `ceddbcc40aee4f6ebc2ade5fa0881fdcb7aa932f`; workflow `f0d813bd0983d87e009729c2bc6447d63ae6fe2b`.
+- **Validation pending:** no corresponding Actions run was visible for the latest workflow commit at the time of this update. Do not treat this primitive as accepted until CI passes.
+- **Not integrated:** compactor outputs still do not carry deterministic stable IDs, the collector still uses ordinary append, and checkpoint restore/commit recovery remains disconnected.
