@@ -1682,3 +1682,16 @@ Evidence: `docs/research_checkpoints/2026-12-02_unified_five_phase_atomic_checkp
 - G5 remains PARTIAL: no independent full-ledger verification/replay, concurrent writer lock, integrated live supervisor, exactly-once cross-route dispatch, or VPS resource/power-loss/stop/alert validation.
 - No live collector/runtime, paper observation, order intent, fill or PnL.
 
+
+
+### 12.97 Unified five-phase offline supervisor — 2026-12-02
+
+Evidence: `docs/research_checkpoints/2026-12-02_unified_five_phase_observation_supervisor_v1.md`.
+
+- CI [46798908594](https://github.com/islamomanpk-boop/okxtester/actions/runs/46798908594): SUCCESS, 54 tests.
+- Accepted offline supervisor routes each confirmed 1M record once through the asset's canonical Phase 3 shared-stream aggregator, then delivers completed 4H/1D bars to Phase 1/2/4/5 context.
+- The unified envelope combines the distinct Phase 3 candidate lifecycle events with four-phase 4H state snapshots.
+- Five-asset synthetic 1,200-minute replay interrupted at minute 62, restored with partial 15m/4h/1d buckets, and continued through 4H close; all five snapshots and final checkpoints matched uninterrupted execution.
+- Downstream failure rollback restores the affected Phase 3 adapter and Phase 1/2/4/5 context.
+- Still no full-ledger hash-chain replay, persisted envelope-event reconciliation, exactly-once delivery, live collector/runtime, paper observation, order intent, fill or PnL.
+
