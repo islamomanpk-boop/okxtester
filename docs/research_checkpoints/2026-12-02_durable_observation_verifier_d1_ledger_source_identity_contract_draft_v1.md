@@ -27,13 +27,16 @@ Use this provisional identity tuple for the ledger-only draft:
 
 Rules for this draft:
 
-- Use the source-provided sequence/cursor when present; record its namespace and scope.
+- Represent venue/source identity using an explicit namespace (not a display label alone); represent the instrument using the exact source instrument identifier and product type, preserving distinctions such as spot versus derivatives.
+- Represent event type using a declared event-family/type namespace; unknown or future types must remain explicit and must not be coerced into a known type.
+- Use the source-provided sequence/cursor when present; record its namespace, scope, and reset/epoch boundary where known. A sequence value alone is not assumed globally unique.
+- If a sequence/cursor is reused within the same declared scope without an evidenced reset/epoch distinction, treat the identity as conflicting/ambiguous and BLOCKED; do not resolve it by arrival order.
 - If it is absent, mark it explicitly absent. Do not substitute receipt time, ledger position, filename, or a locally generated random identifier.
 - Use a deterministic payload-derived disambiguator only when its canonical input contract is defined. If two distinct observations remain indistinguishable, classify identity as ambiguous/BLOCKED rather than inventing an ordering or silently deduplicating them.
 - Producer/build and schema version, receipt/collection time, durable-write time, and verification time belong in provenance, not the identity tuple.
 - Source event time must retain its time basis and precision; do not normalize away distinctions before the canonicalization contract is approved.
 
-This tuple is a working draft, not a frozen schema or encoding. Canonical field serialization, sequence namespace/reuse behavior, and payload disambiguator rules remain open. Identity is distinct from content integrity: same identity with differing content is a conflict, not an overwrite or a new identity. Content, chain/checkpoint, and report digests remain separate domains.
+This tuple is a working draft, not a frozen schema or encoding. Canonical field serialization, sequence namespace/reuse behavior, and payload disambiguator rules remain open. A missing-sequence marker is not itself unique: absent-sequence records that collide on the remaining fields require a separately approved deterministic disambiguator or remain ambiguous/BLOCKED. Identity is distinct from content integrity: same identity with differing content is a conflict, not an overwrite or a new identity. Content, chain/checkpoint, and report digests remain separate domains.
 
 ## 4. Source-time and arrival-time handling — working rules
 
@@ -72,7 +75,7 @@ The precise mandatory coverage denominator, lifecycle event inventory, cross-con
 ## 7. Open owner/review questions
 
 1. What canonical field encoding applies to the working identity tuple, and are any event-family-specific fields needed?
-2. What is the policy when a source sequence/cursor is reused within its declared namespace, or absent for otherwise identical observations?
+2. Which source sequence/cursor namespaces and reset/epoch boundaries are authoritative, and how are absent-sequence collisions resolved?
 3. Which source timestamp and clock-basis fields are mandatory, and which event families may use an alternative identity rule when source time is absent?
 4. What provenance fields and lineage are mandatory for derived 15m/4H/daily contexts, including missing or partial constituents?
 5. Which event families, including lifecycle/finalization events, are in the initial declared scope?
