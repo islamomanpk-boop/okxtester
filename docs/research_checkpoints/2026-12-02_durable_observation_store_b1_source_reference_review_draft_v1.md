@@ -249,3 +249,31 @@ Inspected `src/paper_evidence_ledger_v1.py`, `tests/test_paper_evidence_ledger_v
 ### Acceptance implications
 These findings reinforce, rather than close, B1 (raw identity and exact source binding), B2 (authenticated genesis), B3 (ambiguous append/fsync recovery), B4 (record and store bounds), B5 (VPS filesystem and locking), B6 (strict verifier/report contract), and B7 (crash, malformed-input, and reconciliation tests). All seven blockers remain **OPEN**. The source comments and current tests do not authorize collector operation, paper observation, or execution.
 
+## Confirmed-candle collector restart, locking, and write-path review
+
+Inspected `src/okx_confirmed_candle_collector_v1.py` and `tests/test_okx_confirmed_candle_collector_v1.py`. No collector was run and no tests were executed.
+
+### Protections already present
+- Public business WebSocket only; exact five approved swap instruments and `candle1m` channel.
+- Only confirmed (`confirm=1)) minute candles are recorded; candle timestamps must be minute boundaries and numeric values finite.
+- Receipt age is bounded to 55–180 seconds.
+- Deterministic candle event IDs, exact replay deduplication, changed-row conflict rejection, and per-instrument out-of-order rejection.
+- Startup rebuilds seen candle identities from the ledger.
+- Capture has a nonblocking POSIX `flock`, duration and byte ceilings, free-space preflight, subscription acknowledgements, heartbeat checks, and no reconnect.
+- Tests cover basic parsing, deduplication, conflict/out-of-order rejection, restart identity rebuilding, one mocked capture, storage preflight, lock exclusion, and corrupted-ledger rejection.
+
+### Remaining collector-to-ledger gaps
+- On restart, tracker reconstructs candle keys and row hashes but does not verify each candle record's deterministic `event_id` against instrument + bar timestamp, nor compare stored `candle_sha256` with a recomputed hash of `candle_row`. Generic ledger hashing protects the record bytes, not the correctness of these duplicated semantic fields.
+- The tracker checks duplicate and decreasing timestamps, but does not require contiguous one-minute candles. The collector documents no reconnect/gap repair, yet it does not emit a structured per-instrument gap interval or a coverage manifest that makes missing minutes independently auditable.
+- The ledger lock is acquired by the collector, not by `PaperEvidenceLedger` itself. Other writers that bypass this collector lock can still append concurrently to the same file.
+- The lock file is opened and locked, but there is no documented/tested VPS mount or filesystem guarantee that `flock` coordinates all possible writers or survives the intended deployment topology.
+- A short write or `fsync` exception from ledger append is caught as an incomplete capture, but no tail quarantine/recovery hold follows. A subsequent invocation may encounter an incomplete final line and fail verification without a prescribed non-destructive recovery path.
+- The capture lock scope ends before the final ledger verification and summary write. Another writer/capture may change the ledger during that interval; the summary's counts and integrity result are not tied to a stable locked snapshot.
+- `capture_summary.json` is written directly with `write_text`: no temp-file + fsync + atomic replace + directory fsync, no summary hash, and no protection against partial replacement after a crash.
+- Storage preflight checks free bytes once. Per-record headroom is an estimate with a fixed 4096-byte allowance, while lifecycle writes use a similar estimate; neither reserves space atomically against external writers or accounts for filesystem metadata and concurrent unrelated disk use.
+- `json.loads` is used for WebSocket messages and existing ledger rows without duplicate-key rejection. This shares the raw JSON ambiguity noted in the ledger verifier review.
+- Existing tests do not exercise process death during candle append, short writes, fsync failure, disk-full during lifecycle/summary output, concurrent non-collector ledger writers, restart after an incomplete tail, minute-gap reporting, semantic candle-field tampering with a recomputed ledger hash, or summary/ledger snapshot races.
+
+### Boundary conclusion
+The collector has meaningful bounded-capture safeguards and useful restart deduplication, but it is not a durable-store recovery implementation. Its collector-level lock does not resolve general ledger writer concurrency, and its restart path depends on a ledger that already passes the current verifier. These findings keep B1, B3, B4, B5, B6, and B7 open; they do not select an implementation or authorize capture. B2 (authenticated genesis/lineage) also remains open.
+
