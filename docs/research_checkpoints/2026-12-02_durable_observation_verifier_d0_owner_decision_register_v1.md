@@ -3,7 +3,7 @@
 Date: 2026-12-02  
 Branch: `detector-warmstart-v1`  
 Stage: D0 — documentation-only register  
-Status: unresolved questions consolidated; B4 preliminary failure policy and B5 owner decision recorded
+Status: unresolved questions consolidated; B2 owner decision, B4 preliminary failure policy, and B5 owner decision recorded
 
 ## 1. Purpose and boundary
 
@@ -25,7 +25,14 @@ No implementation, tests, fixtures, workflows, collector, VPS/runtime inspection
 **Do not infer:** source authenticity from a matching hash or successful comparison; do not select reconciliation authority here.
 
 ### D2 — Genesis, trusted ancestry and replay proof
-**Questions still open**
+**Owner decision recorded: approved**
+- An empty store is valid only when explicitly initialized with a recorded genesis marker.
+- A missing or damaged store is BLOCKED, never treated as empty.
+- Require a trusted, independently preserved anchor for genesis/current head.
+- Replay must reconstruct the complete history before PASS.
+- Do not automatically repair or recover ambiguous history.
+
+**Remaining questions still open**
 - How is an intentionally initialized empty store distinguished from an absent or damaged store?
 - What establishes trusted genesis and current head, and who/what controls those anchors?
 - What ancestry evidence is required beyond self-hashes and immediate parent links?
@@ -212,11 +219,11 @@ The index preserves source titles for navigation; it does not claim every item w
 ## 5. Blocker status and disposition
 
 - B1 — OPEN
-- B2 — OPEN
+- B2 — OPEN (owner policy recorded; implementation/evidence acceptance remains open)
 - B3 — OPEN
 - B4 — OPEN (preliminary failure policy recorded; measured capacity/retention and acceptance remain open)
 - B5 — OPEN (policy decision recorded; implementation/evidence acceptance remains open)
 - B6 — OPEN
 - B7 — OPEN
 
-D0 register only. B4 preliminary failure policy and B5 policy decisions recorded; B1 remains a recommendation, not an owner decision. No schema frozen, no implementation/tests/workflows/runtime run, and no blocker closed. Canonical `price-action-v1` remains untouched.
+D0 register only. B2 owner policy, B4 preliminary failure policy and B5 policy decisions recorded; B1 remains a recommendation, not an owner decision. No schema frozen, no implementation/tests/workflows/runtime run, and no blocker closed. Canonical `price-action-v1` remains untouched.
