@@ -98,3 +98,15 @@ No retention deletion, automatic truncation, scheduled capture, persistent servi
 **STAGE E NOT READY — CONTINUOUS CAPTURE BLOCKED.**
 
 The 30-minute compacted pilot remains a bounded measurement, not a 30-day observation period. The observation clock has not started. Stage D's paper-order protocol remains a separate prerequisite before any simulated order lifecycle is introduced.
+
+
+## Progress update — compactor checkpoint groundwork — 2026-12-02
+
+- `MarketEventCompactor.export_checkpoint()` and `restore_checkpoint()` are implemented. The versioned snapshot includes pending ticker/trade buckets, tracked trade IDs, counters, configured limits, and a SHA-256 integrity value. Restore validates schema, hash, limits, shapes, capacities, bucket fields, decimal values, trade identity state, and requires an empty target compactor.
+- Snapshot round-trip, tamper rejection without state mutation, mismatched-limit rejection, and non-empty-target rejection tests passed in GitHub Actions run 46933111795.
+- Atomic checkpoint file helpers are implemented separately in `src/paper_compactor_checkpoint_v1.py`. Save uses a same-directory temporary file, restrictive file permissions, file fsync, atomic replace, and directory fsync. Restore rejects incomplete/non-JSON files and delegates integrity/schema checks to the compactor; it does not rewrite the checkpoint.
+- The combined compactor workflow run 46933166778 passed, including module compilation, V2 compactor tests, and atomic checkpoint helper tests. Broader offline tests run 46933166783 also passed.
+- **Important boundary:** the checkpoint helper is intentionally not connected to the market-capture loop. No checkpoint cadence, crash-window bound, capture resume behavior, or target-filesystem fsync behavior has been selected or validated. A crash can still lose pending observations since the last hypothetical checkpoint; currently there is no automatic checkpoint being written by the collector.
+- Cross-session trade replay policy remains unresolved. A checkpoint can preserve the compactor's current in-memory trade-ID set, but it does not by itself prove how the exchange will replay trades across a reconnect/session boundary or prevent duplicates outside the retained set.
+
+**Next safe step:** design and test a bounded checkpoint cadence and explicit restart policy, including a recorded coverage gap for observations after the last durable checkpoint. Keep checkpoint persistence disconnected from the collector until that policy and crash/replay tests pass.
