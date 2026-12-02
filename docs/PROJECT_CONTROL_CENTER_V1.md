@@ -819,3 +819,16 @@ Offline Phase 3 candidate-engine integration with the unified canonical stream i
 - A missing `component_minute_count=15` field was exposed by observer-level tests and corrected without relaxing validation.
 
 **Disposition:** accept the offline shared-stream adapter integration and synthetic event/restart parity only. No real WebSocket collector/runtime, paper observation, order intent, fill, or PnL was created or authorized. Next: separately audit the unified five-phase observation envelope, atomic multi-route checkpoint/recovery, ledger-bound replay, and combined VPS resource/stop/alert behavior. Existing Phase 3 Gate 0 and downstream execution-gate statuses are unchanged.
+
+
+## 34. Unified five-phase observation envelope v1 — 2026-12-02
+
+The versioned offline envelope and adapter tests are accepted. Full scope and limitations: `docs/research_checkpoints/2026-12-02_unified_five_phase_observation_envelope_v1.md`.
+
+- CI [46797775532](https://github.com/islamomanpk-boop/okxtester/actions/runs/46797775532): SUCCESS, 41 tests.
+- Phase 1/2/4/5 are wrapped together as a causal completed-4H state snapshot with original labels, metrics, daily as-of context and source provenance.
+- Phase 3 candidate source-observed/available/disposition events retain distinct lifecycle semantics and original candidate payload.
+- Deterministic event identity/order, five-asset validation, exact Phase 3 observation-minute manifest requirement, duplicate rejection and no-mutation behavior are tested.
+- Order/fill/PnL flags remain false; no detection or execution is performed by the envelope.
+
+**Disposition:** G4 is PARTIAL, not closed. Schema and offline wrappers are accepted; end-to-end supervisor routing, persistence, cross-route deduplication, reporting and health metrics remain. G5 remains PARTIAL for atomic all-route checkpoint/recovery, ledger-bound replay and combined VPS resource/stop/alert tests. No collector/runtime or paper observation is authorized.
