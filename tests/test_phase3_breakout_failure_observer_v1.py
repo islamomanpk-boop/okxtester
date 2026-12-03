@@ -239,7 +239,7 @@ def test_historical_efficiency_above_one_is_preserved_but_invalid_overlap_fails(
     ctx = context(SNAPSHOT_MS)
     ctx["efficiency"] = 1.12
     observer.observe(bar(SNAPSHOT_MS, close=100), ctx)
-    observer.observe(bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, close=110), ctx)
+    observer.observe(bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, close=110.1), ctx)
     assert observer.events[0]["efficiency"] == 1.12
 
     invalid = context(SNAPSHOT_MS)
