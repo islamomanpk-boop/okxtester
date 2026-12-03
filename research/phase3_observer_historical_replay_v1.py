@@ -62,6 +62,7 @@ def replay_asset(g004,asset,minute,observer_cls):
  observer=observer_cls(asset)
  for row in z.itertuples(index=False):
   if pd.isna(row.snapshot): continue
+  if pd.isna(row.upper) or pd.isna(row.lower) or pd.isna(row.channel_width): continue
   snapshot_ms=ms(row.snapshot); available_ms=ms(row.signal_time)
   if not snapshot_ms<=available_ms<snapshot_ms+g004.H4: fail(f"{asset}: context outside validity interval")
   prior=prior_clock.index[prior_clock.index<row.snapshot]; prior_count=len(prior)
@@ -121,15 +122,20 @@ def compare_reference(events,reference):
   "cohort_counts":dict(sorted(cohorts.items())),"known_sol_joint_null_warmup_events":2,
   "numeric_fields_checked":[x[0] for x in fields]}
 
-def run(root,out):
- root=root.resolve(); out.mkdir(parents=True,exist_ok=True)
+def run(root,out,artifact_dir):
+ root=root.resolve(); artifact_dir=artifact_dir.resolve(); out.mkdir(parents=True,exist_ok=True)
  g004=load_g004(root); source_audit=verify_g005_sources(root)
  g004_out=out/"g004_reference"; g004.run(root,g004_out)
  raw_path=g004_out/"unique_raw_crossing_events_with_six_variants.csv"
  threshold_path=g004_out/"causal_thresholds_by_context.csv"
- if sha256(raw_path)!=G004_RAW_SHA256: fail("rebuilt G0-04 raw ledger SHA differs from accepted artifact")
- if sha256(threshold_path)!=G004_THRESHOLDS_SHA256: fail("rebuilt G0-04 threshold ledger SHA differs from accepted artifact")
- reference=pd.read_csv(raw_path)
+ artifact_raw=next(iter(artifact_dir.rglob("unique_raw_crossing_events_with_six_variants.csv")),None)
+ artifact_thresholds=next(iter(artifact_dir.rglob("causal_thresholds_by_context.csv")),None)
+ if artifact_raw is None or artifact_thresholds is None: fail("accepted G0-04 artifact is missing required reference ledgers")
+ if sha256(artifact_raw)!=G004_RAW_SHA256: fail("accepted artifact raw ledger SHA mismatch")
+ if sha256(artifact_thresholds)!=G004_THRESHOLDS_SHA256: fail("accepted artifact threshold ledger SHA mismatch")
+ if sha256(raw_path)!=G004_RAW_SHA256: fail("rebuilt G0-04 raw ledger differs from accepted artifact")
+ if sha256(threshold_path)!=G004_THRESHOLDS_SHA256: fail("rebuilt G0-04 threshold ledger differs from accepted artifact")
+ reference=pd.read_csv(artifact_raw)
  minutes,input_audit,common=g004.load_sources(root)
  all_events=[]; asset_audits=[]
  from src.phase3_breakout_failure_observer_v1 import BreakoutContinuationObserver
@@ -154,5 +160,6 @@ def main():
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument("--repo-root",type=Path,default=Path(__file__).resolve().parents[1])
  p.add_argument("--output-dir",type=Path,default=Path("observer_historical_replay_output"))
- a=p.parse_args(); run(a.repo_root,a.output_dir)
+ p.add_argument("--g004-artifact-dir",type=Path,required=True)
+ a=p.parse_args(); run(a.repo_root,a.output_dir,a.g004_artifact_dir)
 if __name__=="__main__": main()
