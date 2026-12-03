@@ -273,6 +273,56 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), damaged_bytes)
 
 
+    def test_verifier_rejects_malformed_field_types_even_with_valid_hash(self):
+        import hashlib
+
+        invalid_cases = [
+            ("sequence", True, "Invalid sequence"),
+            ("event_id", 123, "Invalid event_id"),
+            ("event_id", [], "Invalid event_id"),
+            ("event_id", "", "Invalid event_id"),
+            ("event_type", [], "Invalid event_type"),
+            ("event_type", 123, "Invalid event_type"),
+            ("event_type", "", "Invalid event_type"),
+            ("instrument", 123, "Invalid instrument"),
+            ("instrument", [], "Invalid instrument"),
+            ("instrument", "", "Invalid instrument"),
+        ]
+
+        for field, invalid_value, expected_error in invalid_cases:
+            with self.subTest(field=field, value=invalid_value):
+                with tempfile.TemporaryDirectory() as temp:
+                    path = Path(temp) / "events.jsonl"
+                    ledger = PaperEvidenceLedger(path)
+                    ledger.append(
+                        "heartbeat",
+                        {"status": "ok"},
+                        event_time_utc="2026-12-01T08:00:00Z",
+                        received_at_utc="2026-12-01T08:00:01Z",
+                        instrument="BTC-USDT-SWAP",
+                        event_id="valid-event-1",
+                    )
+                    record = json.loads(path.read_text(encoding="utf-8"))
+                    record[field] = invalid_value
+                    unhashed = {
+                        key: value for key, value in record.items()
+                        if key != "event_hash"
+                    }
+                    canonical = json.dumps(
+                        unhashed,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                        ensure_ascii=False,
+                        allow_nan=False,
+                    ).encode("utf-8")
+                    record["event_hash"] = hashlib.sha256(canonical).hexdigest()
+                    path.write_text(
+                        json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n",
+                        encoding="utf-8",
+                    )
+                    with self.assertRaisesRegex(ValueError, expected_error):
+                        verify_ledger(path)
+
     def test_tampering_is_detected(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "events.jsonl"

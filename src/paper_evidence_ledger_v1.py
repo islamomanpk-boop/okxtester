@@ -107,14 +107,23 @@ def verify_ledger(path: str | Path) -> dict[str, Any]:
                 raise ValueError(f"Ledger line {line_number} has an invalid schema")
             if record["schema_version"] != SCHEMA_VERSION:
                 raise ValueError(f"Ledger line {line_number} has an unknown schema")
-            if record["sequence"] != expected_sequence:
-                raise ValueError(f"Ledger sequence break at line {line_number}")
+            if type(record["sequence"]) is not int or record["sequence"] != expected_sequence:
+                raise ValueError(f"Invalid sequence at line {line_number}")
+            if not isinstance(record["event_id"], str) or not record["event_id"].strip():
+                raise ValueError(f"Invalid event_id at line {line_number}")
+            if not isinstance(record["event_type"], str) or not record["event_type"].strip():
+                raise ValueError(f"Invalid event_type at line {line_number}")
+            if record["event_type"] not in ALLOWED_EVENT_TYPES:
+                raise ValueError(f"Unknown event type at line {line_number}")
+            instrument = record["instrument"]
+            if instrument is not None and (
+                not isinstance(instrument, str) or not instrument.strip()
+            ):
+                raise ValueError(f"Invalid instrument at line {line_number}")
             if record["previous_hash"] != previous_hash:
                 raise ValueError(f"Ledger hash-chain break at line {line_number}")
             if record["event_id"] in event_ids:
                 raise ValueError(f"Duplicate event_id at line {line_number}")
-            if record["event_type"] not in ALLOWED_EVENT_TYPES:
-                raise ValueError(f"Unknown event type at line {line_number}")
             if not isinstance(record["payload"], dict):
                 raise ValueError(f"Invalid payload at line {line_number}")
 

@@ -18,17 +18,18 @@
 
 ## Validation
 
-GitHub Actions push run: [47059071685](https://github.com/islamomanpk-boop/okxtester/actions/runs/47059071685)  
-Pull-request run: [47059081554](https://github.com/islamomanpk-boop/okxtester/actions/runs/47059081554)  
-Code/test head: `617b615b5a53bfc367755b4d6e183869fa686ccd`
+GitHub Actions PR validation run (61 tests, five suites): [47094625320](https://github.com/islamomanpk-boop/okxtester/actions/runs/47094625320)
+Code/test head: `d27d6f6981dc1c07d28cab9cbd19ad9689b8f4b2`
 
 - Python compilation passed.
-- Compactor tests: 20 passed.
+- Compactor tests: 22 passed.
 - Checkpoint tests: 2 passed.
 - Ledger tests: 19 passed.
 - Batch recovery tests: 9 passed.
-- Total: **50 tests passed** across the four focused suites.
-- The same four focused suites passed on the isolated VPS worktree; this does not establish real power-loss durability.
+- Market capture tests: 9 passed.
+- Total: **61 tests passed** across five focused suites.
+- After the local Ledger validation hardening and regression test (not included in the recorded CI head), all five focused suites passed on the isolated VPS worktree: **62 tests**. This is local VPS evidence, not GitHub Actions evidence; it does not establish real power-loss durability.
+- Bounded target-host checks passed for file fsync, directory fsync, and cross-process flock. ENOSPC behavior was not tested.
 
 Fault-injection coverage includes interruption after pre-checkpoint persistence, after preparation, after each event append in the two-event test batch, after all appends, after ledger verification, after in-memory commit, and during each checkpoint persistence boundary. Tests also cover idempotent replay, refusal to overwrite an unresolved checkpoint, preservation of a damaged ledger, a successful short-write retry, a failed partial append that remains detectably torn and disables further writes through the same writer instance, and storage-ceiling pause/resume without duplicate rows.
 
@@ -43,4 +44,4 @@ Fault-injection coverage includes interruption after pre-checkpoint persistence,
 
 ## Decision
 
-This is a successful isolated engineering test slice only. Keep PR #14 Draft and unmerged. Keep all capture automation disconnected. The next safe work is a bounded target-host durability and lock-behavior validation (including ENOSPC behavior where safely reproducible), followed by independent review before any collector integration proposal.
+This is a successful isolated engineering test slice only. Keep PR #14 Draft and unmerged. Keep all capture automation disconnected. The next safe work is independent review of the updated evidence and remaining durability gaps. ENOSPC behavior remains untested. Do not propose collector integration until that review is complete.
