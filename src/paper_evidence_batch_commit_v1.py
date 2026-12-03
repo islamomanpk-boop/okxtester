@@ -15,7 +15,7 @@ from paper_compactor_checkpoint_v1 import (
     restore_compactor_checkpoint,
     save_compactor_checkpoint,
 )
-from paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger
+from paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger, _normalise_utc
 
 
 FaultHook = Callable[[str], None]
@@ -57,8 +57,8 @@ def _append_and_verify(
         record = verified_ledger._records_by_id.get(event["event_id"])
         expected = {
             "event_type": event["event_type"],
-            "event_time_utc": event["event_time_utc"],
-            "received_at_utc": event["received_at_utc"],
+            "event_time_utc": _normalise_utc(event["event_time_utc"], "event_time_utc"),
+            "received_at_utc": _normalise_utc(event["received_at_utc"], "received_at_utc"),
             "instrument": event["instrument"],
             "payload": event["payload"],
         }
