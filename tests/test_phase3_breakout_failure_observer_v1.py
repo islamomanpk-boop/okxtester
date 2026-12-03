@@ -196,6 +196,44 @@ def test_expanding_prior_warmup_preserves_raw_crossing_without_eligibility():
     assert events[0]["causal_cohort_label"] == "THRESHOLD_WARMUP"
 
 
+def test_missing_regime_metrics_are_allowed_only_for_threshold_warmup():
+    observer = BreakoutContinuationObserver("SOL")
+    warmup = context(SNAPSHOT_MS)
+    warmup["efficiency"] = None
+    warmup["overlap"] = None
+    warmup["threshold_p25"] = None
+    warmup["threshold_p40"] = None
+    warmup["threshold_prior_observation_count"] = 0
+    warmup["threshold_calibration_start_ts_ms"] = None
+    warmup["threshold_calibration_end_ts_ms"] = None
+
+    observer.observe(bar(SNAPSHOT_MS, close=90), warmup)
+    events = observer.observe(
+        bar(SNAPSHOT_MS + FIFTEEN_MIN_MS, close=89.9), warmup
+    )
+    assert len(events) == 1
+    event = events[0]
+    assert event["event_type"] == "RAW_BREAKOUT_CROSSING"
+    assert event["efficiency"] is None
+    assert event["overlap"] is None
+    assert event["regime_eligible"] is False
+    assert event["threshold_mature"] is False
+    assert event["broad_eligible"] is False
+    assert event["strict_eligible"] is False
+    assert event["causal_cohort_label"] == "THRESHOLD_WARMUP"
+
+    one_missing = context(SNAPSHOT_MS)
+    one_missing["efficiency"] = None
+    with pytest.raises(ValueError, match="jointly present or jointly absent"):
+        BreakoutContinuationObserver("SOL").observe(bar(SNAPSHOT_MS, close=100), one_missing)
+
+    mature_missing = context(SNAPSHOT_MS)
+    mature_missing["efficiency"] = None
+    mature_missing["overlap"] = None
+    with pytest.raises(ValueError, match="mature context requires efficiency and overlap"):
+        BreakoutContinuationObserver("SOL").observe(bar(SNAPSHOT_MS, close=100), mature_missing)
+
+
 def test_regime_ineligible_crossing_is_preserved_and_separately_classified():
     observer = BreakoutContinuationObserver("BTC")
     ctx = context(SNAPSHOT_MS)
