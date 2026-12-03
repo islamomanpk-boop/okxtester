@@ -8,9 +8,12 @@ on:
       - 'src/okx_paper_event_compactor_v1.py'
       - 'src/paper_compactor_checkpoint_v1.py'
       - 'src/paper_evidence_batch_commit_v1.py'
+      - 'src/paper_evidence_ledger_v1.py'
+      - 'tests/test_paper_evidence_ledger_v1.py'
       - 'tests/test_okx_paper_event_compactor_v1.py'
       - 'tests/test_paper_compactor_checkpoint_v1.py'
       - 'tests/test_paper_evidence_batch_commit_v1.py'
+      - 'tests/test_paper_evidence_ledger_v1.py'
       - '.github/workflows/phase3-evidence-deterministic-batch-tests.yml'
   pull_request:
     branches:
