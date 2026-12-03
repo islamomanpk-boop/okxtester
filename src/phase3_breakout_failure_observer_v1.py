@@ -157,8 +157,12 @@ class BreakoutContinuationObserver:
             raise ValueError("source SHA-256 manifest identity is invalid")
         if not isinstance(source_paths, list) or not source_paths or any(not isinstance(x, str) or not x.strip() for x in source_paths):
             raise ValueError("source file provenance paths are required")
-        if efficiency is not None and (not 0 <= efficiency <= 1 or not 0 <= overlap <= 1):
-            raise ValueError("efficiency and overlap must be within [0, 1]")
+        # The accepted historical breakout context computes efficiency as a
+        # compounded 12-bar return divided by summed absolute simple returns.
+        # That legacy measure can legitimately exceed 1; preserve it exactly.
+        # Overlap remains a bounded ratio, while efficiency must be non-negative.
+        if efficiency is not None and (efficiency < 0 or not 0 <= overlap <= 1):
+            raise ValueError("efficiency must be non-negative and overlap within [0, 1]")
         return {
             "snapshot_ms": snapshot, "snapshot_next_available_ts_ms": next_snapshot,
             "upper": upper, "lower": lower,

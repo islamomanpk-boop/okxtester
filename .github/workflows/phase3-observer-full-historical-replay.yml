@@ -1,0 +1,93 @@
+name: Phase 3 Observer Full Historical Replay
+
+on:
+  push:
+    branches:
+      - phase3-observer-historical-replay
+  pull_request:
+    branches:
+      - phase3-breakout-warmup-null-metrics-fix
+    paths:
+      - "research/phase3_observer_historical_replay_v1.py"
+      - "src/phase3_breakout_failure_observer_v1.py"
+      - "research/phase3_g0_04_causal_breakout_reconstruction_v1.py"
+      - ".github/workflows/phase3-observer-full-historical-replay.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: phase3-observer-full-historical-replay
+  cancel-in-progress: false
+
+jobs:
+  historical-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout proposed replay branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download and verify accepted G0-04 artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=15087542445
+          source_run_id=45756061179
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${source_run_id}/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select(.id == 15087542445 and .name == "phase3-g0-04-causal-reconstruction-45756061179" and .expired == false)] | length == 1' \
+            | grep -qx true
+          curl --fail --location --retry 3 \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}/zip" \
+            --output g004_artifact.zip
+          printf '%s  %s\n' \
+            "ef6204b546b49880675514ff76b4f6cb86e2821ba2b0d1d5412549927388f0a1" \
+            "g004_artifact.zip" | sha256sum --check -
+          mkdir -p g004_artifact
+          unzip -q g004_artifact.zip -d g004_artifact
+          rm g004_artifact.zip
+      - name: Install exact G0-04 numerical library versions
+        run: |
+          set -euo pipefail
+          readarray -t versions < <(python - <<'PY'
+          import json
+          from pathlib import Path
+          matches = list(Path("g004_artifact").rglob("run_metadata.json"))
+          if len(matches) != 1:
+              raise SystemExit(f"expected one frozen run_metadata.json, found {len(matches)}")
+          meta = json.loads(matches[0].read_text())
+          print(meta["numpy"])
+          print(meta["pandas"])
+          PY
+          )
+          python -m pip install --disable-pip-version-check "numpy==${versions[0]}" "pandas==${versions[1]}" pytest
+      - name: Compile and run observer unit regression suite
+        run: |
+          python -m py_compile \
+            research/phase3_g0_04_causal_breakout_reconstruction_v1.py \
+            research/phase3_observer_historical_replay_v1.py \
+            src/phase3_breakout_failure_observer_v1.py
+          python -m pytest -q tests/test_phase3_breakout_failure_observer_v1.py
+      - name: Run five-asset full historical observer replay
+        run: |
+          python research/phase3_observer_historical_replay_v1.py \
+            --repo-root . \
+            --output-dir observer_historical_replay_output \
+            --g004-artifact-dir g004_artifact
+      - name: Upload immutable replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-observer-full-historical-replay-${{ github.run_id }}
+          path: observer_historical_replay_output/
+          if-no-files-found: warn
+          retention-days: 30
