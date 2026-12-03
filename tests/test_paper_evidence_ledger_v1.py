@@ -140,6 +140,16 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
             self.assertEqual(replay, original)
             self.assertEqual(verify_ledger(path)["rows"], 1)
 
+    def test_append_rejects_explicit_empty_event_id_without_mutating_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            with self.assertRaisesRegex(ValueError, "event_id must be a non-empty string"):
+                ledger.append("heartbeat", {"status": "ok"}, event_id="")
+            self.assertFalse(path.exists())
+            self.assertEqual(ledger.sequence, 1)
+            self.assertEqual(ledger.previous_hash, GENESIS_HASH)
+
     def test_duplicate_event_id_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "events.jsonl"
