@@ -263,6 +263,14 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 verify_ledger(path)
             self.assertEqual(path.read_bytes(), damaged_bytes)
+            with self.assertRaisesRegex(RuntimeError, "disabled after an append/fsync failure"):
+                ledger.append(
+                    "heartbeat", {"status": "must-not-append-after-failure"},
+                    event_time_utc="2026-12-01T08:00:02Z",
+                    received_at_utc="2026-12-01T08:00:03Z",
+                    event_id="partial-write-2",
+                )
+            self.assertEqual(path.read_bytes(), damaged_bytes)
 
 
     def test_tampering_is_detected(self):
