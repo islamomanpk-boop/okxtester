@@ -12,14 +12,14 @@
 - `recover_pending_batch()` restores the last durable checkpoint and repeats the same deterministic batch. Already appended records are accepted only through exact semantic idempotent replay.
 - A new transaction refuses to overwrite an existing checkpoint that still contains pending ticker or trade buckets. The caller must recover that batch first.
 - Checkpoint persistence now exposes optional fault-injection hooks after temporary-file write, file fsync, atomic replace, and directory fsync. Default behavior remains unchanged when no hook is supplied.
-- Ledger append now loops until the complete JSONL record is written, handling legitimate short writes and interrupted system calls before fsync.
+- Ledger append now loops until the complete JSONL record is written, handling legitimate short writes and interrupted system calls before fsync. If a write or fsync then fails, that ledger writer instance is disabled so callers cannot append behind a potentially torn tail.
 - Batch commit and recovery accept an optional maximum ledger byte size. If the ceiling is reached partway through a batch, the durable pre-batch checkpoint remains available; after capacity is increased, recovery replays already-written events idempotently and appends the remainder.
 - Damaged or torn ledger files are rejected by normal ledger verification. Recovery does not truncate, rewrite, repair, or append to a damaged ledger.
 
 ## Validation
 
-GitHub Actions run: [47042714864](https://github.com/islamomanpk-boop/okxtester/actions/runs/47042714864)  
-Head commit: `547f97d1de4417e769a9a94d9ad8fb12a68dabfd`
+GitHub Actions run: [47042873933](https://github.com/islamomanpk-boop/okxtester/actions/runs/47042873933)  
+Code/test head: `a4eb61c196defe35f64c2ee08f1d2ced24bba1bc`
 
 - Python compilation passed.
 - Compactor tests: 20 passed.
@@ -28,7 +28,7 @@ Head commit: `547f97d1de4417e769a9a94d9ad8fb12a68dabfd`
 - Batch recovery tests: 7 passed.
 - Total: **48 tests passed** across the four focused suites.
 
-Fault-injection coverage includes interruption after pre-checkpoint persistence, after preparation, after each event append in the two-event test batch, after all appends, after ledger verification, after in-memory commit, and during each checkpoint persistence boundary. Tests also cover idempotent replay, refusal to overwrite an unresolved checkpoint, preservation of a damaged ledger, a successful short-write retry, a failed partial append that remains detectably torn, and storage-ceiling pause/resume without duplicate rows.
+Fault-injection coverage includes interruption after pre-checkpoint persistence, after preparation, after each event append in the two-event test batch, after all appends, after ledger verification, after in-memory commit, and during each checkpoint persistence boundary. Tests also cover idempotent replay, refusal to overwrite an unresolved checkpoint, preservation of a damaged ledger, a successful short-write retry, a failed partial append that remains detectably torn and disables further writes through the same writer instance, and storage-ceiling pause/resume without duplicate rows.
 
 ## Explicit limitations — still not accepted for operational use
 
