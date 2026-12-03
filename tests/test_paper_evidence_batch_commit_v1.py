@@ -125,5 +125,28 @@ class PaperEvidenceBatchCommitTests(unittest.TestCase):
             self.assertEqual(first["head_hash"], second["head_hash"])
 
 
+    def test_unresolved_checkpoint_cannot_be_overwritten_by_new_batch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger = root / "events.jsonl"
+            state = root / "state.json"
+
+            def interrupt(stage):
+                if stage == "after_append_1":
+                    raise RuntimeError("simulated process stop")
+
+            with self.assertRaises(RuntimeError):
+                commit_current_batch(
+                    populated_compactor(), ledger, state, fault_hook=interrupt
+                )
+            before = state.read_bytes()
+            with self.assertRaisesRegex(RuntimeError, "unresolved pending checkpoint"):
+                commit_current_batch(populated_compactor(), ledger, state)
+            self.assertEqual(state.read_bytes(), before)
+            result = recover_pending_batch(ledger, state)
+            self.assertEqual(result["events_expected"], 2)
+            self.assertEqual(verify_ledger(ledger)["rows"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
