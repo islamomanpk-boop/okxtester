@@ -84,3 +84,20 @@ The canonical 2026-11-30 Gate 0 addendum was checked against the cited supportin
 - The G0-09 public documentation of available trigger types does not identify the trigger selected for a particular historical account stop.
 
 This source crosswalk confirms that the open Gate 0 items are evidence/provenance limitations, not missing work that can be solved by rerunning the same broad audits. The next plan must distinguish (a) evidence that can only be improved prospectively, (b) historical/account-specific evidence that is unavailable without a separately authorized source, and (c) limitations that may remain accepted for a narrower prospective system. No Gate status changes.
+
+
+## 9. Collector recovery implementation readiness — 2026-12-03
+
+A later source/CI check resolves one validation item that was still pending in the 2026-12-02 audit:
+
+- `PaperEvidenceLedger.append_idempotent()` exists as a separate ledger primitive.
+- Tests cover exact same-process replay, changed-content conflict without file mutation, and replay after reopening the ledger.
+- GitHub Actions run [46933579617](https://github.com/islamomanpk-boop/okxtester/actions/runs/46933579617) passed the `ledger-tests` job, including compilation and the paper-evidence unittest discovery.
+- This validates the isolated ledger primitive only. It does not establish compactor batch recovery because the collector still uses ordinary append and compactor outputs do not yet carry deterministic stable IDs.
+
+A design-only implementation plan is now recorded at:
+`docs/research_checkpoints/2026-12-03_paper_evidence_batch_commit_implementation_plan_v1.md`.
+
+The smallest next code change, if started on a separately reviewed branch, is a pure non-destructive deterministic batch-preparation API with tests. Keep existing `flush()` unchanged. Do not connect checkpoint writes to the collector until the later idempotent batch-commit and crash-injection suite is complete.
+
+**R0 disposition:** initial evidence and provenance reconciliation is complete. The next justified engineering work is the isolated batch-preparation slice described above. Continuous capture remains blocked, all Gate 0 statuses remain unchanged, and paper-order/strategy testing remains unauthorized.
