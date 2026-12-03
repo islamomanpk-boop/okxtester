@@ -46,3 +46,4 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_okx_paper_event_compactor_v1.py' -v
           python -m unittest discover -s tests -p 'test_paper_compactor_checkpoint_v1.py' -v
+          python -m unittest discover -s tests -p 'test_paper_evidence_ledger_v1.py' -v
