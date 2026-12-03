@@ -18,22 +18,22 @@
 
 ## Validation
 
-GitHub Actions run: [47042873933](https://github.com/islamomanpk-boop/okxtester/actions/runs/47042873933)  
-Code/test head: `a4eb61c196defe35f64c2ee08f1d2ced24bba1bc`
+GitHub Actions push run: [47043353199](https://github.com/islamomanpk-boop/okxtester/actions/runs/47043353199)  
+Pull-request run: [47043359735](https://github.com/islamomanpk-boop/okxtester/actions/runs/47043359735)  
+Code/test head: `450de061f7b42161d350dcb07d0b793053c7240f`
 
 - Python compilation passed.
 - Compactor tests: 20 passed.
 - Checkpoint tests: 2 passed.
 - Ledger tests: 19 passed.
-- Batch recovery tests: 7 passed.
-- Total: **48 tests passed** across the four focused suites.
+- Batch recovery tests: 8 passed.
+- Total: **49 tests passed** across the four focused suites.
 
 Fault-injection coverage includes interruption after pre-checkpoint persistence, after preparation, after each event append in the two-event test batch, after all appends, after ledger verification, after in-memory commit, and during each checkpoint persistence boundary. Tests also cover idempotent replay, refusal to overwrite an unresolved checkpoint, preservation of a damaged ledger, a successful short-write retry, a failed partial append that remains detectably torn and disables further writes through the same writer instance, and storage-ceiling pause/resume without duplicate rows.
 
 ## Explicit limitations — still not accepted for operational use
 
-- The coordinator is not wired into `capture()` or any scheduled/persistent service. It shares the lock filename/protocol with `DailyLedgerRouter`, but no live collector integration is enabled.
-- The coordinator now acquires the same non-blocking `.paper-evidence.lock` file used by `DailyLedgerRouter`, and refuses to proceed if another writer already holds it. A focused test verifies both commit and recovery fail closed while the lock is held. The coordinator is still not called from `capture()`; there is no collector integration.
+- The coordinator now acquires the same non-blocking `.paper-evidence.lock` file used by `DailyLedgerRouter`, and refuses to proceed if another writer already holds it. A focused test verifies both commit and recovery fail closed while the lock is held. The coordinator is not called from `capture()` or any scheduled/persistent service; no live collector integration is enabled.
 - A hard interruption after the OS has written only part of a JSONL record still leaves a torn tail. This is deliberately detected and preserved; no automatic truncation or repair is attempted.
 - Storage-ceiling interruption/resume is tested at the application append boundary, but actual disk-full behavior, filesystem-specific ENOSPC semantics, and partial sector/page writes are not simulated.
 - Cross-session OKX trade replay semantics and target-filesystem fsync/flock durability remain unvalidated.
@@ -42,4 +42,4 @@ Fault-injection coverage includes interruption after pre-checkpoint persistence,
 
 ## Decision
 
-This is a successful isolated engineering test slice only. Keep PR #14 Draft and unmerged. Keep all capture automation disconnected. The next safe work is a separate bounded audit/test slice for append short-write/torn-tail behavior and storage-limit interruption, followed by independent review before any collector integration proposal.
+This is a successful isolated engineering test slice only. Keep PR #14 Draft and unmerged. Keep all capture automation disconnected. The next safe work is a bounded target-host durability and lock-behavior validation (including ENOSPC behavior where safely reproducible), followed by independent review before any collector integration proposal.
