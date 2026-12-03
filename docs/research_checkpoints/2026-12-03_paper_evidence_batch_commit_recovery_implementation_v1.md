@@ -12,28 +12,30 @@
 - `recover_pending_batch()` restores the last durable checkpoint and repeats the same deterministic batch. Already appended records are accepted only through exact semantic idempotent replay.
 - A new transaction refuses to overwrite an existing checkpoint that still contains pending ticker or trade buckets. The caller must recover that batch first.
 - Checkpoint persistence now exposes optional fault-injection hooks after temporary-file write, file fsync, atomic replace, and directory fsync. Default behavior remains unchanged when no hook is supplied.
+- Ledger append now loops until the complete JSONL record is written, handling legitimate short writes and interrupted system calls before fsync.
+- Batch commit and recovery accept an optional maximum ledger byte size. If the ceiling is reached partway through a batch, the durable pre-batch checkpoint remains available; after capacity is increased, recovery replays already-written events idempotently and appends the remainder.
 - Damaged or torn ledger files are rejected by normal ledger verification. Recovery does not truncate, rewrite, repair, or append to a damaged ledger.
 
 ## Validation
 
-GitHub Actions run: [47040909689](https://github.com/islamomanpk-boop/okxtester/actions/runs/47040909689)  
-Head commit: `90123ffe8dc6eb162c9907b001cef234d799f3c6`
+GitHub Actions run: [47042714864](https://github.com/islamomanpk-boop/okxtester/actions/runs/47042714864)  
+Head commit: `547f97d1de4417e769a9a94d9ad8fb12a68dabfd`
 
 - Python compilation passed.
 - Compactor tests: 20 passed.
 - Checkpoint tests: 2 passed.
-- Ledger tests: 17 passed.
-- Batch recovery tests: 6 passed.
-- Total: **45 tests passed** across the four focused suites.
+- Ledger tests: 19 passed.
+- Batch recovery tests: 7 passed.
+- Total: **48 tests passed** across the four focused suites.
 
-Fault-injection coverage includes interruption after pre-checkpoint persistence, after preparation, after each event append in the two-event test batch, after all appends, after ledger verification, after in-memory commit, and during each checkpoint persistence boundary. Tests also cover idempotent replay, refusal to overwrite an unresolved checkpoint, and preservation of a damaged ledger.
+Fault-injection coverage includes interruption after pre-checkpoint persistence, after preparation, after each event append in the two-event test batch, after all appends, after ledger verification, after in-memory commit, and during each checkpoint persistence boundary. Tests also cover idempotent replay, refusal to overwrite an unresolved checkpoint, preservation of a damaged ledger, a successful short-write retry, a failed partial append that remains detectably torn, and storage-ceiling pause/resume without duplicate rows.
 
 ## Explicit limitations — still not accepted for operational use
 
 - The coordinator is not wired into `capture()`, `DailyLedgerRouter`, or any scheduled/persistent service.
 - The coordinator assumes the caller already holds the existing exclusive evidence-directory writer lock. The lock and coordinator have not been integrated or tested together.
-- Actual short-write/process-kill injection inside the JSONL append syscall is not yet covered. A damaged tail is tested for fail-closed preservation, not repaired.
-- Partial-batch storage-ceiling exhaustion and resume policy are not yet tested.
+- A hard interruption after the OS has written only part of a JSONL record still leaves a torn tail. This is deliberately detected and preserved; no automatic truncation or repair is attempted.
+- Storage-ceiling interruption/resume is tested at the application append boundary, but actual disk-full behavior, filesystem-specific ENOSPC semantics, and partial sector/page writes are not simulated.
 - Cross-session OKX trade replay semantics and target-filesystem fsync/flock durability remain unvalidated.
 - Data arriving after the last durable pre-batch checkpoint can still be lost; the capture session must report an explicit coverage gap.
 - No network capture, continuous observation, paper orders, simulated fills, PnL, or strategy testing is enabled.
