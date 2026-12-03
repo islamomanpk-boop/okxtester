@@ -1,0 +1,43 @@
+# Paper Evidence Batch Commit and Recovery — Implementation Checkpoint V1
+
+**Date:** 2026-12-03  
+**Branch:** `phase3-evidence-deterministic-batch-v1`  
+**Scope:** Isolated offline batch-commit coordinator and deterministic fault-injection tests.  
+**Disposition:** Engineering slice passes its focused CI suite. It is not connected to the collector and does not authorize capture.
+
+## Implemented
+
+- Added `src/paper_evidence_batch_commit_v1.py`.
+- `commit_current_batch()` first persists the pending compactor checkpoint, prepares a deterministic non-destructive batch, appends each event through `PaperEvidenceLedger.append_idempotent()`, verifies the complete ledger chain and every expected event, commits the in-memory batch, and only then writes the post-batch checkpoint.
+- `recover_pending_batch()` restores the last durable checkpoint and repeats the same deterministic batch. Already appended records are accepted only through exact semantic idempotent replay.
+- A new transaction refuses to overwrite an existing checkpoint that still contains pending ticker or trade buckets. The caller must recover that batch first.
+- Checkpoint persistence now exposes optional fault-injection hooks after temporary-file write, file fsync, atomic replace, and directory fsync. Default behavior remains unchanged when no hook is supplied.
+- Damaged or torn ledger files are rejected by normal ledger verification. Recovery does not truncate, rewrite, repair, or append to a damaged ledger.
+
+## Validation
+
+GitHub Actions run: [47040909689](https://github.com/islamomanpk-boop/okxtester/actions/runs/47040909689)  
+Head commit: `90123ffe8dc6eb162c9907b001cef234d799f3c6`
+
+- Python compilation passed.
+- Compactor tests: 20 passed.
+- Checkpoint tests: 2 passed.
+- Ledger tests: 17 passed.
+- Batch recovery tests: 6 passed.
+- Total: **45 tests passed** across the four focused suites.
+
+Fault-injection coverage includes interruption after pre-checkpoint persistence, after preparation, after each event append in the two-event test batch, after all appends, after ledger verification, after in-memory commit, and during each checkpoint persistence boundary. Tests also cover idempotent replay, refusal to overwrite an unresolved checkpoint, and preservation of a damaged ledger.
+
+## Explicit limitations — still not accepted for operational use
+
+- The coordinator is not wired into `capture()`, `DailyLedgerRouter`, or any scheduled/persistent service.
+- The coordinator assumes the caller already holds the existing exclusive evidence-directory writer lock. The lock and coordinator have not been integrated or tested together.
+- Actual short-write/process-kill injection inside the JSONL append syscall is not yet covered. A damaged tail is tested for fail-closed preservation, not repaired.
+- Partial-batch storage-ceiling exhaustion and resume policy are not yet tested.
+- Cross-session OKX trade replay semantics and target-filesystem fsync/flock durability remain unvalidated.
+- Data arriving after the last durable pre-batch checkpoint can still be lost; the capture session must report an explicit coverage gap.
+- No network capture, continuous observation, paper orders, simulated fills, PnL, or strategy testing is enabled.
+
+## Decision
+
+This is a successful isolated engineering test slice only. Keep PR #14 Draft and unmerged. Keep all capture automation disconnected. The next safe work is a separate bounded audit/test slice for append short-write/torn-tail behavior and storage-limit interruption, followed by independent review before any collector integration proposal.
