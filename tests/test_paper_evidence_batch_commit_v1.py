@@ -1,0 +1,129 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from okx_paper_event_compactor_v1 import MarketEventCompactor
+from paper_evidence_batch_commit_v1 import (
+    commit_current_batch,
+    recover_pending_batch,
+)
+from paper_evidence_ledger_v1 import verify_ledger
+
+
+def msg(channel, rows):
+    arg = {"channel": channel}
+    raw = json.dumps({"arg": arg, "data": rows}, sort_keys=True)
+    return {"arg": arg, "data": rows}, raw
+
+
+def populated_compactor():
+    c = MarketEventCompactor()
+    ticker, raw = msg("tickers", [{
+        "instId": "BTC-USDT-SWAP", "ts": "1796112000900", "bidPx": "99",
+    }])
+    trade, raw2 = msg("trades", [{
+        "instId": "ETH-USDT-SWAP", "tradeId": "recover-1",
+        "ts": "1796112000200", "px": "10.25", "sz": "2", "side": "buy",
+    }])
+    c.ingest(ticker, raw, "2026-12-01T08:00:01Z")
+    c.ingest(trade, raw2, "2026-12-01T08:00:02Z")
+    return c
+
+
+class PaperEvidenceBatchCommitTests(unittest.TestCase):
+    def test_normal_batch_commits_and_advances_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = commit_current_batch(
+                populated_compactor(), root / "events.jsonl", root / "state.json"
+            )
+            self.assertEqual(result["events_expected"], 2)
+            self.assertEqual(verify_ledger(root / "events.jsonl")["rows"], 2)
+            recovered = recover_pending_batch(root / "events.jsonl", root / "state.json")
+            self.assertEqual(recovered["events_expected"], 0)
+            self.assertEqual(verify_ledger(root / "events.jsonl")["rows"], 2)
+
+    def test_replay_after_each_append_boundary_has_no_duplicates(self):
+        for stop_stage in ("after_prepare", "after_append_1", "after_append_2",
+                           "after_all_appends", "after_ledger_verify",
+                           "after_compactor_commit"):
+            with self.subTest(stop_stage=stop_stage), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                def fail(stage):
+                    if stage == stop_stage:
+                        raise RuntimeError("injected interruption")
+                with self.assertRaisesRegex(RuntimeError, "injected interruption"):
+                    commit_current_batch(
+                        populated_compactor(), root / "events.jsonl",
+                        root / "state.json", fault_hook=fail,
+                    )
+                result = recover_pending_batch(
+                    root / "events.jsonl", root / "state.json"
+                )
+                self.assertEqual(result["events_expected"], 2)
+                self.assertEqual(verify_ledger(root / "events.jsonl")["rows"], 2)
+
+    def test_checkpoint_write_failure_boundaries_recover(self):
+        stages = (
+            "pre_after_temp_write", "pre_after_file_fsync",
+            "pre_after_replace", "pre_after_directory_fsync",
+            "post_after_temp_write", "post_after_file_fsync",
+            "post_after_replace", "post_after_directory_fsync",
+        )
+        for stop_stage in stages:
+            with self.subTest(stop_stage=stop_stage), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                def fail(stage):
+                    if stage == stop_stage:
+                        raise RuntimeError("injected checkpoint interruption")
+                with self.assertRaisesRegex(RuntimeError, "injected checkpoint interruption"):
+                    commit_current_batch(
+                        populated_compactor(), root / "events.jsonl",
+                        root / "state.json", fault_hook=fail,
+                    )
+                # A failed pre-checkpoint write may leave no valid checkpoint.
+                # A failed post-checkpoint write leaves either the pre-state or
+                # the post-state; both are safe to replay or confirm.
+                state = root / "state.json"
+                if state.exists():
+                    result = recover_pending_batch(
+                        root / "events.jsonl", state
+                    )
+                    self.assertIn(result["events_expected"], (0, 2))
+                self.assertTrue(verify_ledger(root / "events.jsonl")["valid"])
+                self.assertLessEqual(verify_ledger(root / "events.jsonl")["rows"], 2)
+
+    def test_damaged_ledger_is_preserved_and_recovery_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state = root / "state.json"
+            ledger = root / "events.jsonl"
+            commit_current_batch(populated_compactor(), ledger, state)
+            original = ledger.read_bytes() + b'{"torn":'
+            ledger.write_bytes(original)
+            before = ledger.read_bytes()
+            with self.assertRaises(ValueError):
+                recover_pending_batch(ledger, state)
+            self.assertEqual(ledger.read_bytes(), before)
+
+    def test_prepared_batch_replay_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def stop_after_all(stage):
+                if stage == "after_all_appends":
+                    raise RuntimeError("stop")
+            with self.assertRaises(RuntimeError):
+                commit_current_batch(
+                    populated_compactor(), root / "events.jsonl",
+                    root / "state.json", fault_hook=stop_after_all,
+                )
+            first = verify_ledger(root / "events.jsonl")
+            recover_pending_batch(root / "events.jsonl", root / "state.json")
+            second = verify_ledger(root / "events.jsonl")
+            self.assertEqual(first["rows"], second["rows"])
+            self.assertEqual(first["head_hash"], second["head_hash"])
+
+
+if __name__ == "__main__":
+    unittest.main()
