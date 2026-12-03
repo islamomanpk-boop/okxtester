@@ -1627,7 +1627,7 @@ class G005SourceAuditTests(unittest.TestCase):
         )
 
     def test_unselected_breakout_has_no_historical_cohort_membership(self):
-        self.assertEqual(historical_membership_label("false", set()), "NONE")
+        self.assertEqual(historical_membership_label("false", set()), "")
 
     def test_historical_selected_flag_must_match_cohort_membership(self):
         with self.assertRaisesRegex(RuntimeError, "disagrees"):
