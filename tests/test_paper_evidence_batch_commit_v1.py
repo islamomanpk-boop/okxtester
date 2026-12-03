@@ -114,7 +114,7 @@ class PaperEvidenceBatchCommitTests(unittest.TestCase):
             checkpoint_path = root / "state.json"
             with self.assertRaisesRegex(ValueError, "exceed the configured"):
                 commit_current_batch(
-                    compactor, ledger_path, checkpoint_path,
+                    populated_compactor(), ledger_path, checkpoint_path,
                     max_file_bytes=one_row_limit,
                 )
             partial = verify_ledger(ledger_path)
