@@ -256,7 +256,13 @@ class PaperEvidenceLedger:
                 self._append_failed = True
                 raise
         finally:
-            os.close(fd)
+            try:
+                os.close(fd)
+            except Exception:
+                # A close failure leaves append durability uncertain. Fail closed
+                # rather than allowing this writer instance to append again.
+                self._append_failed = True
+                raise
 
         self._event_ids.add(identifier)
         self._records_by_id[identifier] = record
