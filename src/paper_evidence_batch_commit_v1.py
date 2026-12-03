@@ -7,6 +7,8 @@ checkpoint has been durably replaced.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+import fcntl
 from pathlib import Path
 from typing import Any, Callable
 
@@ -19,6 +21,29 @@ from paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger, _normal
 
 
 FaultHook = Callable[[str], None]
+
+@contextmanager
+def _exclusive_evidence_writer_lock(ledger_path: str | Path):
+    """Share the collector's directory lock; never run two writers together."""
+    directory = Path(ledger_path).parent
+    directory.mkdir(parents=True, exist_ok=True)
+    lock_path = directory / ".paper-evidence.lock"
+    handle = lock_path.open("a+")
+    try:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(
+                "evidence directory already has an active writer"
+            ) from exc
+        yield
+    finally:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        finally:
+            handle.close()
+
+
 
 
 def _hit(hook: FaultHook | None, stage: str) -> None:
@@ -93,7 +118,7 @@ def _append_and_verify(
     }
 
 
-def commit_current_batch(
+def _commit_current_batch_unlocked(
     compactor: MarketEventCompactor,
     ledger_path: str | Path,
     checkpoint_path: str | Path,
@@ -131,7 +156,23 @@ def commit_current_batch(
     )
 
 
-def recover_pending_batch(
+def commit_current_batch(
+    compactor: MarketEventCompactor,
+    ledger_path: str | Path,
+    checkpoint_path: str | Path,
+    *,
+    fault_hook: FaultHook | None = None,
+    max_file_bytes: int | None = None,
+) -> dict[str, Any]:
+    """Commit a batch while holding the same exclusive lock as the collector."""
+    with _exclusive_evidence_writer_lock(ledger_path):
+        return _commit_current_batch_unlocked(
+            compactor, ledger_path, checkpoint_path,
+            fault_hook=fault_hook, max_file_bytes=max_file_bytes,
+        )
+
+
+def _recover_pending_batch_unlocked(
     ledger_path: str | Path,
     checkpoint_path: str | Path,
     *,
@@ -151,3 +192,22 @@ def recover_pending_batch(
         restored, ledger_path, checkpoint_path, fault_hook=fault_hook,
         max_file_bytes=max_file_bytes,
     )
+
+
+def recover_pending_batch(
+    ledger_path: str | Path,
+    checkpoint_path: str | Path,
+    *,
+    max_pending_buckets: int = 50_000,
+    max_tracked_trade_ids: int = 250_000,
+    fault_hook: FaultHook | None = None,
+    max_file_bytes: int | None = None,
+) -> dict[str, Any]:
+    """Recover a batch while holding the same exclusive lock as the collector."""
+    with _exclusive_evidence_writer_lock(ledger_path):
+        return _recover_pending_batch_unlocked(
+            ledger_path, checkpoint_path,
+            max_pending_buckets=max_pending_buckets,
+            max_tracked_trade_ids=max_tracked_trade_ids,
+            fault_hook=fault_hook, max_file_bytes=max_file_bytes,
+        )
