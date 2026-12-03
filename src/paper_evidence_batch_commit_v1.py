@@ -104,6 +104,18 @@ def commit_current_batch(
     If this function is interrupted, recover with recover_pending_batch() rather
     than starting a new transaction from an in-memory state.
     """
+    checkpoint_file = Path(checkpoint_path)
+    if checkpoint_file.exists():
+        prior = MarketEventCompactor(
+            max_pending_buckets=compactor.max_pending_buckets,
+            max_tracked_trade_ids=compactor.max_tracked_trade_ids,
+        )
+        restore_compactor_checkpoint(checkpoint_file, prior)
+        prior_state = prior.export_checkpoint()
+        if prior_state["tickers"] or prior_state["trades"]:
+            raise RuntimeError(
+                "an unresolved pending checkpoint exists; recover it before starting a new batch"
+            )
     save_compactor_checkpoint(
         checkpoint_path,
         compactor,
