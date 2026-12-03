@@ -34,7 +34,7 @@ def save_compactor_checkpoint(
         separators=(",", ":"),
         ensure_ascii=False,
         allow_nan=False,
-    ).encode("utf-8") + b"\\n"
+    ).encode("utf-8") + b"\n"
     temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
     fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
@@ -65,7 +65,7 @@ def restore_compactor_checkpoint(path: str | Path, compactor: MarketEventCompact
     source = Path(path)
     try:
         raw = source.read_bytes()
-        if not raw.endswith(b"\\n"):
+        if not raw.endswith(b"\n"):
             raise ValueError("checkpoint file has an incomplete trailing record")
         payload: Any = json.loads(raw)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
