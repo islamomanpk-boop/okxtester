@@ -32,8 +32,8 @@ Fault-injection coverage includes interruption after pre-checkpoint persistence,
 
 ## Explicit limitations — still not accepted for operational use
 
-- The coordinator is not wired into `capture()`, `DailyLedgerRouter`, or any scheduled/persistent service.
-- The coordinator assumes the caller already holds the existing exclusive evidence-directory writer lock. The lock and coordinator have not been integrated or tested together.
+- The coordinator is not wired into `capture()` or any scheduled/persistent service. It shares the lock filename/protocol with `DailyLedgerRouter`, but no live collector integration is enabled.
+- The coordinator now acquires the same non-blocking `.paper-evidence.lock` file used by `DailyLedgerRouter`, and refuses to proceed if another writer already holds it. A focused test verifies both commit and recovery fail closed while the lock is held. The coordinator is still not called from `capture()`; there is no collector integration.
 - A hard interruption after the OS has written only part of a JSONL record still leaves a torn tail. This is deliberately detected and preserved; no automatic truncation or repair is attempted.
 - Storage-ceiling interruption/resume is tested at the application append boundary, but actual disk-full behavior, filesystem-specific ENOSPC semantics, and partial sector/page writes are not simulated.
 - Cross-session OKX trade replay semantics and target-filesystem fsync/flock durability remain unvalidated.
