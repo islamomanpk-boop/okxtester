@@ -227,9 +227,15 @@ class PaperEvidenceLedger:
             flags |= os.O_NOFOLLOW
         fd = os.open(self.path, flags, 0o600)
         try:
-            written = os.write(fd, line)
-            if written != len(line):
-                raise OSError("Short write while appending evidence event")
+            remaining = memoryview(line)
+            while remaining:
+                try:
+                    written = os.write(fd, remaining)
+                except InterruptedError:
+                    continue
+                if written <= 0:
+                    raise OSError("Zero-byte write while appending evidence event")
+                remaining = remaining[written:]
             os.fsync(fd)
         finally:
             os.close(fd)
