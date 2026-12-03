@@ -204,7 +204,7 @@ class PaperEvidenceLedger:
             if payload.get("live_order_id") or payload.get("exchange_order_id"):
                 raise ValueError("Live/exchange order identifiers are forbidden")
 
-        identifier = event_id or str(uuid.uuid4())
+        identifier = str(uuid.uuid4()) if event_id is None else event_id
         if not isinstance(identifier, str) or not identifier.strip():
             raise ValueError("event_id must be a non-empty string")
         if identifier in self._event_ids:
