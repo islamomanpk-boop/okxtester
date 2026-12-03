@@ -138,7 +138,12 @@ def run(root,out,artifact_dir):
  reference=pd.read_csv(artifact_raw)
  minutes,input_audit,common=g004.load_sources(root)
  all_events=[]; asset_audits=[]
- from src.phase3_breakout_failure_observer_v1 import BreakoutContinuationObserver
+ observer_path=root/"src/phase3_breakout_failure_observer_v1.py"
+ observer_spec=importlib.util.spec_from_file_location("phase3_breakout_failure_observer_v1",observer_path)
+ if observer_spec is None or observer_spec.loader is None: fail("cannot load observer module by file path")
+ observer_module=importlib.util.module_from_spec(observer_spec)
+ observer_spec.loader.exec_module(observer_module)
+ BreakoutContinuationObserver=observer_module.BreakoutContinuationObserver
  for asset in ASSETS:
   events,audit=replay_asset(g004,asset,minutes[asset],BreakoutContinuationObserver)
   all_events.extend(events); asset_audits.append(audit)
