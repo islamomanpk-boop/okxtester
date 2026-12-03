@@ -42,13 +42,7 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m py_compile \\
-            src/okx_instrument_ws_monitor.py \\
-            src/paper_evidence_ledger_v1.py \\
-            src/okx_paper_market_capture_v1.py \\
-            src/okx_paper_event_compactor_v1.py \\
-            src/paper_compactor_checkpoint_v1.py \\
-            src/paper_evidence_batch_commit_v1.py
+          python -m py_compile src/okx_instrument_ws_monitor.py src/paper_evidence_ledger_v1.py src/okx_paper_market_capture_v1.py src/okx_paper_event_compactor_v1.py src/paper_compactor_checkpoint_v1.py src/paper_evidence_batch_commit_v1.py
       - name: Run focused compactor, checkpoint, ledger and recovery tests
         env:
           PYTHONPATH: src
