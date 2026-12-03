@@ -289,5 +289,99 @@ class MarketEventCompactorTests(unittest.TestCase):
                     c.ingest(msg, raw, "2026-12-01T08:00:02Z")
 
 
+    def test_prepare_batch_is_deterministic_and_non_destructive(self):
+        def build():
+            c = MarketEventCompactor()
+            ticker, ticker_raw = message("tickers", [{
+                "instId": "BTC-USDT-SWAP", "ts": "1796112000900", "bidPx": "99",
+            }])
+            trade, trade_raw = message("trades", [{
+                "instId": "ETH-USDT-SWAP", "tradeId": "stable-1",
+                "ts": "1796112000200", "px": "10.25", "sz": "2",
+                "side": "buy",
+            }])
+            c.ingest(ticker, ticker_raw, "2026-12-01T08:00:01Z")
+            c.ingest(trade, trade_raw, "2026-12-01T08:00:02Z")
+            before = c.export_checkpoint()
+            first = c.prepare_batch()
+            after = c.export_checkpoint()
+            second = c.prepare_batch()
+            self.assertEqual(before, after)
+            self.assertEqual(first, second)
+            self.assertEqual(len({e["event_id"] for e in first["events"]}), len(first["events"]))
+            self.assertTrue(all(e["event_id"].startswith("market-evidence-v1:") for e in first["events"]))
+            return c, first
+
+        c1, batch1 = build()
+        c2, batch2 = build()
+        self.assertEqual(batch1, batch2)
+        self.assertEqual(c1.counts["ticker_rows_compacted"], 0)
+        self.assertEqual(c1.counts["trade_rows_compacted"], 0)
+
+    def test_prepared_batch_freezes_ingestion_and_legacy_flush(self):
+        c = MarketEventCompactor()
+        ticker, raw = message("tickers", [{
+            "instId": "BTC-USDT-SWAP", "ts": "1796112000100", "bidPx": "10",
+        }])
+        c.ingest(ticker, raw, "2026-12-01T08:00:01Z")
+        batch = c.prepare_batch()
+        before = c.export_checkpoint()
+        with self.assertRaisesRegex(RuntimeError, "cannot ingest"):
+            c.ingest(ticker, raw, "2026-12-01T08:00:02Z")
+        with self.assertRaisesRegex(RuntimeError, "must be committed"):
+            c.flush()
+        self.assertEqual(c.export_checkpoint(), before)
+        self.assertEqual(c.prepare_batch(), batch)
+
+    def test_commit_batch_clears_exact_prepared_state_once(self):
+        c = MarketEventCompactor()
+        ticker, raw = message("tickers", [{
+            "instId": "BTC-USDT-SWAP", "ts": "1796112000100", "bidPx": "10",
+        }])
+        trade, raw2 = message("trades", [{
+            "instId": "BTC-USDT-SWAP", "tradeId": "commit-1",
+            "ts": "1796112000200", "px": "10", "sz": "2", "side": "buy",
+        }])
+        c.ingest(ticker, raw, "2026-12-01T08:00:01Z")
+        c.ingest(trade, raw2, "2026-12-01T08:00:02Z")
+        batch = c.prepare_batch()
+        with self.assertRaisesRegex(ValueError, "ID mismatch"):
+            c.commit_batch("wrong")
+        self.assertEqual(c.commit_batch(batch["batch_id"]), {
+            "ticker_rows_compacted": 1, "trade_rows_compacted": 1,
+        })
+        self.assertEqual(c.export_checkpoint()["tickers"], [])
+        self.assertEqual(c.export_checkpoint()["trades"], [])
+        self.assertEqual(c.counts["ticker_rows_compacted"], 1)
+        self.assertEqual(c.counts["trade_rows_compacted"], 1)
+        with self.assertRaisesRegex(ValueError, "no compaction batch"):
+            c.commit_batch(batch["batch_id"])
+        self.assertEqual(c.counts["ticker_rows_compacted"], 1)
+        self.assertEqual(c.counts["trade_rows_compacted"], 1)
+
+    def test_event_identity_changes_when_semantic_provenance_changes(self):
+        def batch_for(price):
+            c = MarketEventCompactor()
+            trade, raw = message("trades", [{
+                "instId": "SOL-USDT-SWAP", "tradeId": "identity-1",
+                "ts": "1796112000100", "px": price, "sz": "1", "side": "buy",
+            }])
+            c.ingest(trade, raw, "2026-12-01T08:00:01Z")
+            return c.prepare_batch()["events"][0]["event_id"]
+        self.assertNotEqual(batch_for("10"), batch_for("11"))
+
+    def test_legacy_flush_output_remains_without_stable_ids(self):
+        c = MarketEventCompactor()
+        ticker, raw = message("tickers", [{
+            "instId": "BTC-USDT-SWAP", "ts": "1796112000100", "bidPx": "10",
+        }])
+        c.ingest(ticker, raw, "2026-12-01T08:00:01Z")
+        rows = c.flush()
+        self.assertEqual(len(rows), 1)
+        self.assertNotIn("event_id", rows[0])
+        self.assertEqual(rows[0]["payload"]["evidence_representation"],
+                         "latest_ticker_per_instrument_second")
+
+
 if __name__ == "__main__":
     unittest.main()
