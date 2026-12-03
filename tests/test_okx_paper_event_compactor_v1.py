@@ -186,6 +186,7 @@ class MarketEventCompactorTests(unittest.TestCase):
             path = Path(temp) / "events_20261201.jsonl"
             verified = verify_ledger(path)
             records = [json.loads(line) for line in path.read_text().splitlines()]
+            router.close()
         self.assertTrue(verified["valid"])
         self.assertEqual(counts["market_snapshot"], 2)
         self.assertEqual(counts["instrument_metadata"], 1)
