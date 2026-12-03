@@ -1,6 +1,9 @@
 name: Phase 3 Observer Full Historical Replay
 
 on:
+  push:
+    branches:
+      - phase3-observer-historical-replay
   pull_request:
     branches:
       - phase3-breakout-warmup-null-metrics-fix
