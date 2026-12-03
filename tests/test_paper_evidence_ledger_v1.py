@@ -352,5 +352,41 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
                 verify_ledger(path)
 
 
+    def test_enospc_write_disables_writer_without_creating_record(self):
+        import errno
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            with patch("paper_evidence_ledger_v1.os.write",
+                       side_effect=OSError(errno.ENOSPC, "injected disk full")):
+                with self.assertRaises(OSError) as caught:
+                    ledger.append("heartbeat", {"status": "disk-full"},
+                                 event_id="enospc-write")
+            self.assertEqual(caught.exception.errno, errno.ENOSPC)
+            self.assertEqual(path.read_bytes(), b"")
+            with self.assertRaisesRegex(RuntimeError, "disabled after an append/fsync failure"):
+                ledger.append("heartbeat", {"status": "must-not-write"},
+                             event_id="after-enospc")
+            self.assertEqual(path.read_bytes(), b"")
+
+    def test_enospc_fsync_keeps_complete_record_but_disables_writer(self):
+        import errno
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            with patch("paper_evidence_ledger_v1.os.fsync",
+                       side_effect=OSError(errno.ENOSPC, "injected fsync disk full")):
+                with self.assertRaises(OSError) as caught:
+                    ledger.append("heartbeat", {"status": "fsync-disk-full"},
+                                 event_id="enospc-fsync")
+            self.assertEqual(caught.exception.errno, errno.ENOSPC)
+            self.assertTrue(verify_ledger(path)["valid"])
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+            with self.assertRaisesRegex(RuntimeError, "disabled after an append/fsync failure"):
+                ledger.append("heartbeat", {"status": "must-not-write"},
+                             event_id="after-enospc-fsync")
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
