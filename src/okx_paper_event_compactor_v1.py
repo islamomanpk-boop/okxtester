@@ -6,6 +6,7 @@ Raw-message hashes are retained; aggregates are not represented as raw ticks.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from collections import defaultdict
@@ -63,6 +64,7 @@ class MarketEventCompactor:
         self._tickers: dict[tuple[str, int], dict[str, Any]] = {}
         self._trades: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
         self._trade_ids: set[tuple[str, str]] = set()
+        self._prepared_batch: dict[str, Any] | None = None
         self.counts = {
             "messages_seen": 0,
             "ticker_rows_seen": 0,
@@ -113,7 +115,7 @@ class MarketEventCompactor:
 
     def restore_checkpoint(self, checkpoint: dict[str, Any]) -> None:
         """Restore only a fully validated checkpoint into an empty compactor."""
-        if self._tickers or self._trades or self._trade_ids:
+        if self._tickers or self._trades or self._trade_ids or self._prepared_batch is not None:
             raise ValueError("checkpoint restore requires an empty compactor")
         if not isinstance(checkpoint, dict):
             raise ValueError("checkpoint must be an object")
@@ -206,11 +208,14 @@ class MarketEventCompactor:
         self._trades = new_trades
         self._trade_ids = new_ids
         self.counts = dict(counts)
+        self._prepared_batch = None
 
     def ingest(
         self, message: dict[str, Any], raw: str, received_at_utc: str
     ) -> list[dict[str, Any]]:
         """Consume one OKX message; return confirmed candles immediately."""
+        if self._prepared_batch is not None:
+            raise RuntimeError("cannot ingest while a compaction batch is prepared")
         arg = message.get("arg")
         rows = message.get("data")
         if not isinstance(arg, dict) or not isinstance(rows, list):
@@ -322,8 +327,8 @@ class MarketEventCompactor:
                 })
         return emitted
 
-    def flush(self) -> list[dict[str, Any]]:
-        """Emit all buffered one-second buckets in deterministic order."""
+    def _build_output(self) -> list[dict[str, Any]]:
+        """Build deterministic compacted rows without mutating pending state."""
         output: list[dict[str, Any]] = []
         for (inst, second), item in sorted(self._tickers.items()):
             row = item["row"]
@@ -341,7 +346,6 @@ class MarketEventCompactor:
                     "evidence_representation": "latest_ticker_per_instrument_second",
                 },
             })
-            self.counts["ticker_rows_compacted"] += 1
 
         for (inst, second), rows in sorted(self._trades.items()):
             ordered = sorted(
@@ -383,10 +387,6 @@ class MarketEventCompactor:
                 "received_at_utc": last["received_at_utc"],
                 "payload": payload,
             })
-            self.counts["trade_rows_compacted"] += len(ordered)
-
-        self._tickers.clear()
-        self._trades.clear()
         return sorted(
             output,
             key=lambda x: (
@@ -394,3 +394,69 @@ class MarketEventCompactor:
                 x["payload"]["channel"],
             ),
         )
+
+    def prepare_batch(self) -> dict[str, Any]:
+        """Prepare a stable, non-destructive batch for a later verified commit."""
+        if self._prepared_batch is not None:
+            return copy.deepcopy(self._prepared_batch)
+        checkpoint = self.export_checkpoint()
+        events = self._build_output()
+        for event in events:
+            event["event_id"] = "market-evidence-v1:" + _canonical_hash(event)
+        batch_body = {
+            "schema": "okx-market-event-compaction-batch-v1",
+            "state_sha256": checkpoint["checkpoint_sha256"],
+            "events": events,
+        }
+        batch = {
+            **batch_body,
+            "batch_id": _canonical_hash(batch_body),
+        }
+        self._prepared_batch = copy.deepcopy(batch)
+        return copy.deepcopy(batch)
+
+    def commit_batch(self, batch_id: str) -> dict[str, int]:
+        """Clear exactly the prepared state once; caller must verify ledger first."""
+        if self._prepared_batch is None:
+            raise ValueError("no compaction batch is prepared")
+        if batch_id != self._prepared_batch["batch_id"]:
+            raise ValueError("compaction batch ID mismatch")
+        current_sha = self.export_checkpoint()["checkpoint_sha256"]
+        if current_sha != self._prepared_batch["state_sha256"]:
+            raise ValueError("prepared compaction state changed")
+        ticker_count = sum(
+            1 for event in self._prepared_batch["events"]
+            if event["payload"]["channel"] == "tickers"
+        )
+        trade_count = sum(
+            int(event["payload"]["trade_count"])
+            for event in self._prepared_batch["events"]
+            if event["payload"]["channel"] == "trades"
+        )
+        self._tickers.clear()
+        self._trades.clear()
+        self.counts["ticker_rows_compacted"] += ticker_count
+        self.counts["trade_rows_compacted"] += trade_count
+        self._prepared_batch = None
+        return {
+            "ticker_rows_compacted": ticker_count,
+            "trade_rows_compacted": trade_count,
+        }
+
+    def flush(self) -> list[dict[str, Any]]:
+        """Legacy destructive flush; output semantics remain unchanged."""
+        if self._prepared_batch is not None:
+            raise RuntimeError("prepared batch must be committed before legacy flush")
+        output = self._build_output()
+        ticker_count = sum(
+            1 for event in output if event["payload"]["channel"] == "tickers"
+        )
+        trade_count = sum(
+            int(event["payload"]["trade_count"])
+            for event in output if event["payload"]["channel"] == "trades"
+        )
+        self.counts["ticker_rows_compacted"] += ticker_count
+        self.counts["trade_rows_compacted"] += trade_count
+        self._tickers.clear()
+        self._trades.clear()
+        return output
