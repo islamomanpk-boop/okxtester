@@ -107,8 +107,8 @@ class BreakoutContinuationObserver:
         upper = _finite(context.get("upper"), "context.upper")
         lower = _finite(context.get("lower"), "context.lower")
         width = _finite(context.get("channel_width_pct"), "context.channel_width_pct")
-        efficiency = _finite(context.get("efficiency"), "context.efficiency")
-        overlap = _finite(context.get("overlap"), "context.overlap")
+        efficiency_raw = context.get("efficiency")
+        overlap_raw = context.get("overlap")
         p25 = context.get("threshold_p25")
         p40 = context.get("threshold_p40")
         p25 = None if p25 is None else _finite(p25, "context.threshold_p25")
@@ -130,6 +130,15 @@ class BreakoutContinuationObserver:
         calibration_end_raw = context.get("threshold_calibration_end_ts_ms")
         if prior_count < 0:
             raise ValueError("causal threshold prior observation count cannot be negative")
+        if efficiency_raw is None and overlap_raw is None:
+            if prior_count >= 180:
+                raise ValueError("mature context requires efficiency and overlap metrics")
+            efficiency = overlap = None
+        elif efficiency_raw is None or overlap_raw is None:
+            raise ValueError("efficiency and overlap metrics must be jointly present or jointly absent")
+        else:
+            efficiency = _finite(efficiency_raw, "context.efficiency")
+            overlap = _finite(overlap_raw, "context.overlap")
         if prior_count < 180:
             if p25 is not None or p40 is not None or calibration_start_raw is not None or calibration_end_raw is not None:
                 raise ValueError("pre-warmup context cannot carry threshold values or calibration bounds")
@@ -148,7 +157,7 @@ class BreakoutContinuationObserver:
             raise ValueError("source SHA-256 manifest identity is invalid")
         if not isinstance(source_paths, list) or not source_paths or any(not isinstance(x, str) or not x.strip() for x in source_paths):
             raise ValueError("source file provenance paths are required")
-        if not 0 <= efficiency <= 1 or not 0 <= overlap <= 1:
+        if efficiency is not None and (not 0 <= efficiency <= 1 or not 0 <= overlap <= 1):
             raise ValueError("efficiency and overlap must be within [0, 1]")
         return {
             "snapshot_ms": snapshot, "snapshot_next_available_ts_ms": next_snapshot,
@@ -201,7 +210,10 @@ class BreakoutContinuationObserver:
         previous = self.previous_bar
         prior_ctx = self.previous_context
         if previous is not None and prior_ctx is not None and prior_ctx["snapshot_ms"] == ctx["snapshot_ms"]:
-            regime_eligible = ctx["efficiency"] <= 0.30 and ctx["overlap"] >= 0.70
+            regime_eligible = (
+                ctx["efficiency"] is not None and ctx["overlap"] is not None
+                and ctx["efficiency"] <= 0.30 and ctx["overlap"] >= 0.70
+            )
             threshold_mature = ctx["threshold_p25"] is not None and ctx["threshold_p40"] is not None
             broad_eligible = (
                 regime_eligible and threshold_mature
