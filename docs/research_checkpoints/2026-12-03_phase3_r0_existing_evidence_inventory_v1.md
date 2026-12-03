@@ -63,3 +63,24 @@ G0-04 and G0-05 remain accepted/closed. Gate 1 remains complete. No other gate s
 - A green workflow or a successful bounded pilot is engineering evidence only, not a gate pass.
 
 **R0 disposition:** Existing observer reconstruction and bounded public-capture engineering provide useful foundations. The next justified work is a focused, source-linked closure plan for the unresolved Gate 0 evidence and the capture durability blockers—not another broad audit and not paper trading.
+
+
+## 8. Supporting-repository source crosswalk — read-only review
+
+The canonical 2026-11-30 Gate 0 addendum was checked against the cited supporting-repository reports on `okxtester_private@main`. The following source blobs were readable and their conclusions align with the frozen Gate 0 status:
+
+| Gate item | Supporting source and blob SHA | Confirmed evidence boundary |
+|---|---|---|
+| G0-03 | `research/G0_03_G0_09_FUNDING_ASSESSMENT_MARK_PRICE_EVIDENCE_UPDATE_2026-11-30.md` — `f0241f8ae99c59aa9c089b81182d69448074cf41` | 5,940/5,940 expected events have one containing 1m mark-price candle, but this is interval availability only. Account Bills `px` is documented as a funding mark-price field; bill `ts` is balance-update completion time, not proven exact per-contract assessment time. A Q3 2026 account-bills archive is a possible stronger source but has not been obtained/reconciled. |
+| G0-07 | `research/G0_07_L2_HISTORICAL_ARCHIVE_CONTINUITY_DOCUMENTATION_REVIEW_2026-11-30.md` — `61bbe6afcabd1477c5cadb153807e056c31d44ea` | Downloadable historical L2 files lack usable sequence/checksum continuity fields in the inspected schema; official historical cross-file continuity and empty-side semantics remain undocumented. Do not repeat bulk downloads. |
+| G0-08 | `research/G0_08_HISTORICAL_INSTRUMENT_PARAMETER_EVIDENCE_REVIEW_2026-11-30.md` — `ec06b9821783d47433a8139fd270110835db777c`; `research/G0_08_ACTUAL_MAIN_ACCOUNT_FILL_FEE_RECONCILIATION_2026-11-30.md` — `74ab3d99a4efc8e75b05fc9c85a346c5a0f340a7`; `research/G0_08_PARAMETER_PAGE_AND_SOL_TIMELINE_FOLLOWUP_2026-11-30.md` — `4c08dee86263e6c2f8903bc09faa29b3726c4ef5` | Current instrument snapshots and partial SOL/ETH fill-derived effective rates do not establish historical effective-dated contract parameters or a complete historical fee-tier timeline. The SOL lot/minimum-size effective date remains unresolved. |
+| G0-09 | `research/G0_07_G0_09_STOP_TRIGGER_PRICE_TYPE_EVIDENCE_REVIEW_2026-11-30.md` — `32775f7162fe05805bc8d531c7b39e30948914aa` | Historical account stop trigger type is not established from available evidence. |
+
+### Source-specific constraints
+
+- The G0-03 account-bills route is a possible stronger account-specific source, but the account's Q3 2026 archive has not been supplied or inspected. This reopening does not request credentials or a new account export.
+- The G0-07 source explicitly recommends against more large archive downloads solely to increase the number of boundary samples. Preserve the unresolved continuity limitation.
+- The G0-08 current-state monitoring and official notices cannot be backdated to periods before observation. Historical intervals without contemporaneous evidence remain unknown.
+- The G0-09 public documentation of available trigger types does not identify the trigger selected for a particular historical account stop.
+
+This source crosswalk confirms that the open Gate 0 items are evidence/provenance limitations, not missing work that can be solved by rerunning the same broad audits. The next plan must distinguish (a) evidence that can only be improved prospectively, (b) historical/account-specific evidence that is unavailable without a separately authorized source, and (c) limitations that may remain accepted for a narrower prospective system. No Gate status changes.
