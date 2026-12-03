@@ -1,5 +1,7 @@
 import fcntl
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -53,6 +55,39 @@ class PaperEvidenceBatchCommitTests(unittest.TestCase):
             result = commit_current_batch(populated_compactor(), ledger, checkpoint)
             self.assertEqual(result["events_expected"], 2)
             self.assertEqual(verify_ledger(ledger)["rows"], 2)
+
+    def test_cross_process_writer_lock_excludes_batch_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lock_path = root / ".paper-evidence.lock"
+            script = (
+                "import fcntl,sys; "
+                "f=open(sys.argv[1],'a+'); "
+                "fcntl.flock(f.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB); "
+                "print('LOCKED',flush=True); "
+                "sys.stdin.readline(); "
+                "fcntl.flock(f.fileno(),fcntl.LOCK_UN); f.close()"
+            )
+            child = subprocess.Popen(
+                [sys.executable, "-c", script, str(lock_path)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True,
+            )
+            try:
+                self.assertEqual(child.stdout.readline().strip(), "LOCKED")
+                with self.assertRaisesRegex(RuntimeError, "already has an active writer"):
+                    commit_current_batch(
+                        populated_compactor(), root / "events.jsonl",
+                        root / "state.json",
+                    )
+                self.assertFalse((root / "events.jsonl").exists())
+                self.assertFalse((root / "state.json").exists())
+            finally:
+                child.stdin.write("\\n")
+                child.stdin.flush()
+                child.stdin.close()
+                child.wait(timeout=10)
+            self.assertEqual(child.returncode, 0, child.stderr.read())
 
     def test_normal_batch_commits_and_advances_checkpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
