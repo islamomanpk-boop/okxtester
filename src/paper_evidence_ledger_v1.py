@@ -151,6 +151,7 @@ class PaperEvidenceLedger:
         self.previous_hash = str(summary["head_hash"])
         self._event_ids: set[str] = set()
         self._records_by_id: dict[str, dict[str, Any]] = {}
+        self._append_failed = False
         if self.path.exists():
             with self.path.open("r", encoding="utf-8") as handle:
                 for line in handle:
@@ -169,6 +170,10 @@ class PaperEvidenceLedger:
         event_id: str | None = None,
         max_file_bytes: int | None = None,
     ) -> dict[str, Any]:
+        if self._append_failed:
+            raise RuntimeError(
+                "Ledger writer is disabled after an append/fsync failure; reopen only after integrity review"
+            )
         if event_type not in ALLOWED_EVENT_TYPES:
             raise ValueError(f"Unsupported event_type: {event_type}")
         if not isinstance(payload, dict):
@@ -228,15 +233,19 @@ class PaperEvidenceLedger:
         fd = os.open(self.path, flags, 0o600)
         try:
             remaining = memoryview(line)
-            while remaining:
-                try:
-                    written = os.write(fd, remaining)
-                except InterruptedError:
-                    continue
-                if written <= 0:
-                    raise OSError("Zero-byte write while appending evidence event")
-                remaining = remaining[written:]
-            os.fsync(fd)
+            try:
+                while remaining:
+                    try:
+                        written = os.write(fd, remaining)
+                    except InterruptedError:
+                        continue
+                    if written <= 0:
+                        raise OSError("Zero-byte write while appending evidence event")
+                    remaining = remaining[written:]
+                os.fsync(fd)
+            except Exception:
+                self._append_failed = True
+                raise
         finally:
             os.close(fd)
 
