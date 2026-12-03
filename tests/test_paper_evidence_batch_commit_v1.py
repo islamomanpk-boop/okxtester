@@ -8,7 +8,7 @@ from paper_evidence_batch_commit_v1 import (
     commit_current_batch,
     recover_pending_batch,
 )
-from paper_evidence_ledger_v1 import verify_ledger
+from paper_evidence_ledger_v1 import PaperEvidenceLedger, verify_ledger
 
 
 def msg(channel, rows):
@@ -93,6 +93,41 @@ class PaperEvidenceBatchCommitTests(unittest.TestCase):
                     self.assertIn(result["events_expected"], (0, 2))
                 self.assertTrue(verify_ledger(root / "events.jsonl")["valid"])
                 self.assertLessEqual(verify_ledger(root / "events.jsonl")["rows"], 2)
+
+    def test_storage_limit_pause_can_resume_without_duplicate_rows(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as probe_tmp:
+            root = Path(tmp)
+            compactor = populated_compactor()
+            batch = compactor.prepare_batch()
+            first = batch["events"][0]
+            probe_path = Path(probe_tmp) / "probe.jsonl"
+            probe = PaperEvidenceLedger(probe_path)
+            probe.append_idempotent(
+                first["event_type"], first["payload"],
+                event_time_utc=first["event_time_utc"],
+                received_at_utc=first["received_at_utc"],
+                instrument=first["instrument"], event_id=first["event_id"],
+            )
+            one_row_limit = probe_path.stat().st_size
+
+            ledger_path = root / "events.jsonl"
+            checkpoint_path = root / "state.json"
+            with self.assertRaisesRegex(ValueError, "exceed the configured"):
+                commit_current_batch(
+                    compactor, ledger_path, checkpoint_path,
+                    max_file_bytes=one_row_limit,
+                )
+            partial = verify_ledger(ledger_path)
+            self.assertTrue(partial["valid"])
+            self.assertEqual(partial["rows"], 1)
+
+            resumed = recover_pending_batch(
+                ledger_path, checkpoint_path, max_file_bytes=1_000_000
+            )
+            self.assertEqual(resumed["events_expected"], 2)
+            final = verify_ledger(ledger_path)
+            self.assertTrue(final["valid"])
+            self.assertEqual(final["rows"], 2)
 
     def test_damaged_ledger_is_preserved_and_recovery_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
