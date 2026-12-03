@@ -87,7 +87,10 @@ class PaperEvidenceBatchCommitTests(unittest.TestCase):
                 child.stdin.flush()
                 child.stdin.close()
                 child.wait(timeout=10)
-            self.assertEqual(child.returncode, 0, child.stderr.read())
+            stderr_text = child.stderr.read()
+            child.stdout.close()
+            child.stderr.close()
+            self.assertEqual(child.returncode, 0, stderr_text)
 
     def test_normal_batch_commits_and_advances_checkpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
