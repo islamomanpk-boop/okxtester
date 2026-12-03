@@ -1,3 +1,4 @@
+import fcntl
 import json
 import tempfile
 import unittest
@@ -32,6 +33,27 @@ def populated_compactor():
 
 
 class PaperEvidenceBatchCommitTests(unittest.TestCase):
+    def test_commit_and_recovery_refuse_an_existing_directory_writer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger = root / "events.jsonl"
+            checkpoint = root / "state.json"
+            lock_path = root / ".paper-evidence.lock"
+            with lock_path.open("a+") as lock_handle:
+                fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                try:
+                    with self.assertRaisesRegex(RuntimeError, "already has an active writer"):
+                        commit_current_batch(populated_compactor(), ledger, checkpoint)
+                    with self.assertRaisesRegex(RuntimeError, "already has an active writer"):
+                        recover_pending_batch(ledger, checkpoint)
+                    self.assertFalse(ledger.exists())
+                    self.assertFalse(checkpoint.exists())
+                finally:
+                    fcntl.flock(lock_handle.fileno(), fcntl.LOCK_UN)
+            result = commit_current_batch(populated_compactor(), ledger, checkpoint)
+            self.assertEqual(result["events_expected"], 2)
+            self.assertEqual(verify_ledger(ledger)["rows"], 2)
+
     def test_normal_batch_commits_and_advances_checkpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
