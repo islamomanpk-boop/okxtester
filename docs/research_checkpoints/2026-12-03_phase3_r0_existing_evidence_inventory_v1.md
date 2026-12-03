@@ -101,3 +101,24 @@ A design-only implementation plan is now recorded at:
 The smallest next code change, if started on a separately reviewed branch, is a pure non-destructive deterministic batch-preparation API with tests. Keep existing `flush()` unchanged. Do not connect checkpoint writes to the collector until the later idempotent batch-commit and crash-injection suite is complete.
 
 **R0 disposition:** initial evidence and provenance reconciliation is complete. The next justified engineering work is the isolated batch-preparation slice described above. Continuous capture remains blocked, all Gate 0 statuses remain unchanged, and paper-order/strategy testing remains unauthorized.
+
+
+## 10. First isolated engineering slice — CI verified
+
+The smallest next slice from the batch-commit plan was implemented on a separate dependent branch, without touching the canonical `price-action-v1` branch or modifying the existing `paper-evidence-v1` branch:
+
+- Draft PR [#14 — deterministic non-destructive compaction batches](https://github.com/islamomanpk-boop/okxtester/pull/14), based on `paper-evidence-v1`.
+- Adds `prepare_batch()`: deterministic event IDs and batch identity, without clearing pending state or advancing committed counters.
+- Adds `commit_batch()`: clears only the prepared state once and advances counters once.
+- Freezes ingestion and legacy `flush()` while a batch is outstanding.
+- Preserves the legacy `flush()` output contract for existing callers.
+- No collector wiring, checkpoint automation, network capture, schedule, observation clock, paper orders, or simulated fills.
+
+Final exact-head CI: [run 47039693290](https://github.com/islamomanpk-boop/okxtester/actions/runs/47039693290) — SUCCESS.
+- 20 compactor tests passed.
+- 2 checkpoint helper tests passed.
+- 17 ledger tests passed, including idempotent replay/conflict/reopen coverage.
+- Compilation passed.
+- A pre-existing test-only file-handle warning seen in the first run was fixed by explicitly closing the router; the final run log has no ResourceWarning.
+
+**Important:** this is an isolated pure compactor API validation, not an end-to-end crash/restart or storage-recovery pass. The prepared batch is not yet connected to idempotent ledger writes or durable checkpoint advancement. PR #14 remains Draft and unmerged pending review. The next stage is to design and test the idempotent ledger batch-commit/recovery coordinator with injected failure at every persistence boundary; only after that may collector integration be considered.
