@@ -31,8 +31,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install deterministic replay dependencies
-        run: python -m pip install --disable-pip-version-check numpy pandas pytest
       - name: Download and verify accepted G0-04 artifact
         env:
           GH_TOKEN: \${{ github.token }}
@@ -55,6 +53,21 @@ jobs:
           mkdir -p g004_artifact
           unzip -q g004_artifact.zip -d g004_artifact
           rm g004_artifact.zip
+      - name: Install exact G0-04 numerical library versions
+        run: |
+          set -euo pipefail
+          readarray -t versions < <(python - <<'PY'
+          import json
+          from pathlib import Path
+          matches = list(Path("g004_artifact").rglob("run_metadata.json"))
+          if len(matches) != 1:
+              raise SystemExit(f"expected one frozen run_metadata.json, found {len(matches)}")
+          meta = json.loads(matches[0].read_text())
+          print(meta["numpy"])
+          print(meta["pandas"])
+          PY
+          )
+          python -m pip install --disable-pip-version-check "numpy==${versions[0]}" "pandas==${versions[1]}" pytest
       - name: Compile and run observer unit regression suite
         run: |
           python -m py_compile \
