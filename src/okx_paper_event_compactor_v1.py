@@ -213,29 +213,68 @@ class MarketEventCompactor:
     def ingest(
         self, message: dict[str, Any], raw: str, received_at_utc: str
     ) -> list[dict[str, Any]]:
-        """Consume one OKX message; return confirmed candles immediately."""
+        """Consume one OKX message atomically; return confirmed candles."""
         if self._prepared_batch is not None:
             raise RuntimeError("cannot ingest while a compaction batch is prepared")
+
         arg = message.get("arg")
         rows = message.get("data")
         if not isinstance(arg, dict) or not isinstance(rows, list):
             self.counts["invalid_rows"] += 1
             return []
+
         channel = arg.get("channel")
         if channel not in {"candle1m", "tickers", "trades"}:
             return []
-        self.counts["messages_seen"] += 1
-        source_hash = sha256_hex(raw)
+
+        # Stage only this message's changes. Existing pending state is never
+        # copied or mutated until every row and capacity check has succeeded.
+        staged_tickers: dict[tuple[str, int], dict[str, Any]] = {}
+        staged_trades: dict[tuple[str, int], list[dict[str, Any]]] = {}
+        staged_trade_ids: set[tuple[str, str]] = set()
+        new_ticker_keys: set[tuple[str, int]] = set()
+        new_trade_keys: set[tuple[str, int]] = set()
+        count_deltas: dict[str, int] = {"messages_seen": 1}
         emitted: list[dict[str, Any]] = []
+
+        def bump(name: str) -> None:
+            count_deltas[name] = count_deltas.get(name, 0) + 1
+
+        def check_bucket_capacity(
+            key: tuple[str, int], bucket_channel: str
+        ) -> None:
+            if bucket_channel == "tickers":
+                if key in self._tickers or key in new_ticker_keys:
+                    return
+                projected = (
+                    len(self._tickers) + len(self._trades)
+                    + len(new_ticker_keys) + len(new_trade_keys)
+                )
+                if projected >= self.max_pending_buckets:
+                    raise CompactionLimitReached("pending bucket limit reached")
+                new_ticker_keys.add(key)
+                return
+
+            if key in self._trades or key in new_trade_keys:
+                return
+            projected = (
+                len(self._tickers) + len(self._trades)
+                + len(new_ticker_keys) + len(new_trade_keys)
+            )
+            if projected >= self.max_pending_buckets:
+                raise CompactionLimitReached("pending bucket limit reached")
+            new_trade_keys.add(key)
+
+        source_hash = sha256_hex(raw)
 
         for row in rows:
             if channel == "candle1m":
                 inst = arg.get("instId")
                 if inst not in INST_IDS or not isinstance(row, list) or len(row) < 9:
-                    self.counts["invalid_rows"] += 1
+                    bump("invalid_rows")
                     continue
                 if str(row[8]) != "1":
-                    self.counts["interim_candles_omitted"] += 1
+                    bump("interim_candles_omitted")
                     continue
                 ts = str(row[0])
                 emitted.append({
@@ -253,25 +292,29 @@ class MarketEventCompactor:
                         "evidence_representation": "confirmed_exchange_candle",
                     },
                 })
-                self.counts["confirmed_candles_kept"] += 1
+                bump("confirmed_candles_kept")
                 continue
 
             if not isinstance(row, dict):
-                self.counts["invalid_rows"] += 1
+                bump("invalid_rows")
                 continue
+
             inst = row.get("instId")
             if inst not in INST_IDS:
                 continue
+
             try:
                 ts_ms = int(row["ts"])
                 if ts_ms < 0:
                     raise ValueError
             except (KeyError, TypeError, ValueError):
-                self.counts["invalid_rows"] += 1
+                bump("invalid_rows")
                 continue
+
             second = ts_ms // 1000
+
             if channel == "tickers":
-                self.counts["ticker_rows_seen"] += 1
+                bump("ticker_rows_seen")
                 key = (inst, second)
                 candidate = {
                     "ts_ms": ts_ms,
@@ -279,24 +322,30 @@ class MarketEventCompactor:
                     "source_hash": source_hash,
                     "received_at_utc": received_at_utc,
                 }
-                previous = self._tickers.get(key)
-                if previous is None and (
-                    len(self._tickers) + len(self._trades)
-                    >= self.max_pending_buckets
-                ):
-                    raise CompactionLimitReached("pending bucket limit reached")
+                previous = staged_tickers.get(key)
+                if previous is None:
+                    previous = self._tickers.get(key)
+
+                if previous is None:
+                    check_bucket_capacity(key, "tickers")
+
                 # Highest exchange timestamp wins; hash provides stable tie-break.
                 if previous is None or (
                     candidate["ts_ms"], candidate["source_hash"]
                 ) > (previous["ts_ms"], previous["source_hash"]):
-                    self._tickers[key] = candidate
+                    staged_tickers[key] = candidate
+
             else:
-                self.counts["trade_rows_seen"] += 1
+                bump("trade_rows_seen")
                 trade_id = str(row.get("tradeId", ""))
                 identity = (inst, trade_id) if trade_id else None
-                if identity and identity in self._trade_ids:
-                    self.counts["duplicate_trade_rows"] += 1
+
+                if identity and (
+                    identity in self._trade_ids or identity in staged_trade_ids
+                ):
+                    bump("duplicate_trade_rows")
                     continue
+
                 try:
                     px = _decimal(row["px"], "trade price")
                     sz = _decimal(row["sz"], "trade size")
@@ -304,19 +353,24 @@ class MarketEventCompactor:
                     if px <= 0 or sz < 0 or side not in {"buy", "sell"}:
                         raise ValueError
                 except (KeyError, TypeError, ValueError):
-                    self.counts["invalid_rows"] += 1
+                    bump("invalid_rows")
                     continue
-                if identity:
-                    if len(self._trade_ids) >= self.max_tracked_trade_ids:
-                        raise CompactionLimitReached("tracked trade-ID limit reached")
-                    self._trade_ids.add(identity)
+
                 trade_key = (inst, second)
-                if trade_key not in self._trades and (
-                    len(self._tickers) + len(self._trades)
-                    >= self.max_pending_buckets
-                ):
-                    raise CompactionLimitReached("pending bucket limit reached")
-                self._trades[trade_key].append({
+                if trade_key not in self._trades and trade_key not in staged_trades:
+                    check_bucket_capacity(trade_key, "trades")
+
+                if identity:
+                    if (
+                        len(self._trade_ids) + len(staged_trade_ids)
+                        >= self.max_tracked_trade_ids
+                    ):
+                        raise CompactionLimitReached(
+                            "tracked trade-ID limit reached"
+                        )
+                    staged_trade_ids.add(identity)
+
+                staged_trades.setdefault(trade_key, []).append({
                     "ts_ms": ts_ms,
                     "trade_id": trade_id,
                     "price": px,
@@ -325,6 +379,15 @@ class MarketEventCompactor:
                     "source_hash": source_hash,
                     "received_at_utc": received_at_utc,
                 })
+
+        # Publish only after the entire message has passed preflight.
+        self._tickers.update(staged_tickers)
+        for key, additions in staged_trades.items():
+            self._trades.setdefault(key, []).extend(additions)
+        self._trade_ids.update(staged_trade_ids)
+        for name, delta in count_deltas.items():
+            self.counts[name] = self.counts.get(name, 0) + delta
+
         return emitted
 
     def _build_output(self) -> list[dict[str, Any]]:

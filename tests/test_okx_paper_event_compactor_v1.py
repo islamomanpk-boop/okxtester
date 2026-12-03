@@ -290,6 +290,71 @@ class MarketEventCompactorTests(unittest.TestCase):
                     c.ingest(msg, raw, "2026-12-01T08:00:02Z")
 
 
+    def test_pending_bucket_limit_failure_is_atomic_and_retry_retains_trade(self):
+        c = MarketEventCompactor(max_pending_buckets=1)
+        ticker, ticker_raw = message("tickers", [{
+            "instId": "BTC-USDT-SWAP", "ts": "1796112000100",
+            "bidPx": "10",
+        }])
+        c.ingest(ticker, ticker_raw, "2026-12-01T08:00:01Z")
+        before = c.export_checkpoint()
+
+        trade, trade_raw = message("trades", [{
+            "instId": "BTC-USDT-SWAP", "tradeId": "retry-check-1",
+            "ts": "1796112000100", "px": "10", "sz": "1",
+            "side": "buy",
+        }])
+        with self.assertRaises(CompactionLimitReached):
+            c.ingest(trade, trade_raw, "2026-12-01T08:00:02Z")
+
+        self.assertEqual(c.export_checkpoint(), before)
+        c.flush()  # Release the ticker bucket.
+        c.ingest(trade, trade_raw, "2026-12-01T08:00:03Z")
+        events = c.flush()
+        trade_events = [
+            e for e in events if e["payload"]["channel"] == "trades"
+        ]
+        self.assertEqual(len(trade_events), 1)
+        self.assertEqual(trade_events[0]["payload"]["trade_count"], 1)
+        self.assertEqual(c.counts["trade_rows_compacted"], 1)
+
+    def test_multi_row_capacity_failure_rolls_back_entire_message(self):
+        c = MarketEventCompactor(max_pending_buckets=2)
+        ticker, ticker_raw = message("tickers", [{
+            "instId": "BTC-USDT-SWAP", "ts": "1796112000100",
+            "bidPx": "10",
+        }])
+        c.ingest(ticker, ticker_raw, "2026-12-01T08:00:01Z")
+        before = c.export_checkpoint()
+
+        trade, trade_raw = message("trades", [
+            {
+                "instId": "BTC-USDT-SWAP", "tradeId": "multi-1",
+                "ts": "1796112000100", "px": "10", "sz": "1",
+                "side": "buy",
+            },
+            {
+                "instId": "BTC-USDT-SWAP", "tradeId": "multi-2",
+                "ts": "1796112001100", "px": "11", "sz": "2",
+                "side": "sell",
+            },
+        ])
+        with self.assertRaises(CompactionLimitReached):
+            c.ingest(trade, trade_raw, "2026-12-01T08:00:02Z")
+
+        self.assertEqual(c.export_checkpoint(), before)
+        c.flush()  # Release the ticker bucket.
+        c.ingest(trade, trade_raw, "2026-12-01T08:00:03Z")
+        events = c.flush()
+        trade_events = [
+            e for e in events if e["payload"]["channel"] == "trades"
+        ]
+        self.assertEqual(len(trade_events), 2)
+        self.assertEqual(
+            sum(e["payload"]["trade_count"] for e in trade_events), 2
+        )
+        self.assertEqual(c.counts["trade_rows_compacted"], 2)
+
     def test_prepare_batch_is_deterministic_and_non_destructive(self):
         def build():
             c = MarketEventCompactor()
