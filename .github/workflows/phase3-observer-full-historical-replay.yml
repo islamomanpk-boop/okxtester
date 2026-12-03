@@ -41,9 +41,8 @@ jobs:
           set -euo pipefail
           artifact_id=15087542445
           source_run_id=45756061179
-          artifact_name="phase3-g0-04-causal-reconstruction-45756061179"
           gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${source_run_id}/artifacts?per_page=100" \
-            --jq "[.artifacts[] | select(.id == ${artifact_id} and .name == \\"${artifact_name}\\" and .expired == false)] | length == 1" \
+            --jq '[.artifacts[] | select(.id == 15087542445 and .name == "phase3-g0-04-causal-reconstruction-45756061179" and .expired == false)] | length == 1' \
             | grep -qx true
           curl --fail --location --retry 3 \
             --header "Authorization: Bearer ${GH_TOKEN}" \
