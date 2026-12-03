@@ -33,19 +33,19 @@ jobs:
           python-version: "3.12"
       - name: Download and verify accepted G0-04 artifact
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           artifact_id=15087542445
           source_run_id=45756061179
           artifact_name="phase3-g0-04-causal-reconstruction-45756061179"
-          gh api "repos/\${GITHUB_REPOSITORY}/actions/runs/\${source_run_id}/artifacts?per_page=100" \
-            --jq "[.artifacts[] | select(.id == \${artifact_id} and .name == \\"\${artifact_name}\\" and .expired == false)] | length == 1" \
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${source_run_id}/artifacts?per_page=100" \
+            --jq "[.artifacts[] | select(.id == ${artifact_id} and .name == \\"${artifact_name}\\" and .expired == false)] | length == 1" \
             | grep -qx true
           curl --fail --location --retry 3 \
-            --header "Authorization: Bearer \${GH_TOKEN}" \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
             --header "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/\${GITHUB_REPOSITORY}/actions/artifacts/\${artifact_id}/zip" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}/zip" \
             --output g004_artifact.zip
           printf '%s  %s\n' \
             "ef6204b546b49880675514ff76b4f6cb86e2821ba2b0d1d5412549927388f0a1" \
@@ -85,7 +85,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase3-observer-full-historical-replay-\${{ github.run_id }}
+          name: phase3-observer-full-historical-replay-${{ github.run_id }}
           path: observer_historical_replay_output/
           if-no-files-found: warn
           retention-days: 30
