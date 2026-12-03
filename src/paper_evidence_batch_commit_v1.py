@@ -33,6 +33,7 @@ def _append_and_verify(
     *,
     fault_hook: FaultHook | None = None,
     checkpoint_phase: str = "post",
+    max_file_bytes: int | None = None,
 ) -> dict[str, Any]:
     batch = compactor.prepare_batch()
     _hit(fault_hook, "after_prepare")
@@ -45,6 +46,7 @@ def _append_and_verify(
             received_at_utc=event["received_at_utc"],
             instrument=event["instrument"],
             event_id=event["event_id"],
+            max_file_bytes=max_file_bytes,
         )
         _hit(fault_hook, f"after_append_{index}")
     _hit(fault_hook, "after_all_appends")
@@ -97,6 +99,7 @@ def commit_current_batch(
     checkpoint_path: str | Path,
     *,
     fault_hook: FaultHook | None = None,
+    max_file_bytes: int | None = None,
 ) -> dict[str, Any]:
     """Persist current pending state, append idempotently, verify, then advance.
 
@@ -123,7 +126,8 @@ def commit_current_batch(
     )
     _hit(fault_hook, "after_pre_checkpoint")
     return _append_and_verify(
-        compactor, ledger_path, checkpoint_path, fault_hook=fault_hook
+        compactor, ledger_path, checkpoint_path, fault_hook=fault_hook,
+        max_file_bytes=max_file_bytes,
     )
 
 
@@ -134,6 +138,7 @@ def recover_pending_batch(
     max_pending_buckets: int = 50_000,
     max_tracked_trade_ids: int = 250_000,
     fault_hook: FaultHook | None = None,
+    max_file_bytes: int | None = None,
 ) -> dict[str, Any]:
     """Restore the durable pre-batch checkpoint and safely replay its batch."""
     restored = MarketEventCompactor(
@@ -143,5 +148,6 @@ def recover_pending_batch(
     restore_compactor_checkpoint(checkpoint_path, restored)
     _hit(fault_hook, "after_restore")
     return _append_and_verify(
-        restored, ledger_path, checkpoint_path, fault_hook=fault_hook
+        restored, ledger_path, checkpoint_path, fault_hook=fault_hook,
+        max_file_bytes=max_file_bytes,
     )
