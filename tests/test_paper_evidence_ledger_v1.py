@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from paper_evidence_ledger_v1 import (
@@ -212,6 +213,57 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
                 with self.subTest(invalid=invalid):
                     with self.assertRaisesRegex(ValueError, "non-negative integer"):
                         ledger.append("heartbeat", {"status": "ok"}, max_file_bytes=invalid)
+
+    def test_short_os_write_is_completed_before_append_returns(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            real_write = __import__("os").write
+            calls = {"count": 0}
+
+            def short_once(fd, data):
+                calls["count"] += 1
+                if calls["count"] == 1:
+                    return real_write(fd, data[: max(1, len(data) // 2)])
+                return real_write(fd, data)
+
+            with patch("paper_evidence_ledger_v1.os.write", side_effect=short_once):
+                ledger.append(
+                    "heartbeat", {"status": "short-write-tested"},
+                    event_time_utc="2026-12-01T08:00:00Z",
+                    received_at_utc="2026-12-01T08:00:01Z",
+                    event_id="short-write-1",
+                )
+            self.assertGreaterEqual(calls["count"], 2)
+            self.assertTrue(verify_ledger(path)["valid"])
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+
+    def test_failed_write_after_partial_bytes_leaves_detectable_torn_tail(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            real_write = __import__("os").write
+            calls = {"count": 0}
+
+            def partial_then_fail(fd, data):
+                calls["count"] += 1
+                if calls["count"] == 1:
+                    return real_write(fd, data[: max(1, len(data) // 2)])
+                raise OSError("injected process/write failure")
+
+            with patch("paper_evidence_ledger_v1.os.write", side_effect=partial_then_fail):
+                with self.assertRaisesRegex(OSError, "injected process/write failure"):
+                    ledger.append(
+                        "heartbeat", {"status": "partial-write"},
+                        event_time_utc="2026-12-01T08:00:00Z",
+                        received_at_utc="2026-12-01T08:00:01Z",
+                        event_id="partial-write-1",
+                    )
+            damaged_bytes = path.read_bytes()
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                verify_ledger(path)
+            self.assertEqual(path.read_bytes(), damaged_bytes)
+
 
     def test_tampering_is_detected(self):
         with tempfile.TemporaryDirectory() as temp:
