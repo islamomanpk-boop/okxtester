@@ -388,5 +388,36 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
             self.assertEqual(verify_ledger(path)["rows"], 1)
 
 
+    def test_close_failure_disables_writer_and_preserves_written_record(self):
+        import os
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            real_close = os.close
+
+            def close_then_fail(fd):
+                real_close(fd)
+                raise OSError("injected close failure")
+
+            with patch("paper_evidence_ledger_v1.os.close", side_effect=close_then_fail):
+                with self.assertRaisesRegex(OSError, "injected close failure"):
+                    ledger.append(
+                        "heartbeat", {"status": "close-failure"},
+                        event_time_utc="2026-12-01T08:00:00Z",
+                        received_at_utc="2026-12-01T08:00:01Z",
+                        event_id="close-failure-1",
+                    )
+
+            self.assertTrue(verify_ledger(path)["valid"])
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+            with self.assertRaisesRegex(RuntimeError, "disabled after an append/fsync failure"):
+                ledger.append(
+                    "heartbeat", {"status": "must-not-append-after-close-failure"},
+                    event_id="close-failure-2",
+                )
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
