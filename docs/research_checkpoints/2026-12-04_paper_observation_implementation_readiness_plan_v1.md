@@ -104,3 +104,20 @@ Do not begin the 30-day pilot until all eight readiness conditions in the contro
 ## 6. Immediate next task
 
 Complete Stage 0: verify the current official OKX public-feed contracts and design the minimum viable subscription set. Then implement the collector and synthetic tests on this branch. No sustained capture is started by this document.
+
+
+## 7. Initial implementation checkpoint — 2026-12-04
+
+Prototype files:
+- `src/okx_public_market_observation_collector.py`
+- `src/test_okx_public_market_observation_collector.py`
+- `.github/workflows/paper-observation-collector-tests.yml`
+
+Validation:
+- GitHub Actions run [47413532440](https://github.com/islamomanpk-boop/okxtester/actions/runs/47413532440) completed SUCCESS on commit `4ae618d432fdf4a0192f73a0bf95e312cbc1beba`.
+- Python compilation passed.
+- 11 offline contract tests passed, covering subscription construction, exact five-instrument mapping, fail-closed mapping, JSON validation, order-book sequence continuity/gap/reset classification, and raw JSONL byte-limit/hash behavior.
+- A documented OKX sequence reset is now recorded separately from a sequence gap; it does not automatically count as a continuity-gap failure.
+- The raw segment byte ceiling is enforced for both market messages and connection-gap records.
+
+**Important status:** this is an initial bounded collector prototype, not a capture-readiness pass. No live smoke capture has been run, no VPS process has been started, and no raw market data has been collected. Remaining implementation/readiness items include clock synchronization/offset evidence, durable daily manifest chaining, restart/recovery tests, storage/alerting tests, independent raw-to-normalized reconciliation, and measured feed-volume estimates. Do not start the 30-day pilot or change any Phase 3 gate status.
