@@ -68,3 +68,41 @@ No historical strategy rerun, tuning, or profitability claim is made by this che
 ## 6. Next evidence required
 
 A small, user-controlled, locally processed account-bill export is the next possible empirical check. If no eligible account bill exists, or the user does not wish to use private account records, retain the public mark-candle proxy as an explicitly approximate candidate and document that exact settlement validation is unavailable. Do not block safe research by repeatedly requesting credentials or exposing private account data.
+
+
+## 7. Previously supplied funding-rate CSVs and completed trade-level audit
+
+The five historical funding-rate CSVs were already supplied by the user and processed locally in Termux. They are **not being requested again**. Their source hashes matched the committed five-asset funding manifest:
+
+| Asset | SHA-256 |
+|---|---|
+| BTC | `44c1c9c219adb2f1808612a492f451b995d27d3a258d5bbd5ef8ff1a4ccf5642` |
+| ETH | `146a3b8310eb0f361d014c61aeb3cd311e19964faf4a231f98881d228fdbe903` |
+| SOL | `fe473ac103c549853fd0ca044d8607776fe07bdfd95f1fcf303d6df35fee3041` |
+| DOGE | `c00d261ba97e2d64fbb173e4d4c28c01970b3ee3ea4ff1e8e7d32c1ac4113749` |
+| AVAX | `c3e84c3271dd233f65e9cf61393f49109b3f155c6f0cd7d44bd1eab805c444a9` |
+
+The local audit consumed `phase3_resistance_rejection_strategy_trades_v1.csv` and `phase3_funding_adjustment_audit_v1.py` and returned `AUDIT_PASS`:
+- Source trade rows: 3,063.
+- Selected completed primary trades: 421 (BTC 78, ETH 84, SOL 77, DOGE 78, AVAX 104).
+- Definite interior settlement events: 137.
+- Entry-boundary events: 0.
+- Exit-boundary uncertain events: 2 (BTC only).
+- Definite funding PnL adjustment: +3.4041261 USDT.
+- Net before funding: -136.2524173 USDT.
+- Net after definite funding: -132.8482912 USDT.
+- If both uncertain exit-boundary events are included, funding adjustment becomes +3.4374497 USDT and net becomes -132.8149676 USDT.
+
+All 421 selected trades in this sample were SHORT. The observed positive funding cashflow credited shorts in this sample; this result must not be generalized to other directions, periods, or strategies. Funding was applied using the complete 4H `mark_open` proxy dataset. That proxy is not independently proven to be the exact OKX settlement assessment mark.
+
+**Interpretation:** the actual funding-rate inputs and their trade-level cashflow adjustment have already been audited. This does not resolve the separate mark-price fidelity question. The funding-rate CSVs contain `instrument_name,funding_rate,funding_time`; they are not private account-bill exports containing OKX's realized funding bill `px` field. The latter is an optional, distinct evidence source for checking actual account events; no credentials or raw account data are required for the completed rate audit.
+
+The result is not a profitability claim. The sample remains net negative after the measured funding adjustment, and all gate restrictions remain in force.
+
+## 8. Updated disposition
+
+- User-supplied funding-rate CSV integrity and 421-trade adjustment audit: **PASS / COMPLETED**.
+- 4H mark-open proxy coverage: **PASS for timestamp coverage; exact settlement fidelity NOT PROVEN**.
+- Real account-bill `px` sample: **NOT REVIEWED**; this is a separate optional cross-check, not a request to resend the already audited funding-rate CSVs.
+- G0-03 / G0-09: **OPEN**.
+- Gate 0: **CONDITIONAL HOLD**.
