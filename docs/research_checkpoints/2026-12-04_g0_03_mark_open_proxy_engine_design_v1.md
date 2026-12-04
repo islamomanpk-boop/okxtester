@@ -1,7 +1,7 @@
 # G0-03 mark-candle-open proxy mode — gated engineering design V1
 
 **Recorded:** 2026-12-04  
-**Status:** APPROXIMATE RESEARCH POLICY APPROVED BY USER ON 2026-12-04; IMPLEMENTATION IN PROGRESS  
+**Status:** APPROXIMATE RESEARCH POLICY APPROVED; INITIAL IMPLEMENTATION AND FOCUSED CI PASS RECORDED  
 **Scope:** Define the minimum safe contract and test requirements if the research owner later elects to permit an explicitly approximate 4H mark-candle-open funding mode.
 
 ## 1. Decision boundary
@@ -75,6 +75,18 @@ Tests must also prove that the new mode cannot silently fall back to the settlem
 5. Report any differences per asset and trade; do not tune strategy parameters.
 6. Keep all outputs labelled approximate; no profitability inference.
 
+## 6A. Initial implementation evidence — 2026-12-04
+
+The approved distinct mode has been implemented on branch `g003-account-bill-mark-price-validation-v1`:
+
+- `src/funding_coverage.py`: accepts the new mode only with positive mark, source identifier, 64-character source SHA-256, 4H interval, `open` field, exact timestamp match, and matching instrument.
+- `src/execution_engine.py`: consumes the explicitly supplied event mark and returns proxy source/hash/interval/field provenance.
+- `src/portfolio_backtester.py`: consumes the same explicit event mark and returns matching provenance.
+- `src/test_funding_engine_parity.py`: covers exact mode, legacy candle-close mode, new proxy standalone/portfolio parity, invalid provenance, and missing mark metadata.
+- `.github/workflows/g003-mark-candle-open-proxy-tests.yml`: branch/PR-scoped compilation and focused tests.
+
+GitHub Actions run `47390278580` completed successfully on commit `2b62810ebfca7c8861306fd37e51f86968f3bd69`: compilation passed and all 5 tests passed. This is focused validation, not the full repository suite or the 421-trade reconciliation.
+
 ## 7. Current evidence and gate state
 
 - Five user-supplied funding CSV hashes: verified.
@@ -89,4 +101,4 @@ Tests must also prove that the new mode cannot silently fall back to the settlem
 
 ## 8. Explicit approval required before code
 
-No implementation should begin until the research owner explicitly accepts the use of a clearly labelled `mark_candle_open_proxy` as an approximate research input, understanding that it is not the exact OKX settlement assessment price. If not accepted, retain the current engine contract and keep the gate open.
+User approval for a clearly labelled `mark_candle_open_proxy` approximate research input was received on 2026-12-04. Initial implementation and focused CI are recorded above. Broader validation and reconciliation against the already completed 421-trade local audit remain required; the mode must never be represented as the exact OKX settlement assessment price.
