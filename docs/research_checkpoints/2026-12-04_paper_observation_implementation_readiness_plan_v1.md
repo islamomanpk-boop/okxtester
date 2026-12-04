@@ -13,6 +13,33 @@
 - Existing historical G0-07 work is not to be repeated. New capture must be explicitly prospective and separately labelled.
 - The prior `paper-observation-v1` branch contains the frozen protocol, but it is five commits behind current `price-action-v1`. This branch reintroduces the protocol on the current base without merging the stale branch.
 
+## 1A. Official OKX public-feed contract review — 2026-12-04
+
+Official documentation reviewed:
+- WebSocket overview and public/private separation: https://my.okx.com/docs-v5/en/#websocket
+- Trades channel: https://my.okx.com/docs-v5/en/#websocket-public-channel-trades-channel
+- Order-book channel: https://my.okx.com/docs-v5/en/#websocket-public-channel-order-book-channel
+- Funding-rate channel: https://my.okx.com/docs-v5/en/#websocket-public-channel-funding-rate-channel
+- Mark-price channel: https://my.okx.com/docs-v5/en/#websocket-public-channel-mark-price-channel
+- Instruments channel: https://my.okx.com/docs-v5/en/#websocket-public-channel-instruments-channel
+- WebSocket port 8443 retirement notice: https://app.okx.com/docs-v5/log_en/
+
+Verified implementation consequences:
+1. Use the public `wss://ws.okx.com/ws/v5/public` endpoint on the default TLS port (443). Do not use `:8443`; OKX's October 2026 changelog says public-internet port 8443 was discontinued on 2026-10-31.
+2. Prefer `books` over `books5` for the sequence-audited order-book feed. `books` provides a 400-level initial snapshot and 100 ms incremental updates, with `seqId` and `prevSeqId` for continuity checks. The old `checksum` field is deprecated and fixed at zero; it must not be used as an integrity check. A sequence reset (new `seqId` smaller than `prevSeqId`) is a documented exception and must be recorded distinctly from a gap.
+3. `books5` is a lighter five-level snapshot feed, updated when its snapshot changes. It is useful as an optional low-volume comparison feed, but it is not the primary sequence-continuity source.
+4. The public `trades` channel may aggregate multiple matches from one taker order at a price/source. Preserve `tradeId`, `count`, `seqId`, `source`, `side`, `px`, `sz` and exchange `ts`; do not describe it as one-message-per-individual-fill. The `trades-all` channel is on the separate `/ws/v5/business` endpoint and is not required for the first minimal pilot.
+5. The public `mark-price` channel pushes on changes (documented cadence: 200 ms) and every 10 seconds when unchanged. Preserve `markPx` and exchange `ts`.
+6. The public `funding-rate` channel pushes every 30–90 seconds. Preserve `fundingRate`, `settFundingRate`, `settState`, `fundingTime`, `nextFundingTime`, `method`, `formulaType` and exchange `ts`. Predicted rates and settled rates must remain separate.
+7. The public `instruments` channel is already used by the repository's existing G0-08 monitor. Reuse its tested parsing/recording patterns where appropriate; do not duplicate its existing bounded capture workflow.
+
+Initial channel decision (subject to smoke-volume measurement):
+- Required: `books`, `trades`, `mark-price`, `funding-rate`, `instruments`.
+- Optional only if resource budget permits: `books5` as a comparison snapshot.
+- All subscriptions are public and unauthenticated. Exact SWAP instrument IDs must be resolved from the live public instruments response before subscribing.
+
+Resource consequence: `books` is substantially larger than `books5`. Do not begin a 30-day VPS capture based on assumptions. First implement a bounded smoke capture on an isolated, disposable runner; measure bytes/event rates per instrument and estimate 24-hour storage with a safety margin. If the five-asset 400-level stream exceeds the approved budget, stop and revise the capture scope rather than silently dropping depth or switching channels.
+
 ## 2. Proposed implementation stages
 
 ### Stage 0 — feed contract and resource feasibility
