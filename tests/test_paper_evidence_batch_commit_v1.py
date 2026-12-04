@@ -1,9 +1,12 @@
+import errno
 import fcntl
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from okx_paper_event_compactor_v1 import MarketEventCompactor
@@ -186,6 +189,55 @@ class PaperEvidenceBatchCommitTests(unittest.TestCase):
             )
             self.assertEqual(resumed["events_expected"], 2)
             final = verify_ledger(ledger_path)
+            self.assertTrue(final["valid"])
+            self.assertEqual(final["rows"], 2)
+
+    def test_recovery_refsyncs_existing_ledger_after_append_fsync_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger = root / "events.jsonl"
+            checkpoint = root / "state.json"
+            real_fsync = os.fsync
+            failed = [False]
+
+            def fail_first_ledger_fsync(fd):
+                target = os.readlink(f"/proc/self/fd/{fd}")
+                if target == str(ledger.resolve()) and not failed[0]:
+                    failed[0] = True
+                    raise OSError(errno.ENOSPC, "injected ledger fsync failure")
+                return real_fsync(fd)
+
+            with mock.patch(
+                "paper_evidence_ledger_v1.os.fsync",
+                side_effect=fail_first_ledger_fsync,
+            ):
+                with self.assertRaisesRegex(OSError, "injected ledger fsync failure"):
+                    commit_current_batch(
+                        populated_compactor(), ledger, checkpoint
+                    )
+
+            self.assertTrue(failed[0])
+            partial = verify_ledger(ledger)
+            self.assertTrue(partial["valid"])
+            self.assertEqual(partial["rows"], 1)
+
+            recovery_fsyncs = []
+
+            def record_recovery_fsync(fd):
+                target = os.readlink(f"/proc/self/fd/{fd}")
+                if target == str(ledger.resolve()):
+                    recovery_fsyncs.append(target)
+                return real_fsync(fd)
+
+            with mock.patch(
+                "paper_evidence_ledger_v1.os.fsync",
+                side_effect=record_recovery_fsync,
+            ):
+                result = recover_pending_batch(ledger, checkpoint)
+
+            self.assertGreaterEqual(len(recovery_fsyncs), 2)
+            self.assertEqual(result["events_expected"], 2)
+            final = verify_ledger(ledger)
             self.assertTrue(final["valid"])
             self.assertEqual(final["rows"], 2)
 
