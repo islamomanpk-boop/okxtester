@@ -168,6 +168,20 @@ class PaperEvidenceLedger:
                     self._event_ids.add(record["event_id"])
                     self._records_by_id[record["event_id"]] = record
 
+    def sync_existing(self) -> None:
+        """Re-fsync an existing ledger before recovery trusts prior records.
+
+        A previous process may have written a complete record but failed its
+        fsync. Reopening and verifying its bytes is not a durability guarantee.
+        """
+        if not self.path.exists():
+            return
+        fd = os.open(self.path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
     def append(
         self,
         event_type: str,
