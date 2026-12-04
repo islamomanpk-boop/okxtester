@@ -68,11 +68,11 @@ def clock_health_snapshot():
             if result.returncode == 0:
                 text = result.stdout
                 offset = re.search(
-                    r"System time\\s*:\\s*([+-]?[0-9.]+)\\s+seconds\\s+(fast|slow)",
+                    r"System time\s*:\s*([+-]?[0-9.]+)\s+seconds\s+(fast|slow)",
                     text, re.IGNORECASE,
                 )
                 dispersion = re.search(
-                    r"Root dispersion\\s*:\\s*([0-9.]+)\\s+seconds",
+                    r"Root dispersion\s*:\s*([0-9.]+)\s+seconds",
                     text, re.IGNORECASE,
                 )
                 if offset:
