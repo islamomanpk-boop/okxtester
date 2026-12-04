@@ -7,6 +7,10 @@ Raw messages are preserved as received; derived integrity events never rewrite t
 import argparse
 import hashlib
 import json
+import os
+import re
+import shutil
+import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,6 +34,89 @@ class CaptureStop(Exception):
 
 def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def clock_health_snapshot():
+    """Capture host clock-sync evidence without assuming a particular time daemon."""
+    snapshot = {
+        "captured_at_utc": utc_now(),
+        "wall_time_ns": time.time_ns(),
+        "monotonic_ns": time.monotonic_ns(),
+        "ntp_synchronized": None,
+        "clock_offset_seconds": None,
+        "clock_uncertainty_seconds": None,
+        "clock_status_source": "unavailable",
+    }
+    if shutil.which("timedatectl"):
+        try:
+            result = subprocess.run(
+                ["timedatectl", "show", "-p", "NTPSynchronized", "--value"],
+                capture_output=True, text=True, timeout=3, check=False,
+            )
+            if result.returncode == 0:
+                value = result.stdout.strip().lower()
+                snapshot["ntp_synchronized"] = value == "yes"
+                snapshot["clock_status_source"] = "timedatectl"
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    if shutil.which("chronyc"):
+        try:
+            result = subprocess.run(
+                ["chronyc", "tracking"], capture_output=True, text=True,
+                timeout=3, check=False,
+            )
+            if result.returncode == 0:
+                text = result.stdout
+                offset = re.search(
+                    r"System time\\s*:\\s*([+-]?[0-9.]+)\\s+seconds\\s+(fast|slow)",
+                    text, re.IGNORECASE,
+                )
+                dispersion = re.search(
+                    r"Root dispersion\\s*:\\s*([0-9.]+)\\s+seconds",
+                    text, re.IGNORECASE,
+                )
+                if offset:
+                    amount = float(offset.group(1))
+                    snapshot["clock_offset_seconds"] = amount if offset.group(2).lower() == "fast" else -amount
+                if dispersion:
+                    snapshot["clock_uncertainty_seconds"] = float(dispersion.group(1))
+                snapshot["clock_status_source"] = "chronyc_tracking"
+        except (OSError, subprocess.TimeoutExpired, ValueError):
+            pass
+    return snapshot
+
+
+def capture_provenance(duration_seconds, max_bytes):
+    """Return immutable effective configuration and source revision fingerprints."""
+    config = {
+        "protocol": "PAPER_OBSERVATION_V1",
+        "endpoint": WS_URL,
+        "assets": list(ASSETS),
+        "expected_instrument_ids": list(EXPECTED_IDS),
+        "channels": list(CHANNELS) + [INSTRUMENTS_CHANNEL],
+        "duration_seconds": int(duration_seconds),
+        "max_bytes": int(max_bytes),
+        "max_reconnects": 5,
+    }
+    canonical = json.dumps(config, sort_keys=True, separators=(",", ":"))
+    revision = os.environ.get("GITHUB_SHA") or os.environ.get("OKX_COLLECTOR_REVISION")
+    if not revision and shutil.which("git"):
+        try:
+            result = subprocess.run(
+                ["git", "rev-parse", "HEAD"], capture_output=True,
+                text=True, timeout=3, check=False,
+            )
+            if result.returncode == 0:
+                revision = result.stdout.strip() or None
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    revision = revision or "UNRECORDED"
+    return {
+        "effective_config": config,
+        "config_sha256": sha256_hex(canonical),
+        "software_revision": revision,
+        "software_revision_sha256": sha256_hex(revision),
+    }
 
 
 def sha256_hex(value):
@@ -253,6 +340,8 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
     raw_path = output_dir / f"market_events_{stamp}.jsonl"
     writer = JsonlWriter(raw_path, max_bytes)
     started = utc_now()
+    provenance = capture_provenance(duration_seconds, max_bytes)
+    clock_start = clock_health_snapshot()
     deadline = time.monotonic() + int(duration_seconds)
     counts = {
         "books_messages": 0, "trade_messages": 0, "mark_price_messages": 0,
@@ -393,8 +482,12 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
     finally:
         writer.close()
 
+    clock_end = clock_health_snapshot()
     manifest = {
         "protocol": "PAPER_OBSERVATION_V1",
+        **provenance,
+        "clock_start": clock_start,
+        "clock_end": clock_end,
         "collector": "okx_public_market_observation_collector.py",
         "endpoint": WS_URL,
         "authentication": "public_unauthenticated",
