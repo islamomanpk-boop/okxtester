@@ -141,3 +141,21 @@ The 5,940 event-time 4H mark-candle rows are now preserved under `data/funding_m
 - Snapshot commit: `adaf25d7a27c1e01def1a14a011c99be99186c67`.
 
 The file is a reproducible candidate input for future engine-policy work, not an approved exact-price source. Do not silently substitute it into existing backtests or accounting.
+
+
+## Account-bill funding mark field confirmed in official API schema (2026-12-04)
+
+The current official OKX V5 Account Bills documentation explicitly defines response field `px` as the **mark price** for funding bill subtypes `173` (funding fee expense) and `174` (funding fee income). It also documents the bill timestamp `ts` as the time when the balance update is complete, and `sz` as position/contract quantity for SWAP/FUTURES/OPTIONS.
+
+This identifies a stronger source for validating **actual account funding events** than candle-derived marks. It does not provide a universal mark history for hypothetical positions, and bill `ts` must not be equated directly to public `funding_time`. Contract metadata and position state are still required for formula reconciliation.
+
+Official reference: https://my.okx.com/docs-v5/en/ (Account → Bills history / Bills history archive).
+
+A read-only validation plan is recorded in:
+`docs/research_checkpoints/2026-12-04_g0_03_account_bill_mark_price_validation_v1.md`.
+
+Policy remains unchanged:
+- Do not upload raw private account bills or credentials.
+- Do not change engine `exact` mode or accept the public `mark_open` proxy as exact.
+- The account-bill `px` source is documented, but no real account sample has yet been reviewed.
+- G0-03/G0-09 remain OPEN; Gate 0 remains CONDITIONAL HOLD.
