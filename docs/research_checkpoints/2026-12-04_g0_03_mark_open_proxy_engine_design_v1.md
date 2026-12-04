@@ -1,7 +1,7 @@
 # G0-03 mark-candle-open proxy mode — gated engineering design V1
 
 **Recorded:** 2026-12-04  
-**Status:** DESIGN PROPOSAL ONLY — NOT APPROVED; NO IMPLEMENTATION  
+**Status:** APPROXIMATE RESEARCH POLICY APPROVED BY USER ON 2026-12-04; IMPLEMENTATION IN PROGRESS  
 **Scope:** Define the minimum safe contract and test requirements if the research owner later elects to permit an explicitly approximate 4H mark-candle-open funding mode.
 
 ## 1. Decision boundary
