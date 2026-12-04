@@ -7,7 +7,7 @@
 
 ## Executive decision
 
-**Gate 0 remains CONDITIONAL HOLD.** G0-03, G0-07, G0-08 and G0-09 remain OPEN. Gate 1 remains COMPLETE. Gates 2–7 remain closed/not authorized under the controlling roadmap.
+**Gate 0 remains CONDITIONAL HOLD.** G0-03, G0-07, G0-08 and G0-09 remain OPEN. Gate 1 remains COMPLETE. Gate 2 is OPEN / NOT FORMALLY COMPLETE; Gates 3–4 are OPEN; Gate 5 is PARTIAL / OPEN; Gate 6 is NOT AUTHORIZED; Gate 7 is NOT STARTED. The full execution-validated extension remains DEFERRED.
 
 No strategy selection, strategy PnL conclusion, execution-grade claim, live trading, order placement, collector activation, or PR merge is authorized by this checkpoint.
 
