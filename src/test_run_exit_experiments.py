@@ -7,7 +7,7 @@ from pathlib import Path
 
 from compact_bar_series import CompactBarSeries
 from run_exit_experiments import (
-    load_funding,
+    load_funding_contract,
     trim_series_to_window,
     write_rows,
     run_one_experiment,
@@ -42,35 +42,58 @@ class TestExitExperimentRunner(unittest.TestCase):
         with self.assertRaises(ValueError):
             trim_series_to_window(bars, 2_000_000, 3_000_000)
 
-    def test_funding_load_filters_to_window(self):
+    def test_funding_contract_verifies_manifest_and_loads_full_history(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "funding.csv"
-            with path.open("w", newline="") as handle:
+            with path.open("w", newline="", encoding="utf-8") as handle:
                 writer = csv.DictWriter(
                     handle,
                     fieldnames=["instrument_name", "funding_rate", "funding_time"],
                 )
                 writer.writeheader()
-                writer.writerow({
-                    "instrument_name": "BTC-USDT-SWAP",
-                    "funding_rate": "0.0001",
-                    "funding_time": "1000",
-                })
-                writer.writerow({
-                    "instrument_name": "BTC-USDT-SWAP",
-                    "funding_rate": "-0.0002",
-                    "funding_time": "2000",
-                })
-                writer.writerow({
-                    "instrument_name": "BTC-USDT-SWAP",
-                    "funding_rate": "0.0003",
-                    "funding_time": "3000",
-                })
+                writer.writerows([
+                    {
+                        "instrument_name": "BTC-USDT-SWAP",
+                        "funding_rate": "0.0001",
+                        "funding_time": "1000",
+                    },
+                    {
+                        "instrument_name": "BTC-USDT-SWAP",
+                        "funding_rate": "-0.0002",
+                        "funding_time": "2000",
+                    },
+                    {
+                        "instrument_name": "BTC-USDT-SWAP",
+                        "funding_rate": "0.0003",
+                        "funding_time": "3000",
+                    },
+                ])
 
-            events = load_funding(path, 1500, 3000)
-            self.assertEqual(len(events), 2)
-            self.assertEqual(events[0]["funding_time"], 2000)
-            self.assertAlmostEqual(events[1]["funding_rate"], 0.0003)
+            import hashlib
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            manifest_asset = {
+                "sha256": digest,
+                "instrument_name": "BTC-USDT-SWAP",
+                "rows": 3,
+                "first_timestamp_ms": 1000,
+                "last_timestamp_ms": 3000,
+                "expected_interval_ms": 1000,
+            }
+
+            loaded = load_funding_contract(path, "BTC", manifest_asset)
+            self.assertEqual(
+                [event["funding_time"] for event in loaded["events"]],
+                [1000, 2000, 3000],
+            )
+            self.assertAlmostEqual(
+                loaded["events"][1]["funding_rate"], -0.0002
+            )
+            self.assertEqual(loaded["coverage"]["source_sha256"], digest)
+            self.assertEqual(loaded["coverage"]["schedule_interval_ms"], 1000)
+
+            manifest_asset["sha256"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                load_funding_contract(path, "BTC", manifest_asset)
 
     def test_write_rows_creates_csv(self):
         with tempfile.TemporaryDirectory() as folder:
