@@ -287,6 +287,22 @@ def simulate_trade(
         "gross_pnl": gross_pnl,
         "funding_pnl": funding_pnl,
         "funding_mark_price_mode": validated_funding["coverage"]["mark_price_mode"],
+        "funding_mark_price_source": (
+            validated_funding["events"][0].get("mark_price_source")
+            if validated_funding["coverage"]["mark_price_mode"] == "mark_candle_open_proxy" and validated_funding["events"] else None
+        ),
+        "funding_mark_price_source_sha256": (
+            validated_funding["events"][0].get("mark_price_source_sha256")
+            if validated_funding["coverage"]["mark_price_mode"] == "mark_candle_open_proxy" and validated_funding["events"] else None
+        ),
+        "funding_mark_price_interval": (
+            validated_funding["events"][0].get("mark_price_interval")
+            if validated_funding["coverage"]["mark_price_mode"] == "mark_candle_open_proxy" and validated_funding["events"] else None
+        ),
+        "funding_mark_price_field": (
+            validated_funding["events"][0].get("mark_price_field")
+            if validated_funding["coverage"]["mark_price_mode"] == "mark_candle_open_proxy" and validated_funding["events"] else None
+        ),
         "funding_source_sha256": validated_funding["coverage"]["source_sha256"],
         "funding_instrument_name": validated_funding["coverage"]["instrument_name"],
         "funding_schedule_id": validated_funding["coverage"]["schedule_id"],

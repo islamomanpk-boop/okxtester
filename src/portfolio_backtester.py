@@ -390,6 +390,22 @@ def run_portfolio_backtest(
             "total_fees": position["entry_fee"] + exit_fee,
             "net_pnl": net_pnl,
             "funding_mark_price_mode": validated_funding[asset]["coverage"]["mark_price_mode"],
+            "funding_mark_price_source": (
+                validated_funding[asset]["events"][0].get("mark_price_source")
+                if validated_funding[asset]["coverage"]["mark_price_mode"] == "mark_candle_open_proxy" and validated_funding[asset]["events"] else None
+            ),
+            "funding_mark_price_source_sha256": (
+                validated_funding[asset]["events"][0].get("mark_price_source_sha256")
+                if validated_funding[asset]["coverage"]["mark_price_mode"] == "mark_candle_open_proxy" and validated_funding[asset]["events"] else None
+            ),
+            "funding_mark_price_interval": (
+                validated_funding[asset]["events"][0].get("mark_price_interval")
+                if validated_funding[asset]["coverage"]["mark_price_mode"] == "mark_candle_open_proxy" and validated_funding[asset]["events"] else None
+            ),
+            "funding_mark_price_field": (
+                validated_funding[asset]["events"][0].get("mark_price_field")
+                if validated_funding[asset]["coverage"]["mark_price_mode"] == "mark_candle_open_proxy" and validated_funding[asset]["events"] else None
+            ),
             "funding_source_sha256": validated_funding[asset]["coverage"]["source_sha256"],
             "funding_instrument_name": validated_funding[asset]["coverage"]["instrument_name"],
             "funding_schedule_id": validated_funding[asset]["coverage"]["schedule_id"],
