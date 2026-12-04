@@ -107,8 +107,8 @@ def validate_funding_contract(bars_by_asset, funding_by_asset):
         if not isinstance(coverage["schedule_id"], str) or not coverage["schedule_id"].strip():
             raise ValueError(f"{asset} funding schedule_id is required")
         mode = coverage["mark_price_mode"]
-        if mode not in ("exact", "candle_close_proxy"):
-            raise ValueError(f"{asset} funding mark_price_mode must be exact or candle_close_proxy")
+        if mode not in ("exact", "candle_close_proxy", "mark_candle_open_proxy"):
+            raise ValueError(f"{asset} funding mark_price_mode is unsupported")
 
         expected = expected_settlements(
             window_start, window_end,
@@ -138,6 +138,33 @@ def validate_funding_contract(bars_by_asset, funding_by_asset):
                 mark = float(event["mark_price"])
                 if not math.isfinite(mark) or mark <= 0:
                     raise ValueError(f"{asset} has invalid exact funding mark price")
+            elif mode == "mark_candle_open_proxy":
+                required_proxy_fields = (
+                    "mark_price", "mark_price_source", "mark_price_interval",
+                    "mark_price_field", "mark_price_timestamp",
+                    "mark_price_instrument", "mark_price_source_sha256",
+                )
+                missing_proxy = [key for key in required_proxy_fields if event.get(key) is None]
+                if missing_proxy:
+                    raise ValueError(f"{asset} proxy event missing fields: " + ", ".join(missing_proxy))
+                mark = float(event["mark_price"])
+                if not math.isfinite(mark) or mark <= 0:
+                    raise ValueError(f"{asset} has invalid mark-candle-open proxy price")
+                if event["mark_price_interval"] != "4H" or event["mark_price_field"] != "open":
+                    raise ValueError(f"{asset} proxy must use 4H open")
+                if event["mark_price_timestamp"] != ts:
+                    raise ValueError(f"{asset} proxy timestamp must equal funding_time")
+                if event["mark_price_instrument"] != instrument:
+                    raise ValueError(f"{asset} proxy instrument mismatch")
+                if not isinstance(event["mark_price_source"], str) or not event["mark_price_source"].strip():
+                    raise ValueError(f"{asset} proxy source identifier is invalid")
+                proxy_hash = event["mark_price_source_sha256"]
+                if not isinstance(proxy_hash, str) or len(proxy_hash) != 64:
+                    raise ValueError(f"{asset} proxy source SHA-256 is invalid")
+                try:
+                    int(proxy_hash, 16)
+                except ValueError as exc:
+                    raise ValueError(f"{asset} proxy source SHA-256 is invalid") from exc
             elif event.get("mark_price") is not None:
                 mark = float(event["mark_price"])
                 if not math.isfinite(mark) or mark <= 0:
