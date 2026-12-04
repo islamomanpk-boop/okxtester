@@ -63,6 +63,10 @@ def _append_and_verify(
     batch = compactor.prepare_batch()
     _hit(fault_hook, "after_prepare")
     ledger = PaperEvidenceLedger(ledger_path)
+    # Existing bytes may have survived a prior failed fsync without being
+    # durable. Re-fsync the verified ledger before idempotent replay can
+    # advance the post-batch checkpoint.
+    ledger.sync_existing()
     for index, event in enumerate(batch["events"], start=1):
         ledger.append_idempotent(
             event["event_type"],
