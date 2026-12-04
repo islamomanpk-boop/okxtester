@@ -1636,3 +1636,15 @@ Architecture proposal: `docs/research_checkpoints/2026-12-01_multi_agent_researc
 - Independent parity: zero mismatches for 15M/4H/1D across five assets, including Phase 3 15M/4H checks.
 - Artifacts: replay report 15606484171, SHA-256 `925c8769dac9789744548fa76d948b1b240db75084cbd15f8be003097eab9048`; parity report 15606973675, SHA-256 `c9bd4abde4a63953b031bc78adfcdb60ae30b1ce3485b6847307db908617b7f3` (both in supporting repo; listed expiry 2027-03-02).
 - This is replay/parity evidence only, not verified fills, execution-grade strategy replay, PnL, profitability, live readiness, or a gate pass. It does not reopen or repeat the archived 1M source preflight/aggregation audits. No gate status changes.
+
+
+## 13. Gate 0 evidence reconciliation update — 2026-12-04
+
+Canonical item-level checkpoint: `docs/research_checkpoints/2026-12-04_gate0_remaining_blockers_reconciliation_v1.md`.
+
+- **Gate 0:** CONDITIONAL HOLD / NOT PASSED. G0-03, G0-07, G0-08 and G0-09 remain OPEN; G0-04 and G0-05 remain CLOSED. G0-03 real-input integration and 5,940-event 1m interval coverage passed, but exact per-contract funding assessment mark/time and CSV/API price mapping remain unresolved.
+- **G0-07:** historical L2 daily archive continuity/empty-side semantics are not authoritatively established; sampled 1-second boundary gaps and non-identical book values do not prove data loss. Account-specific historical stop trigger/fill evidence remains absent.
+- **G0-08:** existing Main-account export covers only SOL/ETH fills from 2026-08-27 to 2026-09-16 UTC+8 and lacks maker/taker execution type; historical effective-dated instrument parameter intervals remain incomplete. Current prospective metadata must not be backdated.
+- **G0-09:** public API schema documents trigger-price options but does not prove which setting was used on any historical account order; account-specific algo/order records with trigger settings and fill linkage remain required.
+- **Downstream gates:** Gate 1 COMPLETE; Gate 2 OPEN / NOT FORMALLY COMPLETE; Gates 3–4 OPEN; Gate 5 PARTIAL / OPEN; Gate 6 NOT AUTHORIZED; Gate 7 NOT STARTED. The full execution-validated extension remains DEFERRED. No downstream gate is promoted by this update.
+- This is a documentation reconciliation only; it does not authorize account access, new exports, external messages, collector activation, strategy PnL, or live trading.
