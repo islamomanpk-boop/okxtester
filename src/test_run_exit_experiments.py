@@ -125,7 +125,8 @@ class TestExitExperimentRunner(unittest.TestCase):
         experiment = build_baseline_experiments()[0]
         with tempfile.TemporaryDirectory() as folder:
             with patch("run_exit_experiments.load_inputs", return_value=(
-                {"BTC": bars}, {"BTC": []}, [candidate], 1_000_000, 1_240_000
+                {"BTC": bars}, {"BTC": []}, [candidate], 1_000_000, 1_240_000,
+                "a" * 64,
             )), patch("run_exit_experiments.run_portfolio_backtest", return_value=result), patch(
                 "run_exit_experiments.write_performance_reports"
             ) as report_writer, patch("run_exit_experiments.Path.home", return_value=Path(folder)):
