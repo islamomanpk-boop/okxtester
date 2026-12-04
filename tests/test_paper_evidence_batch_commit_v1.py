@@ -241,6 +241,92 @@ class PaperEvidenceBatchCommitTests(unittest.TestCase):
             self.assertTrue(final["valid"])
             self.assertEqual(final["rows"], 2)
 
+    def test_recovery_fails_closed_when_existing_ledger_fsync_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger = root / "events.jsonl"
+            checkpoint = root / "state.json"
+
+            def stop_after_all_appends(stage):
+                if stage == "after_all_appends":
+                    raise RuntimeError("stop before verification")
+
+            with self.assertRaisesRegex(RuntimeError, "stop before verification"):
+                commit_current_batch(
+                    populated_compactor(), ledger, checkpoint,
+                    fault_hook=stop_after_all_appends,
+                )
+
+            ledger_before = ledger.read_bytes()
+            checkpoint_before = checkpoint.read_bytes()
+            real_fsync = os.fsync
+
+            def fail_recovery_ledger_fsync(fd):
+                target = os.readlink(f"/proc/self/fd/{fd}")
+                if target == str(ledger.resolve()):
+                    raise OSError(errno.EIO, "injected recovery ledger fsync failure")
+                return real_fsync(fd)
+
+            with mock.patch(
+                "paper_evidence_ledger_v1.os.fsync",
+                side_effect=fail_recovery_ledger_fsync,
+            ):
+                with self.assertRaisesRegex(
+                    OSError, "injected recovery ledger fsync failure"
+                ):
+                    recover_pending_batch(ledger, checkpoint)
+
+            self.assertEqual(ledger.read_bytes(), ledger_before)
+            self.assertEqual(checkpoint.read_bytes(), checkpoint_before)
+            verified = verify_ledger(ledger)
+            self.assertTrue(verified["valid"])
+            self.assertEqual(verified["rows"], 2)
+
+    def test_directory_fsync_failure_after_appends_blocks_post_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger = root / "events.jsonl"
+            checkpoint = root / "state.json"
+            checkpoint_before = []
+
+            def capture_pre_checkpoint(stage):
+                if stage == "after_pre_checkpoint":
+                    checkpoint_before.append(checkpoint.read_bytes())
+
+            real_fsync = os.fsync
+            directory_fsyncs = []
+
+            def fail_second_directory_fsync(fd):
+                target = os.readlink(f"/proc/self/fd/{fd}")
+                if target == str(root.resolve()):
+                    directory_fsyncs.append(target)
+                    # The first directory fsync belongs to the pre-checkpoint.
+                    # The second is the ledger directory sync after all appends.
+                    if len(directory_fsyncs) == 2:
+                        raise OSError(
+                            errno.EIO, "injected ledger directory fsync failure"
+                        )
+                return real_fsync(fd)
+
+            with mock.patch(
+                "paper_evidence_ledger_v1.os.fsync",
+                side_effect=fail_second_directory_fsync,
+            ):
+                with self.assertRaisesRegex(
+                    OSError, "injected ledger directory fsync failure"
+                ):
+                    commit_current_batch(
+                        populated_compactor(), ledger, checkpoint,
+                        fault_hook=capture_pre_checkpoint,
+                    )
+
+            self.assertEqual(len(checkpoint_before), 1)
+            self.assertEqual(len(directory_fsyncs), 2)
+            self.assertEqual(checkpoint.read_bytes(), checkpoint_before[0])
+            verified = verify_ledger(ledger)
+            self.assertTrue(verified["valid"])
+            self.assertEqual(verified["rows"], 2)
+
     def test_new_ledger_directory_entry_is_synced_before_post_checkpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
