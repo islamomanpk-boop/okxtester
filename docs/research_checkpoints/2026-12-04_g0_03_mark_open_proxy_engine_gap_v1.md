@@ -1,7 +1,7 @@
 # G0-03 mark-open proxy versus production engine contract gap V1
 
 **Recorded:** 2026-12-04  
-**Status:** GAP CONFIRMED; USER APPROVED A DISTINCT APPROXIMATE MODE ON 2026-12-04  
+**Status:** GAP CONFIRMED; USER APPROVED DISTINCT APPROXIMATE MODE; INITIAL IMPLEMENTATION AND FOCUSED CI PASS  
 **Scope:** Reconcile the already completed user-side 421-trade funding adjustment audit with the current shared production funding engine.
 
 ## 1. Existing user-side funding adjustment evidence
@@ -68,13 +68,13 @@ Before implementing any engine change:
 5. Run an independently reproducible, read-only reconciliation against the same 421-trade sample only if its input and output artifacts can be supplied safely and their hashes recorded. Do not upload private account data.
 6. Keep `exact` reserved for independently verified settlement marks. Keep the public mark-open mode explicitly approximate in every report.
 
-No engine code, execution behavior, strategy parameters, or historical result was changed by this checkpoint.
+Initial engine support for the separately approved `mark_candle_open_proxy` mode is now implemented on the research branch, with focused parity and fail-closed tests passing in GitHub Actions run `47390278580`. This implementation does not change strategy parameters or alter the previously completed 421-trade historical result. Full-suite validation and independent 421-trade engine reconciliation remain outstanding.
 
 ## 6. Gate disposition
 
 - User-supplied five-asset funding source and trade-level audit: **PASS / COMPLETED**.
 - Public 4H mark-open candidate coverage: **PASS for timestamp coverage**.
-- Production engine mark-open mode: **NOT IMPLEMENTED**.
+- Production engine mark-open mode: **INITIAL IMPLEMENTATION PRESENT; FOCUSED CI PASS; BROADER VALIDATION OPEN**.
 - Exact settlement fidelity: **NOT PROVEN**.
 - G0-03 / G0-09: **OPEN**.
 - Gate 0: **CONDITIONAL HOLD**.
