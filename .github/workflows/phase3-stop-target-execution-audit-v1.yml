@@ -1,0 +1,31 @@
+name: Phase 3 Stop Target Execution Accounting Tests
+
+on:
+  push:
+    branches: [phase3-stop-target-execution-audit-v1]
+    paths:
+      - "research/phase3_resistance_rejection_strategy_test_v1.py"
+      - "tests/test_phase3_stop_target_execution_accounting_v1.py"
+      - ".github/workflows/phase3-stop-target-execution-audit-v1.yml"
+      - "docs/research_checkpoints/2026-12-04_phase3_stop_target_execution_source_audit_v1.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase3-stop-target-execution-audit-v1
+  cancel-in-progress: false
+
+jobs:
+  synthetic-execution-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: phase3-stop-target-execution-audit-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run stop target execution accounting tests
+        run: python -m unittest discover -s tests -p "test_phase3_stop_target_execution_accounting_v1.py" -v
