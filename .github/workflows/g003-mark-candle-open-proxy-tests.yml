@@ -8,6 +8,10 @@ on:
       - "src/execution_engine.py"
       - "src/portfolio_backtester.py"
       - "src/test_funding_engine_parity.py"
+      - "src/test_funding_coverage.py"
+      - "src/test_execution_engine.py"
+      - "src/test_portfolio_backtester.py"
+      - "src/test_portfolio_engine.py"
       - ".github/workflows/g003-mark-candle-open-proxy-tests.yml"
   pull_request:
     branches: [phase3-evidence-deterministic-batch-v1]
@@ -16,6 +20,10 @@ on:
       - "src/execution_engine.py"
       - "src/portfolio_backtester.py"
       - "src/test_funding_engine_parity.py"
+      - "src/test_funding_coverage.py"
+      - "src/test_execution_engine.py"
+      - "src/test_portfolio_backtester.py"
+      - "src/test_portfolio_engine.py"
       - ".github/workflows/g003-mark-candle-open-proxy-tests.yml"
 
 permissions:
@@ -44,9 +52,21 @@ jobs:
             src/funding_coverage.py \
             src/execution_engine.py \
             src/portfolio_backtester.py \
-            src/test_funding_engine_parity.py
+            src/test_funding_engine_parity.py \
+            src/test_funding_coverage.py \
+            src/test_execution_engine.py \
+            src/test_portfolio_backtester.py \
+            src/test_portfolio_engine.py
       - name: Run standalone and portfolio funding parity tests
         env:
           PYTHONPATH: src
         run: |
-          python -m unittest discover -s src -p 'test_funding_engine_parity.py' -v
+          for test_file in \
+            test_funding_coverage.py \
+            test_execution_engine.py \
+            test_portfolio_engine.py \
+            test_portfolio_backtester.py \
+            test_funding_engine_parity.py
+          do
+            python -m unittest discover -s src -p "$test_file" -v
+          done
