@@ -85,7 +85,7 @@ The approved distinct mode has been implemented on branch `g003-account-bill-mar
 - `src/test_funding_engine_parity.py`: covers exact mode, legacy candle-close mode, new proxy standalone/portfolio parity, invalid provenance, and missing mark metadata.
 - `.github/workflows/g003-mark-candle-open-proxy-tests.yml`: branch/PR-scoped compilation and focused tests.
 
-GitHub Actions run `47390278580` completed successfully on commit `2b62810ebfca7c8861306fd37e51f86968f3bd69`: compilation passed and all 5 tests passed. This is focused validation, not the full repository suite or the 421-trade reconciliation.
+GitHub Actions run `47390278580` first passed the 5-test focused suite. The expanded regression workflow run `47390586136` then completed successfully on commit `f82a4a2e9ff8ce77d53091018f353920a03cf444`: Python compilation passed and 70 tests passed across funding coverage, standalone execution, portfolio allocation, portfolio backtesting, and funding-engine parity. This is a selected regression suite, not the entire repository suite or the 421-trade reconciliation.
 
 ## 7. Current evidence and gate state
 
