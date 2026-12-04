@@ -159,3 +159,22 @@ Policy remains unchanged:
 - Do not change engine `exact` mode or accept the public `mark_open` proxy as exact.
 - The account-bill `px` source is documented, but no real account sample has yet been reviewed.
 - G0-03/G0-09 remain OPEN; Gate 0 remains CONDITIONAL HOLD.
+
+
+## Production engine versus completed mark-open trade audit — 2026-12-04
+
+A code audit found a policy gap that must remain explicit:
+
+- The completed local 421-trade funding adjustment audit used the 4H `mark_open` candidate proxy.
+- The current shared `src/funding_coverage.py` contract accepts only `exact` and `candle_close_proxy`.
+- The current `src/execution_engine.py` uses an explicit event mark when supplied; otherwise its approximate fallback is the settlement-minute trade-candle `close` under `candle_close_proxy`.
+- Existing standalone/portfolio parity tests cover `exact` and `candle_close_proxy`, not `mark_candle_open_proxy`.
+
+Therefore the user's completed mark-open audit is valid evidence for that separately executed calculation, but it is **not** evidence that the production engine currently implements or has parity-tested the same price mode.
+
+A separate gap checkpoint is recorded at:
+`docs/research_checkpoints/2026-12-04_g0_03_mark_open_proxy_engine_gap_v1.md`.
+
+No engine change is made or authorized here. Before implementation, the approximate `mark_candle_open_proxy` policy must be explicitly accepted, then added as a distinct fail-closed mode with provenance and standalone/portfolio parity tests. Never relabel a candle proxy as `exact`, and never silently substitute it for `candle_close_proxy`.
+
+G0-03/G0-09 remain OPEN; Gate 0 remains CONDITIONAL HOLD.
