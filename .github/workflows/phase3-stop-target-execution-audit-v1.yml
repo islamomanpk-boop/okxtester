@@ -1,5 +1,7 @@
 name: Phase 3 Stop Target Execution Accounting Tests
 
+# Re-run automatically when audit tests or source contract change.
+
 on:
   push:
     branches: [phase3-stop-target-execution-audit-v1]
