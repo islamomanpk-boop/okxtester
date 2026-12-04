@@ -29,6 +29,7 @@ class TestCostSensitivity(unittest.TestCase):
                 run_scenario(
                     COST_SCENARIOS[0], bars, {"BTC": []}, [],
                     build_baseline_experiments()[0],
+                    "a" * 64,
                 )
         report_writer.assert_called_once()
         metadata = report_writer.call_args.kwargs["metadata"]
