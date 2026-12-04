@@ -178,3 +178,11 @@ A separate gap checkpoint is recorded at:
 No engine change is made or authorized here. Before implementation, the approximate `mark_candle_open_proxy` policy must be explicitly accepted, then added as a distinct fail-closed mode with provenance and standalone/portfolio parity tests. Never relabel a candle proxy as `exact`, and never silently substitute it for `candle_close_proxy`.
 
 G0-03/G0-09 remain OPEN; Gate 0 remains CONDITIONAL HOLD.
+
+
+## G0-03 gated engine design proposal — 2026-12-04
+
+A docs-only design proposal now defines the minimum contract and deterministic test matrix for a possible `mark_candle_open_proxy` mode:
+`docs/research_checkpoints/2026-12-04_g0_03_mark_open_proxy_engine_design_v1.md`.
+
+This is **not approval or implementation**. It requires explicit research-owner acceptance before code changes. The proposal requires source hash, instrument, 4H interval, `open` field, exact event-time match, fail-closed validation, full provenance, and standalone/portfolio parity tests. It prohibits silent fallback to trade-candle close. Existing engine behavior remains unchanged; G0-03/G0-09 remain OPEN and Gate 0 remains CONDITIONAL HOLD.
