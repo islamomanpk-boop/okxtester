@@ -23,7 +23,8 @@ jobs:
       - name: Run unreferenced tests individually
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          failures=0
           for file in \
             src/test_compact_bar_series.py \
             src/test_cost_sensitivity.py \
@@ -50,5 +51,12 @@ jobs:
             tests/test_sideways_rejection_block_bootstrap_v1.py
           do
             echo "=== $file ==="
-            PYTHONPATH=src:. python -m unittest discover -s "$(dirname "$file")" -p "$(basename "$file")" -v
+            if PYTHONPATH=src:. python -m unittest discover -s "$(dirname "$file")" -p "$(basename "$file")" -v; then
+              echo "PASS: $file"
+            else
+              echo "FAIL: $file"
+              failures=$((failures + 1))
+            fi
           done
+          echo "=== SUMMARY: $failures of 23 files failed ==="
+          test "$failures" -eq 0
