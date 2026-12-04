@@ -1,0 +1,79 @@
+# Paper Observation V1 — Implementation Readiness Plan
+
+**Status:** DESIGN / IMPLEMENTATION PLANNING ONLY — NOT CAPTURING  
+**Branch:** `paper-observation-v2`  
+**Base:** current `price-action-v1`  
+**Controlling protocol:** `2026-12-02_paper_observation_protocol_v1.md`  
+**Scope:** implement a read-only public-data collector and prove integrity before any sustained capture.
+
+## 1. Repository findings
+
+- The repository already contains `src/okx_instrument_ws_monitor.py` and `.github/workflows/g0-08-instrument-ws-capture.yml`. These capture only public instrument-parameter events for a bounded 30–600 second run. They are useful as a narrow precedent, not a complete market-observation collector.
+- Existing G0-07 scripts inspect historical order-book archive metadata and reconstruct selected historical archives. They do not provide a continuous prospective WebSocket collector.
+- Existing historical G0-07 work is not to be repeated. New capture must be explicitly prospective and separately labelled.
+- The prior `paper-observation-v1` branch contains the frozen protocol, but it is five commits behind current `price-action-v1`. This branch reintroduces the protocol on the current base without merging the stale branch.
+
+## 2. Proposed implementation stages
+
+### Stage 0 — feed contract and resource feasibility
+1. Verify current official OKX public WebSocket documentation for each proposed channel and exact subscription arguments.
+2. Resolve the five exact SWAP instrument IDs from the public instruments endpoint at runtime; archive the raw response and hash.
+3. Define a minimum viable feed set: trades, best bid/ask or tickers, bounded order-book depth, mark price, funding-rate/next-funding metadata, and instrument changes. Do not assume every channel has sequence/checksum semantics.
+4. Record per-channel event timestamps, receive timestamps, connection ID, raw payload hash, sequence/update IDs and checksum where supplied.
+5. Estimate expected bytes/day from a short bounded smoke capture before selecting retention or storage limits.
+
+### Stage 1 — isolated collector and deterministic tests
+- One process, one public WebSocket connection where documented subscription limits allow; reconnect with bounded exponential backoff.
+- Raw append-only JSONL segments partitioned by UTC date and channel. Preserve exact received text payloads.
+- Explicit connection lifecycle, subscribe acknowledgements, heartbeat, reconnect, stale-feed, parser-error, sequence-gap and checksum-failure records.
+- No silent sequence-gap repair, deduplication of conflicting messages, interpolation, or timestamp substitution.
+- A normalizer reads only finalized raw segments and emits reproducible derived files.
+- Tests use synthetic fixtures for malformed messages, duplicate/out-of-order updates, reconnects, missing sequence values, checksum mismatch, stale feed, disk threshold and restart recovery.
+
+### Stage 2 — integrity and storage safeguards
+- Per-segment manifest: schema/software commit, config hash, UTC start/end, event counts by channel/instrument, bytes, SHA-256.
+- Daily manifest chain references the previous digest. Store manifests separately from raw data.
+- Predeclare disk soft/hard thresholds; stop capture safely at the hard threshold. No automatic deletion or overwrite.
+- Capture clock synchronization/offset snapshots and host resource measurements.
+- Restart recovery must preserve finalized segments and explicitly mark the interruption.
+
+### Stage 3 — bounded non-evaluative smoke capture
+- Run a short capture only after offline tests pass.
+- Reconcile raw message counts and hashes to normalized records.
+- Verify all five instrument mappings and subscription acknowledgements.
+- Report channel coverage, sequence/checksum availability, gaps, CPU/RAM/disk, and estimated daily storage.
+- A smoke pass proves only collector operation for that interval, not continuous coverage or trading execution.
+
+### Stage 4 — readiness review
+Do not begin the 30-day pilot until all eight readiness conditions in the controlling protocol are evidenced, including restart recovery, alerting, storage headroom, clock checks and no trading credentials/permissions.
+
+## 3. Initial safety and resource policy
+
+- Public unauthenticated endpoints only. No API keys, account endpoints, orders, fills, deposits, or capital.
+- Five assets only: BTC, ETH, SOL, DOGE, AVAX.
+- No full-depth archive subscription by default. Start with the lowest documented depth/rate that can answer the research question; preserve the channel's limitations.
+- The existing VPS was last recorded at approximately 1 vCPU and 961 MiB RAM. Treat this as a dated baseline, not current telemetry. Do not start a long-running process until a fresh read-only health/disk check is reviewed.
+- Do not push raw market-data segments into Git. Git stores code, tests, configuration templates, manifests, and compact reports only.
+- No automatic cleanup, rotation deletion, service installation, firewall changes, or persistent process activation in this stage.
+
+## 4. Acceptance criteria for the collector implementation
+
+1. All channel subscriptions and instrument mappings are verified against current official documentation.
+2. Offline deterministic tests pass.
+3. Raw payload preservation and SHA-256 manifests reproduce exactly.
+4. Reconnects and every detectable sequence/checksum gap are explicit.
+5. Clock, disk, memory and process-health records are present.
+6. Restart recovery and safe-stop tests pass.
+7. A bounded smoke capture reconciles without unexplained message loss.
+8. The final readiness report explicitly lists feeds without sequence/checksum support and any limitations.
+
+## 5. Prohibitions and gate boundary
+
+- No strategy signals, simulated entries/exits, paper fills, trade PnL, profitability score, parameter optimization, or strategy selection in this implementation stage.
+- No live/test orders, account access, trading credentials, or capital.
+- No changes to Phase 3 Gate 0–7 statuses. New prospective evidence may inform a later separately reviewed gate decision; it cannot retroactively prove historical execution facts.
+- Do not call a smoke capture a 30-day pilot or a Gate 0 pass.
+
+## 6. Immediate next task
+
+Complete Stage 0: verify the current official OKX public-feed contracts and design the minimum viable subscription set. Then implement the collector and synthetic tests on this branch. No sustained capture is started by this document.
