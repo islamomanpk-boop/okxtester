@@ -32,7 +32,12 @@ class StopTargetExecutionAccountingTests(unittest.TestCase):
         self.assertEqual(result["raw_exit"], 101.0)
 
     def test_stop_gap_uses_adverse_bar_open_not_stop_price(self):
-        result = self.run_one((0, 102.0, 102.5, 98.8, 101.0))
+        # Entry candle stays below the stop; the following candle gaps above it.
+        bars = SyntheticBars([
+            (0, 100.0, 100.4, 99.6, 100.1),
+            (60_000, 102.0, 102.5, 101.5, 102.1),
+        ])
+        result = strategy.simulate(bars, 0, 0, 100.0, 101.0, 99.0, 1000.0)
         self.assertEqual(result["exit_reason"], "STOP_GAP")
         self.assertEqual(result["raw_exit"], 102.0)
         self.assertGreater(result["raw_exit"], result["stop_price"])
