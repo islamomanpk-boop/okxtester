@@ -25,8 +25,9 @@ jobs:
         run: |
           set -uo pipefail
           failures=0
-          echo "Excluded as stale API tests pending repair: src/test_cost_sensitivity.py (missing funding_manifest_sha256), src/test_run_exit_experiments.py (imports removed load_funding API)."
+          echo "Excluded as stale API tests pending repair: src/test_run_exit_experiments.py (imports removed load_funding API)."
           for file in \
+            src/test_cost_sensitivity.py \
             src/test_compact_bar_series.py \
             src/test_download_funding_archives.py \
             src/test_execution_data_audit.py \
