@@ -119,14 +119,17 @@ class PublicMarketCaptureTests(unittest.TestCase):
     def test_daily_router_writes_verifiable_hash_chained_evidence(self):
         with tempfile.TemporaryDirectory() as temp:
             router = DailyLedgerRouter(Path(temp), max_bytes=5_000_000)
-            router.append({
-                "event_type": "market_snapshot",
-                "event_time_utc": "2026-12-01T08:00:00Z",
-                "received_at_utc": "2026-12-01T08:00:01Z",
-                "instrument": "BTC-USDT-SWAP",
-                "payload": {"channel": "tickers", "bidPx": "100"},
-            })
-            summary = verify_ledger(Path(temp) / "events_20261201.jsonl")
+            try:
+                router.append({
+                    "event_type": "market_snapshot",
+                    "event_time_utc": "2026-12-01T08:00:00Z",
+                    "received_at_utc": "2026-12-01T08:00:01Z",
+                    "instrument": "BTC-USDT-SWAP",
+                    "payload": {"channel": "tickers", "bidPx": "100"},
+                })
+                summary = verify_ledger(Path(temp) / "events_20261201.jsonl")
+            finally:
+                router.close()
         self.assertTrue(summary["valid"])
         self.assertEqual(summary["rows"], 1)
         self.assertEqual(len(summary["head_hash"]), 64)

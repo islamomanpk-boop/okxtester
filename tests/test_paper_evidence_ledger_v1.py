@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from paper_evidence_ledger_v1 import (
@@ -139,6 +140,16 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
             self.assertEqual(replay, original)
             self.assertEqual(verify_ledger(path)["rows"], 1)
 
+    def test_append_rejects_explicit_empty_event_id_without_mutating_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            with self.assertRaisesRegex(ValueError, "event_id must be a non-empty string"):
+                ledger.append("heartbeat", {"status": "ok"}, event_id="")
+            self.assertFalse(path.exists())
+            self.assertEqual(ledger.sequence, 1)
+            self.assertEqual(ledger.previous_hash, GENESIS_HASH)
+
     def test_duplicate_event_id_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "events.jsonl"
@@ -213,6 +224,115 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "non-negative integer"):
                         ledger.append("heartbeat", {"status": "ok"}, max_file_bytes=invalid)
 
+    def test_short_os_write_is_completed_before_append_returns(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            real_write = __import__("os").write
+            calls = {"count": 0}
+
+            def short_once(fd, data):
+                calls["count"] += 1
+                if calls["count"] == 1:
+                    return real_write(fd, data[: max(1, len(data) // 2)])
+                return real_write(fd, data)
+
+            with patch("paper_evidence_ledger_v1.os.write", side_effect=short_once):
+                ledger.append(
+                    "heartbeat", {"status": "short-write-tested"},
+                    event_time_utc="2026-12-01T08:00:00Z",
+                    received_at_utc="2026-12-01T08:00:01Z",
+                    event_id="short-write-1",
+                )
+            self.assertGreaterEqual(calls["count"], 2)
+            self.assertTrue(verify_ledger(path)["valid"])
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+
+    def test_failed_write_after_partial_bytes_leaves_detectable_torn_tail(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            real_write = __import__("os").write
+            calls = {"count": 0}
+
+            def partial_then_fail(fd, data):
+                calls["count"] += 1
+                if calls["count"] == 1:
+                    return real_write(fd, data[: max(1, len(data) // 2)])
+                raise OSError("injected process/write failure")
+
+            with patch("paper_evidence_ledger_v1.os.write", side_effect=partial_then_fail):
+                with self.assertRaisesRegex(OSError, "injected process/write failure"):
+                    ledger.append(
+                        "heartbeat", {"status": "partial-write"},
+                        event_time_utc="2026-12-01T08:00:00Z",
+                        received_at_utc="2026-12-01T08:00:01Z",
+                        event_id="partial-write-1",
+                    )
+            damaged_bytes = path.read_bytes()
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                verify_ledger(path)
+            self.assertEqual(path.read_bytes(), damaged_bytes)
+            with self.assertRaisesRegex(RuntimeError, "disabled after an append/fsync failure"):
+                ledger.append(
+                    "heartbeat", {"status": "must-not-append-after-failure"},
+                    event_time_utc="2026-12-01T08:00:02Z",
+                    received_at_utc="2026-12-01T08:00:03Z",
+                    event_id="partial-write-2",
+                )
+            self.assertEqual(path.read_bytes(), damaged_bytes)
+
+
+    def test_verifier_rejects_malformed_field_types_even_with_valid_hash(self):
+        import hashlib
+
+        invalid_cases = [
+            ("sequence", True, "Invalid sequence"),
+            ("event_id", 123, "Invalid event_id"),
+            ("event_id", [], "Invalid event_id"),
+            ("event_id", "", "Invalid event_id"),
+            ("event_type", [], "Invalid event_type"),
+            ("event_type", 123, "Invalid event_type"),
+            ("event_type", "", "Invalid event_type"),
+            ("instrument", 123, "Invalid instrument"),
+            ("instrument", [], "Invalid instrument"),
+            ("instrument", "", "Invalid instrument"),
+        ]
+
+        for field, invalid_value, expected_error in invalid_cases:
+            with self.subTest(field=field, value=invalid_value):
+                with tempfile.TemporaryDirectory() as temp:
+                    path = Path(temp) / "events.jsonl"
+                    ledger = PaperEvidenceLedger(path)
+                    ledger.append(
+                        "heartbeat",
+                        {"status": "ok"},
+                        event_time_utc="2026-12-01T08:00:00Z",
+                        received_at_utc="2026-12-01T08:00:01Z",
+                        instrument="BTC-USDT-SWAP",
+                        event_id="valid-event-1",
+                    )
+                    record = json.loads(path.read_text(encoding="utf-8"))
+                    record[field] = invalid_value
+                    unhashed = {
+                        key: value for key, value in record.items()
+                        if key != "event_hash"
+                    }
+                    canonical = json.dumps(
+                        unhashed,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                        ensure_ascii=False,
+                        allow_nan=False,
+                    ).encode("utf-8")
+                    record["event_hash"] = hashlib.sha256(canonical).hexdigest()
+                    path.write_text(
+                        json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n",
+                        encoding="utf-8",
+                    )
+                    with self.assertRaisesRegex(ValueError, expected_error):
+                        verify_ledger(path)
+
     def test_tampering_is_detected(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "events.jsonl"
@@ -230,6 +350,73 @@ class PaperEvidenceLedgerTests(unittest.TestCase):
             path.write_bytes(b'{"partial":true}')
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 verify_ledger(path)
+
+
+    def test_enospc_write_disables_writer_without_creating_record(self):
+        import errno
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            with patch("paper_evidence_ledger_v1.os.write",
+                       side_effect=OSError(errno.ENOSPC, "injected disk full")):
+                with self.assertRaises(OSError) as caught:
+                    ledger.append("heartbeat", {"status": "disk-full"},
+                                 event_id="enospc-write")
+            self.assertEqual(caught.exception.errno, errno.ENOSPC)
+            self.assertEqual(path.read_bytes(), b"")
+            with self.assertRaisesRegex(RuntimeError, "disabled after an append/fsync failure"):
+                ledger.append("heartbeat", {"status": "must-not-write"},
+                             event_id="after-enospc")
+            self.assertEqual(path.read_bytes(), b"")
+
+    def test_enospc_fsync_keeps_complete_record_but_disables_writer(self):
+        import errno
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            with patch("paper_evidence_ledger_v1.os.fsync",
+                       side_effect=OSError(errno.ENOSPC, "injected fsync disk full")):
+                with self.assertRaises(OSError) as caught:
+                    ledger.append("heartbeat", {"status": "fsync-disk-full"},
+                                 event_id="enospc-fsync")
+            self.assertEqual(caught.exception.errno, errno.ENOSPC)
+            self.assertTrue(verify_ledger(path)["valid"])
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+            with self.assertRaisesRegex(RuntimeError, "disabled after an append/fsync failure"):
+                ledger.append("heartbeat", {"status": "must-not-write"},
+                             event_id="after-enospc-fsync")
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+
+
+    def test_close_failure_disables_writer_and_preserves_written_record(self):
+        import os
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            ledger = PaperEvidenceLedger(path)
+            real_close = os.close
+
+            def close_then_fail(fd):
+                real_close(fd)
+                raise OSError("injected close failure")
+
+            with patch("paper_evidence_ledger_v1.os.close", side_effect=close_then_fail):
+                with self.assertRaisesRegex(OSError, "injected close failure"):
+                    ledger.append(
+                        "heartbeat", {"status": "close-failure"},
+                        event_time_utc="2026-12-01T08:00:00Z",
+                        received_at_utc="2026-12-01T08:00:01Z",
+                        event_id="close-failure-1",
+                    )
+
+            self.assertTrue(verify_ledger(path)["valid"])
+            self.assertEqual(verify_ledger(path)["rows"], 1)
+            with self.assertRaisesRegex(RuntimeError, "disabled after an append/fsync failure"):
+                ledger.append(
+                    "heartbeat", {"status": "must-not-append-after-close-failure"},
+                    event_id="close-failure-2",
+                )
+            self.assertEqual(verify_ledger(path)["rows"], 1)
 
 
 if __name__ == "__main__":

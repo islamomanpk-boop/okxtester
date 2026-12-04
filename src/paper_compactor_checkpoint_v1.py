@@ -10,13 +10,22 @@ import json
 import os
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from okx_paper_event_compactor_v1 import MarketEventCompactor
 
 
-def save_compactor_checkpoint(path: str | Path, compactor: MarketEventCompactor) -> None:
-    """Atomically replace a checkpoint file and fsync file plus directory."""
+def save_compactor_checkpoint(
+    path: str | Path,
+    compactor: MarketEventCompactor,
+    *,
+    fault_hook: Callable[[str], None] | None = None,
+) -> None:
+    """Atomically replace a checkpoint; optional hook supports fault injection."""
+    def hit(stage: str) -> None:
+        if fault_hook is not None:
+            fault_hook(stage)
+
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(
@@ -31,12 +40,16 @@ def save_compactor_checkpoint(path: str | Path, compactor: MarketEventCompactor)
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(payload)
+            hit("after_temp_write")
             handle.flush()
             os.fsync(handle.fileno())
+            hit("after_file_fsync")
         os.replace(temporary, target)
+        hit("after_replace")
         directory_fd = os.open(target.parent, os.O_RDONLY)
         try:
             os.fsync(directory_fd)
+            hit("after_directory_fsync")
         finally:
             os.close(directory_fd)
     except Exception:

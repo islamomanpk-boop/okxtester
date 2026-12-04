@@ -1,0 +1,60 @@
+name: Phase 3 Evidence Deterministic Batch Tests
+
+on:
+  push:
+    branches:
+      - phase3-evidence-deterministic-batch-v1
+    paths:
+      - 'src/okx_paper_event_compactor_v1.py'
+      - 'src/paper_compactor_checkpoint_v1.py'
+      - 'src/paper_evidence_batch_commit_v1.py'
+      - 'src/paper_evidence_ledger_v1.py'
+      - 'tests/test_paper_evidence_ledger_v1.py'
+      - 'tests/test_okx_paper_event_compactor_v1.py'
+      - 'tests/test_paper_compactor_checkpoint_v1.py'
+      - 'tests/test_paper_evidence_batch_commit_v1.py'
+      - 'tests/test_okx_paper_market_capture_v1.py'
+      - '.github/workflows/phase3-evidence-deterministic-batch-tests.yml'
+  pull_request:
+    branches:
+      - paper-evidence-v1
+    paths:
+      - 'src/okx_paper_event_compactor_v1.py'
+      - 'src/paper_compactor_checkpoint_v1.py'
+      - 'src/paper_evidence_batch_commit_v1.py'
+      - 'src/paper_evidence_ledger_v1.py'
+      - 'tests/test_paper_evidence_ledger_v1.py'
+      - 'tests/test_okx_paper_event_compactor_v1.py'
+      - 'tests/test_paper_compactor_checkpoint_v1.py'
+      - 'tests/test_paper_evidence_batch_commit_v1.py'
+      - 'tests/test_okx_paper_market_capture_v1.py'
+      - '.github/workflows/phase3-evidence-deterministic-batch-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-batch-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install minimal public-feed dependency
+        run: python -m pip install websocket-client==1.8.0
+      - name: Compile evidence modules
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m py_compile src/okx_instrument_ws_monitor.py src/paper_evidence_ledger_v1.py src/okx_paper_market_capture_v1.py src/okx_paper_event_compactor_v1.py src/paper_compactor_checkpoint_v1.py src/paper_evidence_batch_commit_v1.py
+      - name: Run focused compactor, checkpoint, ledger and recovery tests
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -p 'test_okx_paper_event_compactor_v1.py' -v
+          python -m unittest discover -s tests -p 'test_paper_compactor_checkpoint_v1.py' -v
+          python -m unittest discover -s tests -p 'test_paper_evidence_ledger_v1.py' -v
+          python -m unittest discover -s tests -p 'test_paper_evidence_batch_commit_v1.py' -v
+          python -m unittest discover -s tests -p 'test_okx_paper_market_capture_v1.py' -v

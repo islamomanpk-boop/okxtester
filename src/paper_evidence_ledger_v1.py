@@ -107,14 +107,23 @@ def verify_ledger(path: str | Path) -> dict[str, Any]:
                 raise ValueError(f"Ledger line {line_number} has an invalid schema")
             if record["schema_version"] != SCHEMA_VERSION:
                 raise ValueError(f"Ledger line {line_number} has an unknown schema")
-            if record["sequence"] != expected_sequence:
-                raise ValueError(f"Ledger sequence break at line {line_number}")
+            if type(record["sequence"]) is not int or record["sequence"] != expected_sequence:
+                raise ValueError(f"Invalid sequence at line {line_number}")
+            if not isinstance(record["event_id"], str) or not record["event_id"].strip():
+                raise ValueError(f"Invalid event_id at line {line_number}")
+            if not isinstance(record["event_type"], str) or not record["event_type"].strip():
+                raise ValueError(f"Invalid event_type at line {line_number}")
+            if record["event_type"] not in ALLOWED_EVENT_TYPES:
+                raise ValueError(f"Unknown event type at line {line_number}")
+            instrument = record["instrument"]
+            if instrument is not None and (
+                not isinstance(instrument, str) or not instrument.strip()
+            ):
+                raise ValueError(f"Invalid instrument at line {line_number}")
             if record["previous_hash"] != previous_hash:
                 raise ValueError(f"Ledger hash-chain break at line {line_number}")
             if record["event_id"] in event_ids:
                 raise ValueError(f"Duplicate event_id at line {line_number}")
-            if record["event_type"] not in ALLOWED_EVENT_TYPES:
-                raise ValueError(f"Unknown event type at line {line_number}")
             if not isinstance(record["payload"], dict):
                 raise ValueError(f"Invalid payload at line {line_number}")
 
@@ -151,12 +160,38 @@ class PaperEvidenceLedger:
         self.previous_hash = str(summary["head_hash"])
         self._event_ids: set[str] = set()
         self._records_by_id: dict[str, dict[str, Any]] = {}
+        self._append_failed = False
         if self.path.exists():
             with self.path.open("r", encoding="utf-8") as handle:
                 for line in handle:
                     record = json.loads(line)
                     self._event_ids.add(record["event_id"])
                     self._records_by_id[record["event_id"]] = record
+
+    def sync_existing(self) -> None:
+        """Re-fsync an existing ledger before recovery trusts prior records.
+
+        A previous process may have written a complete record but failed its
+        fsync. Reopening and verifying its bytes is not a durability guarantee.
+        """
+        if not self.path.exists():
+            return
+        fd = os.open(self.path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+        # Persist the directory entry as well as the file contents. This is
+        # required before a checkpoint can durably acknowledge a new ledger.
+        directory_flags = os.O_RDONLY
+        if hasattr(os, "O_DIRECTORY"):
+            directory_flags |= os.O_DIRECTORY
+        directory_fd = os.open(self.path.parent, directory_flags)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
 
     def append(
         self,
@@ -169,6 +204,10 @@ class PaperEvidenceLedger:
         event_id: str | None = None,
         max_file_bytes: int | None = None,
     ) -> dict[str, Any]:
+        if self._append_failed:
+            raise RuntimeError(
+                "Ledger writer is disabled after an append/fsync failure; reopen only after integrity review"
+            )
         if event_type not in ALLOWED_EVENT_TYPES:
             raise ValueError(f"Unsupported event_type: {event_type}")
         if not isinstance(payload, dict):
@@ -190,7 +229,7 @@ class PaperEvidenceLedger:
             if payload.get("live_order_id") or payload.get("exchange_order_id"):
                 raise ValueError("Live/exchange order identifiers are forbidden")
 
-        identifier = event_id or str(uuid.uuid4())
+        identifier = str(uuid.uuid4()) if event_id is None else event_id
         if not isinstance(identifier, str) or not identifier.strip():
             raise ValueError("event_id must be a non-empty string")
         if identifier in self._event_ids:
@@ -227,12 +266,28 @@ class PaperEvidenceLedger:
             flags |= os.O_NOFOLLOW
         fd = os.open(self.path, flags, 0o600)
         try:
-            written = os.write(fd, line)
-            if written != len(line):
-                raise OSError("Short write while appending evidence event")
-            os.fsync(fd)
+            remaining = memoryview(line)
+            try:
+                while remaining:
+                    try:
+                        written = os.write(fd, remaining)
+                    except InterruptedError:
+                        continue
+                    if written <= 0:
+                        raise OSError("Zero-byte write while appending evidence event")
+                    remaining = remaining[written:]
+                os.fsync(fd)
+            except Exception:
+                self._append_failed = True
+                raise
         finally:
-            os.close(fd)
+            try:
+                os.close(fd)
+            except Exception:
+                # A close failure leaves append durability uncertain. Fail closed
+                # rather than allowing this writer instance to append again.
+                self._append_failed = True
+                raise
 
         self._event_ids.add(identifier)
         self._records_by_id[identifier] = record

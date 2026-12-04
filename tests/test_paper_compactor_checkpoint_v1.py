@@ -43,5 +43,47 @@ class AtomicCompactorCheckpointTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), original)
 
 
+    def test_enospc_file_fsync_preserves_previous_checkpoint(self):
+        import errno
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "compactor.json"
+            original = MarketEventCompactor()
+            save_compactor_checkpoint(path, original)
+            previous = path.read_bytes()
+            changed = MarketEventCompactor()
+            with patch("paper_compactor_checkpoint_v1.os.fsync",
+                       side_effect=OSError(errno.ENOSPC, "injected file fsync disk full")):
+                with self.assertRaises(OSError) as caught:
+                    save_compactor_checkpoint(path, changed)
+            self.assertEqual(caught.exception.errno, errno.ENOSPC)
+            self.assertEqual(path.read_bytes(), previous)
+            self.assertEqual(list(path.parent.glob(".*.tmp")), [])
+
+    def test_enospc_directory_fsync_after_replace_is_recoverable(self):
+        import errno
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "compactor.json"
+            compactor = MarketEventCompactor()
+            real_fsync = __import__("os").fsync
+            calls = {"count": 0}
+            def fail_directory_fsync(fd):
+                calls["count"] += 1
+                if calls["count"] == 2:
+                    raise OSError(errno.ENOSPC, "injected directory fsync disk full")
+                return real_fsync(fd)
+            with patch("paper_compactor_checkpoint_v1.os.fsync",
+                       side_effect=fail_directory_fsync):
+                with self.assertRaises(OSError) as caught:
+                    save_compactor_checkpoint(path, compactor)
+            self.assertEqual(caught.exception.errno, errno.ENOSPC)
+            # replace already happened: file is present and must validate on restore.
+            self.assertTrue(path.exists())
+            restored = MarketEventCompactor()
+            restore_compactor_checkpoint(path, restored)
+            self.assertEqual(restored.export_checkpoint(), compactor.export_checkpoint())
+
+
 if __name__ == "__main__":
     unittest.main()
