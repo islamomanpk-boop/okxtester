@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from okx_public_market_observation_collector import (
@@ -8,7 +9,9 @@ from okx_public_market_observation_collector import (
     CaptureStop,
     JsonlWriter,
     build_subscriptions,
+    capture_provenance,
     classify_book_sequence,
+    clock_health_snapshot,
     decode_object,
     parse_instrument_response,
     sha256_hex,
@@ -16,6 +19,27 @@ from okx_public_market_observation_collector import (
 
 
 class PublicObservationCollectorTests(unittest.TestCase):
+    def test_capture_provenance_hashes_effective_config_and_revision(self):
+        with patch.dict("os.environ", {"GITHUB_SHA": "a" * 40}):
+            first = capture_provenance(60, 1000000)
+            second = capture_provenance(60, 1000000)
+            changed = capture_provenance(61, 1000000)
+        self.assertEqual(first["config_sha256"], second["config_sha256"])
+        self.assertNotEqual(first["config_sha256"], changed["config_sha256"])
+        self.assertEqual(first["software_revision"], "a" * 40)
+        self.assertEqual(len(first["software_revision_sha256"]), 64)
+        self.assertEqual(first["effective_config"]["expected_instrument_ids"], list(EXPECTED_IDS))
+
+    def test_clock_snapshot_is_explicit_when_sync_tools_unavailable(self):
+        with patch("okx_public_market_observation_collector.shutil.which", return_value=None):
+            snapshot = clock_health_snapshot()
+        self.assertIsNone(snapshot["ntp_synchronized"])
+        self.assertIsNone(snapshot["clock_offset_seconds"])
+        self.assertIsNone(snapshot["clock_uncertainty_seconds"])
+        self.assertEqual(snapshot["clock_status_source"], "unavailable")
+        self.assertIsInstance(snapshot["wall_time_ns"], int)
+        self.assertIsInstance(snapshot["monotonic_ns"], int)
+
     def test_builds_five_asset_public_subscription_set(self):
         args = build_subscriptions()
         self.assertEqual(len(args), 21)
