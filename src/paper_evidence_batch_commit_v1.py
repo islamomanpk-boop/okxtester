@@ -78,6 +78,10 @@ def _append_and_verify(
             max_file_bytes=max_file_bytes,
         )
         _hit(fault_hook, f"after_append_{index}")
+
+    # Confirm both ledger data and its directory entry are durable before
+    # verification can lead to a post-batch checkpoint advance.
+    ledger.sync_existing()
     _hit(fault_hook, "after_all_appends")
 
     summary = verify_ledger(ledger_path)
