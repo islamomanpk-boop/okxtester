@@ -2,6 +2,9 @@ name: Test Inventory Audit
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - phase3-test-inventory-audit-v1
 
 permissions:
   contents: read
