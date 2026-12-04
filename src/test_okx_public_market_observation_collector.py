@@ -82,6 +82,12 @@ class PublicObservationCollectorTests(unittest.TestCase):
             ("SEQUENCE_UNAVAILABLE", None),
         )
 
+    def test_unknown_book_action_is_not_assumed_valid(self):
+        self.assertEqual(
+            classify_book_sequence(10, 10, 11, "unknown"),
+            ("UNCLASSIFIED_ACTION", 10),
+        )
+
     def test_jsonl_writer_enforces_hard_byte_limit_and_preserves_hash(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "events.jsonl"
