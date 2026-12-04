@@ -96,11 +96,11 @@ Do not renumber, skip, or silently redefine these gates. The earlier five-gate c
 
 ### Current gate decision
 
-**Gate 0: CONDITIONAL HOLD — not passed. Gate 1: COMPLETE.** The latest item-by-item reconciliation is recorded in [the 2026-11-30 Gate 0 supporting-evidence addendum](research_checkpoints/2026-11-30_gate0_supporting_evidence_reconciliation_v1.md).
+**Gate 0: CONDITIONAL HOLD — not passed. Gate 1: COMPLETE.** The current item-by-item status is recorded in [the 2026-12-04 remaining-blockers reconciliation](research_checkpoints/2026-12-04_gate0_remaining_blockers_reconciliation_v1.md). The earlier 2026-11-30 addendum remains supporting historical evidence, not the latest status record.
 
-The addendum reconciles newer evidence from the supporting private repository. In particular, G0-04 and G0-05 are now accepted/closed; do not continue treating them as open blockers. G0-03 remains partial/open because exact funding-assessment mark/time evidence is not fully established. G0-07 remains open because historical L2 archive continuity/empty-side semantics and execution-grade stop assumptions are unresolved. G0-08 remains open because historical fee attribution and effective-dated instrument parameters are incomplete. G0-09 remains open because account-specific funding/trigger provenance is incomplete.
+G0-04 and G0-05 are accepted/closed; do not reopen them without a concrete defect. G0-03 remains OPEN: real-input integration and 1m interval coverage passed, but exact per-contract funding assessment mark/time and the CSV `Filled Price` to API `px` mapping remain unproven. G0-07 remains OPEN: historical L2 continuity/replay semantics and account-specific stop execution evidence remain unresolved. G0-08 remains OPEN: historical fee attribution and effective-dated instrument parameter timelines remain incomplete. G0-09 remains OPEN: account-specific historical trigger configuration and funding/mark provenance remain unproven.
 
-The detailed addendum preserves exact report paths, bounded sample limitations, and the distinction between public/demo/current evidence and historical account-specific evidence. It does not authorize production account API access, new account exports, orders, fills, execution simulation, strategy PnL, or live trading. Do not repeat completed funding-candle coverage or demo-fee checks.
+The 2026-12-04 checkpoint preserves the distinction between established integration/coverage and unresolved historical execution/account evidence. It does not authorize credentials, new account exports, collectors, orders, fills, strategy PnL, live trading, or PR merges. Do not repeat completed funding-candle coverage, demo-fee probes, or broad L2 scans without a specific new evidence gap.
 
 **Hard stop:** Do not begin Gate 2 execution-resolution comparison or Gate 6 strategy PnL backtests until the controlling roadmap's prerequisites are formally satisfied. A successful workflow is not, by itself, a gate pass.
 
