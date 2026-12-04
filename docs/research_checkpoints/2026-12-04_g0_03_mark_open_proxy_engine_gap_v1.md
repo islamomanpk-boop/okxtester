@@ -1,7 +1,7 @@
 # G0-03 mark-open proxy versus production engine contract gap V1
 
 **Recorded:** 2026-12-04  
-**Status:** GAP CONFIRMED; NO ENGINE CHANGE AUTHORIZED  
+**Status:** GAP CONFIRMED; USER APPROVED A DISTINCT APPROXIMATE MODE ON 2026-12-04  
 **Scope:** Reconcile the already completed user-side 421-trade funding adjustment audit with the current shared production funding engine.
 
 ## 1. Existing user-side funding adjustment evidence
