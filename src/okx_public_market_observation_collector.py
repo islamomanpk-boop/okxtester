@@ -190,8 +190,20 @@ def record_message(writer, raw, connection_number, book_state, counts):
                 previous, row.get("prevSeqId"), row.get("seqId"), action
             )
             book_state[inst_id] = next_seq
-            if sequence_status not in ("SNAPSHOT_RESET", "SEQUENCE_OK"):
+            if sequence_status == "SEQUENCE_RESET":
+                # OKX documents sequence resets during maintenance; preserve
+                # them distinctly from a continuity gap.
+                counts["book_sequence_resets"] += 1
+            elif sequence_status == "SEQUENCE_GAP":
+                counts["book_sequence_gaps"] += 1
                 counts["book_sequence_anomalies"] += 1
+            elif sequence_status == "SEQUENCE_UNAVAILABLE":
+                counts["book_sequence_unavailable"] += 1
+                counts["book_sequence_anomalies"] += 1
+            elif sequence_status == "SEQUENCE_INVALID":
+                counts["book_sequence_invalid"] += 1
+                counts["book_sequence_anomalies"] += 1
+            if sequence_status not in ("SNAPSHOT_RESET", "SEQUENCE_OK"):
                 writer.write({
                     "record_type": "integrity_event",
                     "received_at_utc": now,
@@ -245,7 +257,9 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
     counts = {
         "books_messages": 0, "trade_messages": 0, "mark_price_messages": 0,
         "funding_rate_messages": 0, "instrument_messages": 0,
-        "book_sequence_anomalies": 0, "unclassified_messages": 0,
+        "book_sequence_anomalies": 0, "book_sequence_gaps": 0,
+        "book_sequence_resets": 0, "book_sequence_unavailable": 0,
+        "book_sequence_invalid": 0, "unclassified_messages": 0,
         "connections": 0, "reconnects": 0, "connection_gaps": 0,
     }
     errors = []
@@ -355,15 +369,19 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
                 counts["connection_gaps"] += 1
                 if connection_number <= max_reconnects and time.monotonic() < deadline:
                     counts["reconnects"] += 1
-                writer.write({
-                    "record_type": "connection_lifecycle",
-                    "event": "connection_gap",
-                    "at_utc": utc_now(),
-                    "connection_number": connection_number,
-                    "error_type": type(exc).__name__,
-                    "error": str(exc)[:300],
-                    "coverage_gap": True,
-                }, enforce_limit=False)
+                try:
+                    writer.write({
+                        "record_type": "connection_lifecycle",
+                        "event": "connection_gap",
+                        "at_utc": utc_now(),
+                        "connection_number": connection_number,
+                        "error_type": type(exc).__name__,
+                        "error": str(exc)[:300],
+                        "coverage_gap": True,
+                    })
+                except CaptureStop:
+                    stop_reason = "raw_segment_byte_limit_reached_during_gap_logging"
+                    break
                 if time.monotonic() < deadline:
                     time.sleep(min(2 ** min(connection_number - 1, 4), 10))
             finally:
