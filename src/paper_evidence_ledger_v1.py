@@ -182,6 +182,17 @@ class PaperEvidenceLedger:
         finally:
             os.close(fd)
 
+        # Persist the directory entry as well as the file contents. This is
+        # required before a checkpoint can durably acknowledge a new ledger.
+        directory_flags = os.O_RDONLY
+        if hasattr(os, "O_DIRECTORY"):
+            directory_flags |= os.O_DIRECTORY
+        directory_fd = os.open(self.path.parent, directory_flags)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+
     def append(
         self,
         event_type: str,
