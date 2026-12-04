@@ -803,3 +803,14 @@ Supporting workflow: [46888484089](https://github.com/islamomanpk-boop/okxtester
 - Supporting artifacts (retained in `okxtester_private`): `unified-five-asset-historical-replay-report` (artifact 15606484171; SHA-256 `925c8769dac9789744548fa76d948b1b240db75084cbd15f8be003097eab9048`) and `unified-five-asset-historical-parity-report` (artifact 15606973675; SHA-256 `c9bd4abde4a63953b031bc78adfcdb60ae30b1ce3485b6847307db908617b7f3`). Both were unexpired when recorded; expiry listed as 2027-03-02.
 
 **Interpretation:** this establishes replay/aggregation parity for the pinned inputs only. It does not establish execution-grade fills, strategy PnL, profitability, live readiness, or a Phase 3 gate pass. No gate status changes. Do not rerun prior 1M source audits absent changed hashes or a concrete contradiction.
+
+
+## 11. Gate 0 blocker reconciliation — 2026-12-04
+
+The latest item-level evidence reconciliation is recorded in [the 2026-12-04 remaining-blockers checkpoint](research_checkpoints/2026-12-04_gate0_remaining_blockers_reconciliation_v1.md).
+
+- Gate 0 remains **CONDITIONAL HOLD — NOT PASSED**. G0-03 remains open (real-input integration and 1m interval coverage passed, but exact funding assessment mark/time and CSV/API price mapping remain unresolved); G0-07 remains open (historical L2 continuity semantics and account-specific stop execution evidence remain unresolved); G0-08 remains open (historical fee attribution and effective-dated instrument parameters remain incomplete); G0-09 remains open (historical account-specific trigger configuration and funding provenance remain unproven).
+- Gate 1 remains **COMPLETE** at descriptive lifecycle scope.
+- Downstream execution/backtest gate statuses remain those in the controlling roadmap/register: Gate 2 **OPEN / NOT FORMALLY COMPLETE**; Gates 3–4 **OPEN**; Gate 5 **PARTIAL / OPEN**; Gate 6 **NOT AUTHORIZED**; Gate 7 **NOT STARTED**.
+- The full execution-validated Phase 3 extension remains **DEFERRED**. Do not infer that the downstream gates are passed or formally closed.
+- This reconciliation is documentation-only. It does not authorize new account exports, credentials, external support messages, collectors, trading, strategy PnL, or PR merges.
