@@ -241,6 +241,57 @@ class PaperEvidenceBatchCommitTests(unittest.TestCase):
             self.assertTrue(final["valid"])
             self.assertEqual(final["rows"], 2)
 
+    def test_new_ledger_directory_entry_is_synced_before_post_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger = root / "events.jsonl"
+            checkpoint = root / "state.json"
+            real_fsync = os.fsync
+            fsync_targets = []
+
+            def record_fsync(fd):
+                fsync_targets.append(os.readlink(f"/proc/self/fd/{fd}"))
+                return real_fsync(fd)
+
+            with mock.patch(
+                "paper_evidence_ledger_v1.os.fsync",
+                side_effect=record_fsync,
+            ):
+                commit_current_batch(
+                    populated_compactor(), ledger, checkpoint
+                )
+
+            ledger_target = str(ledger.resolve())
+            directory_target = str(root.resolve())
+            checkpoint_temp_prefix = str(root / ".state.json.")
+            ledger_fsyncs = [
+                i for i, target in enumerate(fsync_targets)
+                if target == ledger_target
+            ]
+            directory_fsyncs = [
+                i for i, target in enumerate(fsync_targets)
+                if target == directory_target
+            ]
+            checkpoint_temp_fsyncs = [
+                i for i, target in enumerate(fsync_targets)
+                if target.startswith(checkpoint_temp_prefix) and target.endswith(".tmp")
+            ]
+
+            self.assertTrue(ledger_fsyncs, fsync_targets)
+            self.assertTrue(directory_fsyncs, fsync_targets)
+            self.assertTrue(checkpoint_temp_fsyncs, fsync_targets)
+            last_ledger_fsync = max(ledger_fsyncs)
+            ledger_directory_fsync = min(
+                i for i in directory_fsyncs if i > last_ledger_fsync
+            )
+            post_checkpoint_file_fsync = min(
+                i for i in checkpoint_temp_fsyncs
+                if i > ledger_directory_fsync
+            )
+            self.assertLess(last_ledger_fsync, ledger_directory_fsync)
+            self.assertLess(ledger_directory_fsync, post_checkpoint_file_fsync)
+            self.assertEqual(verify_ledger(ledger)["rows"], 2)
+
     def test_damaged_ledger_is_preserved_and_recovery_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
