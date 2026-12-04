@@ -55,3 +55,15 @@ The separate 1m path-feasibility audit does **not** convert OHLC touches into fi
 ```bash
 python -m unittest discover -s tests -p "test_phase3_stop_target_execution_accounting_v1.py" -v
 ```
+
+## CI verification (2026-12-04)
+
+GitHub Actions workflow: `.github/workflows/phase3-stop-target-execution-audit-v1.yml`
+
+- Run `47387580806`, commit `f3063e4bbbbd7ad5e1e846d570340368dc6e5ab6`: **SUCCESS**.
+- Run `47387614238`, commit `c81a1cc75db257d6149bf0ed5b4cfd7d6858e0df`: **SUCCESS**.
+- Latest run log confirms all six named tests passed; `Ran 6 tests`, `OK`.
+
+The initial run `47387171724` failed because the stop-gap synthetic fixture incorrectly placed the gap on the entry candle. The fixture was corrected to put the gap on the subsequent candle. The successful runs above validate the corrected fixture and all six synthetic accounting checks.
+
+This CI result validates only the six synthetic tests; it does not validate real exchange fills, resolve OHLC path ambiguity, close G0-03, or close Gate 0.
