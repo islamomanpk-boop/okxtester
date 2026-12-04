@@ -101,9 +101,17 @@ Do not begin the 30-day pilot until all eight readiness conditions in the contro
 - No changes to Phase 3 Gate 0–7 statuses. New prospective evidence may inform a later separately reviewed gate decision; it cannot retroactively prove historical execution facts.
 - Do not call a smoke capture a 30-day pilot or a Gate 0 pass.
 
-## 6. Immediate next task
+## 6. Next implementation tasks
 
-Complete Stage 0: verify the current official OKX public-feed contracts and design the minimum viable subscription set. Then implement the collector and synthetic tests on this branch. No sustained capture is started by this document.
+Stage 0 feed-contract review and the first collector/test prototype are now recorded in Section 7. Continue in this order:
+1. Add immutable configuration/software-revision hashes and clock synchronization/offset snapshots to each capture manifest.
+2. Add deterministic restart/recovery tests and daily chained manifest generation.
+3. Add storage headroom, safe-stop, process-health and alerting tests.
+4. Add independent raw-to-normalized reconciliation.
+5. Only after these pass, run a short non-evaluative smoke capture on an ephemeral GitHub runner and measure event/byte rates.
+6. Review the measured storage budget and current VPS health before considering any persistent capture.
+
+No sustained capture or 30-day pilot is authorized by this document.
 
 
 ## 7. Initial implementation checkpoint — 2026-12-04
