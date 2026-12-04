@@ -1,0 +1,52 @@
+name: G0-03 Mark Candle Open Proxy Contract Tests
+
+on:
+  push:
+    branches: [g003-account-bill-mark-price-validation-v1]
+    paths:
+      - "src/funding_coverage.py"
+      - "src/execution_engine.py"
+      - "src/portfolio_backtester.py"
+      - "src/test_funding_engine_parity.py"
+      - ".github/workflows/g003-mark-candle-open-proxy-tests.yml"
+  pull_request:
+    branches: [phase3-evidence-deterministic-batch-v1]
+    paths:
+      - "src/funding_coverage.py"
+      - "src/execution_engine.py"
+      - "src/portfolio_backtester.py"
+      - "src/test_funding_engine_parity.py"
+      - ".github/workflows/g003-mark-candle-open-proxy-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g003-mark-candle-open-proxy-tests
+  cancel-in-progress: false
+
+jobs:
+  funding-proxy-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout proposed branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile funding engine modules
+        run: |
+          python -m py_compile \
+            src/funding_coverage.py \
+            src/execution_engine.py \
+            src/portfolio_backtester.py \
+            src/test_funding_engine_parity.py
+      - name: Run standalone and portfolio funding parity tests
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s src -p 'test_funding_engine_parity.py' -v
