@@ -62,7 +62,7 @@ class ManifestChainTests(unittest.TestCase):
             path = Path(temp) / "chain.jsonl"
             first = append_daily_chain_record(path, {"ended_at_utc": "2026-12-05T08:00:00Z"})
             first["manifest"]["tampered"] = True
-            path.write_text(json.dumps(first) + "\\n")
+            path.write_text(json.dumps(first) + "\n")
             with self.assertRaisesRegex(ValueError, "broken chain"):
                 append_daily_chain_record(path, {"ended_at_utc": "2026-12-05T09:00:00Z"})
 
