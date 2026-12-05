@@ -28,6 +28,12 @@ def create_incomplete_marker(raw_path, started_at_utc=None):
         json.dump(payload, handle, sort_keys=True)
         handle.write("\n")
         handle.flush()
+        os.fsync(handle.fileno())
+    directory_fd = os.open(str(marker.parent), os.O_RDONLY)
+    try:
+        os.fsync(directory_fd)
+    finally:
+        os.close(directory_fd)
     return marker
 
 
