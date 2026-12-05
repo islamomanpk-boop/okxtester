@@ -43,14 +43,14 @@ class SegmentLifecycleTests(unittest.TestCase):
     def test_finalize_rejects_marker_for_different_segment(self):
         with tempfile.TemporaryDirectory() as temp:
             raw = Path(temp) / "events.jsonl"
-            other = Path(temp) / "other.jsonl"
             manifest = Path(temp) / "manifest.json"
             raw.write_text("", encoding="utf-8")
             manifest.write_text("{}", encoding="utf-8")
-            create_incomplete_marker(other)
+            marker = create_incomplete_marker(raw)
+            marker.write_text(json.dumps({"raw_segment": "other.jsonl"}), encoding="utf-8")
             with self.assertRaises(ValueError):
                 finalize_segment_marker(raw, manifest)
-            self.assertTrue(marker_path_for(other).exists())
+            self.assertTrue(marker_path_for(raw).exists())
 
 
 if __name__ == "__main__":
