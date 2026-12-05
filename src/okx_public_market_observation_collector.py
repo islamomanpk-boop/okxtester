@@ -20,6 +20,7 @@ from urllib.request import Request, urlopen
 import websocket
 
 from paper_observation_storage_guard import assess_storage
+from paper_observation_segment_lifecycle import create_incomplete_marker, finalize_segment_marker
 
 BASE_URL = "https://www.okx.com"
 WS_URL = "wss://ws.okx.com/ws/v5/public"
@@ -364,6 +365,7 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
     raw_path = output_dir / f"market_events_{stamp}.jsonl"
     writer = JsonlWriter(raw_path, max_bytes, min_free_bytes, hard_free_bytes)
     started = utc_now()
+    create_incomplete_marker(raw_path, started)
     provenance = capture_provenance(duration_seconds, max_bytes, min_free_bytes, hard_free_bytes)
     clock_start = clock_health_snapshot()
     deadline = time.monotonic() + int(duration_seconds)
