@@ -51,8 +51,9 @@ def finalize_segment_marker(raw_path, manifest_path):
         raise ValueError("marker raw segment does not match")
     marker.unlink()
     # Persist the directory-entry removal where the platform supports it.
-    directory_fd = os.open(str(marker.parent), os.O_RDONLY)
+    directory_fd = None
     try:
+        directory_fd = os.open(str(marker.parent), os.O_RDONLY)
         os.fsync(directory_fd)
     except OSError:
         # If durability cannot be confirmed, restore the conservative
@@ -64,7 +65,8 @@ def finalize_segment_marker(raw_path, manifest_path):
             os.fsync(handle.fileno())
         raise
     finally:
-        os.close(directory_fd)
+        if directory_fd is not None:
+            os.close(directory_fd)
     return marker
 
 
