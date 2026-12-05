@@ -55,3 +55,44 @@ def verify_raw_segment_recovery(path, expected_sha256, expected_bytes):
     if path.stat().st_size != expected_bytes:
         return False
     return sha256_file(path) == expected_sha256
+
+
+def append_daily_chain_record(chain_path, manifest):
+    """Append one verified record under an exclusive process lock.
+
+    A malformed or broken existing chain fails closed; it is never silently
+    reset or repaired. The caller should leave the segment incomplete on error.
+    """
+    import fcntl
+
+    chain_path = Path(chain_path)
+    day = str(manifest.get("ended_at_utc", ""))[:10]
+    if len(day) != 10 or day[4] != "-" or day[7] != "-":
+        raise ValueError("manifest ended_at_utc must begin with YYYY-MM-DD")
+    chain_path.parent.mkdir(parents=True, exist_ok=True)
+    with chain_path.open("a+", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            handle.seek(0)
+            previous = None
+            for line_number, line in enumerate(handle, 1):
+                if not line.strip():
+                    raise ValueError(f"blank chain line at {line_number}")
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(f"invalid chain JSON at line {line_number}") from exc
+                if record.get("day_utc") != day:
+                    raise ValueError("chain file contains a different UTC day")
+                if not verify_chain_record(record, previous):
+                    raise ValueError(f"broken chain at line {line_number}")
+                previous = record["manifest_sha256"]
+            record = build_chain_record(manifest, previous)
+            handle.seek(0, 2)
+            handle.write(canonical_json(record) + "\\n")
+            handle.flush()
+            import os
+            os.fsync(handle.fileno())
+            return record
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
