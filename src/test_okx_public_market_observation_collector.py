@@ -185,5 +185,22 @@ class PublicObservationCollectorTests(unittest.TestCase):
             self.assertEqual(len(raw_files), 1)
             self.assertTrue(marker_path_for(raw_files[0]).exists())
 
+
+    def test_interrupted_capture_leaves_incomplete_marker(self):
+        from okx_public_market_observation_collector import capture
+        from paper_observation_segment_lifecycle import marker_path_for
+
+        with tempfile.TemporaryDirectory() as temp:
+            with patch("okx_public_market_observation_collector.websocket.create_connection",
+                       side_effect=KeyboardInterrupt("injected interruption")), \\
+                 patch("okx_public_market_observation_collector.time.monotonic", return_value=0):
+                with self.assertRaisesRegex(KeyboardInterrupt, "injected interruption"):
+                    capture(30, temp, max_reconnects=0)
+
+            raw_files = list(Path(temp).glob("market_events_*.jsonl"))
+            self.assertEqual(len(raw_files), 1)
+            self.assertTrue(marker_path_for(raw_files[0]).exists())
+            self.assertFalse(list(Path(temp).glob("manifest_*.json")))
+
 if __name__ == "__main__":
     unittest.main()
