@@ -354,6 +354,11 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
              min_free_bytes=None, hard_free_bytes=None):
     if not 30 <= int(duration_seconds) <= 600:
         raise ValueError("duration_seconds must be between 30 and 600")
+    if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes <= 0:
+        raise ValueError("max_bytes must be a positive integer")
+    if (not isinstance(max_reconnects, int) or isinstance(max_reconnects, bool)
+            or max_reconnects < 0):
+        raise ValueError("max_reconnects must be a non-negative integer")
     if (min_free_bytes is None) != (hard_free_bytes is None):
         raise ValueError("both disk-space thresholds must be supplied together")
     if min_free_bytes is not None:
@@ -575,7 +580,8 @@ def main(argv=None):
         "raw_record_count": report["raw_record_count"],
         "counts": report["counts"],
     }, indent=2, sort_keys=True))
-    if report["errors"] or report["counts"]["book_sequence_anomalies"]:
+    if (report["stop_reason"] != "duration_elapsed"
+            or report["errors"] or report["counts"]["book_sequence_anomalies"]):
         raise SystemExit(1)
 
 
