@@ -10,7 +10,9 @@ on:
       - src/paper_observation_storage_guard.py
       - src/test_paper_observation_storage_guard.py
       - src/paper_observation_raw_reconciliation.py
-      - src/test_paper_observation_raw_reconciliation.py
+      - src/test_paper_observation_raw_reconciliation.py src/paper_observation_restart_recovery.py src/test_paper_observation_restart_recovery.py
+      - src/paper_observation_restart_recovery.py
+      - src/test_paper_observation_restart_recovery.py
       - .github/workflows/paper-observation-collector-tests.yml
   workflow_dispatch:
 permissions:
@@ -37,4 +39,4 @@ jobs:
         run: python -m py_compile src/okx_public_market_observation_collector.py src/test_okx_public_market_observation_collector.py src/paper_observation_manifest_chain.py src/test_paper_observation_manifest_chain.py src/paper_observation_storage_guard.py src/test_paper_observation_storage_guard.py src/paper_observation_raw_reconciliation.py src/test_paper_observation_raw_reconciliation.py
       - name: Run offline contract tests
         working-directory: src
-        run: python -m unittest -v test_okx_public_market_observation_collector test_paper_observation_manifest_chain test_paper_observation_storage_guard test_paper_observation_raw_reconciliation
+        run: python -m unittest -v test_okx_public_market_observation_collector test_paper_observation_manifest_chain test_paper_observation_storage_guard test_paper_observation_raw_reconciliation test_paper_observation_restart_recovery
