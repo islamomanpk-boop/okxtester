@@ -490,8 +490,8 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
                         "error": str(exc)[:300],
                         "coverage_gap": True,
                     })
-                except CaptureStop:
-                    stop_reason = "raw_segment_byte_limit_reached_during_gap_logging"
+                except CaptureStop as stop_exc:
+                    stop_reason = str(stop_exc) + " during gap logging"
                     break
                 if time.monotonic() < deadline:
                     time.sleep(min(2 ** min(connection_number - 1, 4), 10))
