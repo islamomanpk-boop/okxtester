@@ -161,6 +161,31 @@ class PublicObservationCollectorTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "supplied together"):
                 capture(30, temp, min_free_bytes=100)
 
+    def test_capture_rejects_invalid_byte_and_reconnect_limits(self):
+        from okx_public_market_observation_collector import capture
+        with tempfile.TemporaryDirectory() as temp:
+            for value in (0, -1, True):
+                with self.assertRaisesRegex(ValueError, "max_bytes"):
+                    capture(30, temp, max_bytes=value)
+            for value in (-1, True, 1.5):
+                with self.assertRaisesRegex(ValueError, "max_reconnects"):
+                    capture(30, temp, max_reconnects=value)
+
+    def test_cli_fails_when_capture_stops_before_requested_duration(self):
+        from okx_public_market_observation_collector import main
+        stopped = {
+            "stop_reason": "raw segment reached configured byte limit",
+            "raw_segment_bytes": 0,
+            "raw_segment_sha256": "a" * 64,
+            "raw_record_count": 0,
+            "counts": {"book_sequence_anomalies": 0},
+            "errors": [],
+        }
+        with patch("okx_public_market_observation_collector.capture", return_value=stopped):
+            with self.assertRaises(SystemExit) as raised:
+                main(["--duration-seconds", "30", "--output-dir", "unused"])
+        self.assertEqual(raised.exception.code, 1)
+
 
     def test_manifest_write_failure_leaves_incomplete_marker(self):
         from okx_public_market_observation_collector import capture
