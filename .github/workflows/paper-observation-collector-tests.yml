@@ -10,7 +10,6 @@ on:
       - src/paper_observation_storage_guard.py
       - src/test_paper_observation_storage_guard.py
       - src/paper_observation_raw_reconciliation.py
-      - src/test_paper_observation_raw_reconciliation.py src/paper_observation_restart_recovery.py src/test_paper_observation_restart_recovery.py
       - src/paper_observation_restart_recovery.py
       - src/test_paper_observation_restart_recovery.py
       - .github/workflows/paper-observation-collector-tests.yml
