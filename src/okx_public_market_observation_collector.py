@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 
 import websocket
 
-from paper_observation_storage_guard import assess_storage
+from paper_observation_manifest_chain import append_daily_chain_record\nfrom paper_observation_storage_guard import assess_storage
 from paper_observation_segment_lifecycle import create_incomplete_marker, finalize_segment_marker
 
 BASE_URL = "https://www.okx.com"
@@ -549,6 +549,9 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
         handle.write("\n")
         handle.flush()
         os.fsync(handle.fileno())
+    chain_day = str(manifest["ended_at_utc"])[:10]
+    chain_path = output_dir / f"manifest_chain_{chain_day}.jsonl"
+    append_daily_chain_record(chain_path, manifest)
     finalize_segment_marker(raw_path, manifest_path)
     return manifest
 
