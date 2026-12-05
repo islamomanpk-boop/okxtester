@@ -1,4 +1,5 @@
 name: Paper Observation Public Collector Tests
+# Keep this workflow path-triggered on the isolated observation branch; workflow edits also retrigger the offline suite.
 on:
   push:
     branches: [paper-observation-v2]
