@@ -4,7 +4,7 @@ import json
 
 
 def reconcile_records(records):
-    """Validate each stored raw payload/hash and compare normalized envelope fields."""
+    """Validate raw bytes/hash and verify normalized fields against a raw data row."""
     checked = 0
     issues = []
     for line_number, record in enumerate(records, 1):
@@ -13,8 +13,7 @@ def reconcile_records(records):
         if not isinstance(raw, str):
             issues.append({"line": line_number, "issue": "raw_payload_missing_or_not_text"})
             continue
-        actual_hash = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-        if record.get("raw_sha256") != actual_hash:
+        if record.get("raw_sha256") != hashlib.sha256(raw.encode("utf-8")).hexdigest():
             issues.append({"line": line_number, "issue": "raw_sha256_mismatch"})
             continue
         try:
@@ -28,24 +27,25 @@ def reconcile_records(records):
         if record.get("record_type") != "market_data":
             continue
         arg = payload.get("arg") or {}
-        channel = arg.get("channel")
-        data = payload.get("data")
-        if not isinstance(data, list) or len(data) != 1:
-            issues.append({"line": line_number, "issue": "market_data_row_count_not_one"})
+        channel, data = arg.get("channel"), payload.get("data")
+        if not isinstance(data, list) or not data:
+            issues.append({"line": line_number, "issue": "market_data_rows_missing"})
             continue
-        row = data[0]
-        if not isinstance(row, dict):
+        if any(not isinstance(row, dict) for row in data):
             issues.append({"line": line_number, "issue": "market_data_row_not_object"})
             continue
-        comparisons = {
-            "channel": channel,
-            "inst_id": row.get("instId"),
-            "exchange_ts": row.get("ts"),
-            "action": payload.get("action"),
-        }
-        for field, raw_value in comparisons.items():
-            if record.get(field) != raw_value:
-                issues.append({"line": line_number, "issue": field + "_mismatch"})
+        matches = [
+            row for row in data
+            if row.get("instId") == record.get("inst_id")
+            and row.get("ts") == record.get("exchange_ts")
+        ]
+        if not matches:
+            issues.append({"line": line_number, "issue": "normalized_row_not_found_in_raw"})
+            continue
+        if record.get("channel") != channel:
+            issues.append({"line": line_number, "issue": "channel_mismatch"})
+        if record.get("action") != payload.get("action"):
+            issues.append({"line": line_number, "issue": "action_mismatch"})
     return {"records_checked": checked, "issue_count": len(issues), "issues": issues}
 
 
