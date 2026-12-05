@@ -69,5 +69,20 @@ class SegmentLifecycleTests(unittest.TestCase):
             self.assertTrue(is_segment_incomplete(raw))
 
 
+    def test_directory_open_failure_restores_incomplete_marker(self):
+        with tempfile.TemporaryDirectory() as temp:
+            raw = Path(temp) / "events.jsonl"
+            manifest = Path(temp) / "manifest.json"
+            raw.write_text("", encoding="utf-8")
+            manifest.write_text("{}", encoding="utf-8")
+            marker = create_incomplete_marker(raw)
+            with patch("paper_observation_segment_lifecycle.os.open",
+                       side_effect=OSError("directory open failed")):
+                with self.assertRaisesRegex(OSError, "directory open failed"):
+                    finalize_segment_marker(raw, manifest)
+            self.assertTrue(marker.exists())
+            self.assertTrue(is_segment_incomplete(raw))
+
+
 if __name__ == "__main__":
     unittest.main()
