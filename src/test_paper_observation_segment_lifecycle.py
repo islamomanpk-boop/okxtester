@@ -1,5 +1,6 @@
 import json
 import tempfile
+from unittest.mock import patch
 import unittest
 from pathlib import Path
 
@@ -51,6 +52,21 @@ class SegmentLifecycleTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 finalize_segment_marker(raw, manifest)
             self.assertTrue(marker_path_for(raw).exists())
+
+
+    def test_directory_sync_failure_restores_incomplete_marker(self):
+        with tempfile.TemporaryDirectory() as temp:
+            raw = Path(temp) / "events.jsonl"
+            manifest = Path(temp) / "manifest.json"
+            raw.write_text("", encoding="utf-8")
+            manifest.write_text("{}", encoding="utf-8")
+            marker = create_incomplete_marker(raw)
+            with patch("paper_observation_segment_lifecycle.os.fsync",
+                       side_effect=[OSError("directory sync failed"), None]):
+                with self.assertRaisesRegex(OSError, "directory sync failed"):
+                    finalize_segment_marker(raw, manifest)
+            self.assertTrue(marker.exists())
+            self.assertTrue(is_segment_incomplete(raw))
 
 
 if __name__ == "__main__":
