@@ -88,7 +88,7 @@ def clock_health_snapshot():
     return snapshot
 
 
-def capture_provenance(duration_seconds, max_bytes):
+def capture_provenance(duration_seconds, max_bytes, min_free_bytes=None, hard_free_bytes=None):
     """Return immutable effective configuration and source revision fingerprints."""
     config = {
         "protocol": "PAPER_OBSERVATION_V1",
@@ -98,6 +98,8 @@ def capture_provenance(duration_seconds, max_bytes):
         "channels": list(CHANNELS) + [INSTRUMENTS_CHANNEL],
         "duration_seconds": int(duration_seconds),
         "max_bytes": int(max_bytes),
+        "min_free_bytes": min_free_bytes,
+        "hard_free_bytes": hard_free_bytes,
         "max_reconnects": 5,
     }
     canonical = json.dumps(config, sort_keys=True, separators=(",", ":"))
@@ -362,7 +364,7 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
     raw_path = output_dir / f"market_events_{stamp}.jsonl"
     writer = JsonlWriter(raw_path, max_bytes, min_free_bytes, hard_free_bytes)
     started = utc_now()
-    provenance = capture_provenance(duration_seconds, max_bytes)
+    provenance = capture_provenance(duration_seconds, max_bytes, min_free_bytes, hard_free_bytes)
     clock_start = clock_health_snapshot()
     deadline = time.monotonic() + int(duration_seconds)
     counts = {
