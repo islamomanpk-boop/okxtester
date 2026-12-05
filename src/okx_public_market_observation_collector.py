@@ -366,7 +366,11 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
     raw_path = output_dir / f"market_events_{stamp}.jsonl"
     writer = JsonlWriter(raw_path, max_bytes, min_free_bytes, hard_free_bytes)
     started = utc_now()
-    create_incomplete_marker(raw_path, started)
+    try:
+        create_incomplete_marker(raw_path, started)
+    except Exception:
+        writer.close()
+        raise
     provenance = capture_provenance(duration_seconds, max_bytes, min_free_bytes, hard_free_bytes)
     clock_start = clock_health_snapshot()
     deadline = time.monotonic() + int(duration_seconds)
@@ -543,6 +547,9 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
     with manifest_path.open("x", encoding="utf-8") as handle:
         json.dump(manifest, handle, indent=2, sort_keys=True)
         handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    finalize_segment_marker(raw_path, manifest_path)
     return manifest
 
 
