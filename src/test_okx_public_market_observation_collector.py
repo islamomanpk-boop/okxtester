@@ -161,5 +161,29 @@ class PublicObservationCollectorTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "supplied together"):
                 capture(30, temp, min_free_bytes=100)
 
+
+    def test_manifest_write_failure_leaves_incomplete_marker(self):
+        from okx_public_market_observation_collector import capture
+        from paper_observation_segment_lifecycle import marker_path_for
+
+        with tempfile.TemporaryDirectory() as temp:
+            original_open = Path.open
+
+            def fail_manifest_open(path, *args, **kwargs):
+                if Path(path).name.startswith("manifest_"):
+                    raise OSError("injected manifest write failure")
+                return original_open(path, *args, **kwargs)
+
+            with patch("okx_public_market_observation_collector.websocket.create_connection",
+                       side_effect=OSError("injected connection failure")), \
+                 patch("okx_public_market_observation_collector.time.monotonic", return_value=0), \
+                 patch.object(Path, "open", fail_manifest_open):
+                with self.assertRaisesRegex(OSError, "injected manifest write failure"):
+                    capture(30, temp, max_reconnects=0)
+
+            raw_files = list(Path(temp).glob("market_events_*.jsonl"))
+            self.assertEqual(len(raw_files), 1)
+            self.assertTrue(marker_path_for(raw_files[0]).exists())
+
 if __name__ == "__main__":
     unittest.main()
