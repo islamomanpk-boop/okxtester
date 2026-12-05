@@ -29,7 +29,8 @@ def build_restart_record(previous_segment, new_segment, reason):
     for item in (previous, new):
         if not isinstance(item.get("path"), str) or not item["path"]:
             raise ValueError("segment path is required")
-        if not isinstance(item.get("bytes"), int) or item["bytes"] < 0:
+        if (not isinstance(item.get("bytes"), int) or isinstance(item.get("bytes"), bool)
+                or item["bytes"] < 0):
             raise ValueError("segment bytes must be a non-negative integer")
         digest = item.get("sha256")
         if (not isinstance(digest, str) or len(digest) != 64
