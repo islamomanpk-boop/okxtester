@@ -192,7 +192,7 @@ class PublicObservationCollectorTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp:
             with patch("okx_public_market_observation_collector.websocket.create_connection",
-                       side_effect=KeyboardInterrupt("injected interruption")), \\
+                       side_effect=KeyboardInterrupt("injected interruption")), \
                  patch("okx_public_market_observation_collector.time.monotonic", return_value=0):
                 with self.assertRaisesRegex(KeyboardInterrupt, "injected interruption"):
                     capture(30, temp, max_reconnects=0)
