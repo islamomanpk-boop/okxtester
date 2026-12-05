@@ -48,6 +48,15 @@ def finalize_segment_marker(raw_path, manifest_path):
     directory_fd = os.open(str(marker.parent), os.O_RDONLY)
     try:
         os.fsync(directory_fd)
+    except OSError:
+        # If durability cannot be confirmed, restore the conservative
+        # incomplete state rather than claiming finalization.
+        with marker.open("x", encoding="utf-8") as handle:
+            json.dump(payload, handle, sort_keys=True)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        raise
     finally:
         os.close(directory_fd)
     return marker
