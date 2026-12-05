@@ -1,7 +1,11 @@
+import hashlib
+import tempfile
 import unittest
+from pathlib import Path
 
 from paper_observation_restart_recovery import (
     build_restart_record,
+    file_identity,
     verify_restart_record,
 )
 
@@ -10,6 +14,21 @@ class RestartRecoveryTests(unittest.TestCase):
     def setUp(self):
         self.previous = {"path": "segment-001.jsonl", "bytes": 17, "sha256": "a" * 64}
         self.new = {"path": "segment-002.jsonl", "bytes": 0, "sha256": "b" * 64}
+
+    def test_file_identity_reports_exact_bytes_and_digest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "segment.jsonl"
+            path.write_bytes(b"raw\nsegment\n")
+            self.assertEqual(file_identity(path), {
+                "path": "segment.jsonl",
+                "bytes": 12,
+                "sha256": hashlib.sha256(b"raw\nsegment\n").hexdigest(),
+            })
+
+    def test_rejects_boolean_byte_count(self):
+        bad = dict(self.previous, bytes=True)
+        with self.assertRaisesRegex(ValueError, "non-negative integer"):
+            build_restart_record(bad, self.new, "restart")
 
     def test_links_preserved_finalized_segment_to_distinct_new_segment(self):
         record = build_restart_record(self.previous, self.new, "process restarted")
