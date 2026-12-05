@@ -228,6 +228,7 @@ class JsonlWriter:
 
     def close(self):
         self.handle.flush()
+        os.fsync(self.handle.fileno())
         self.handle.close()
 
 
