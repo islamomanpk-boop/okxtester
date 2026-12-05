@@ -130,5 +130,32 @@ class PublicObservationCollectorTests(unittest.TestCase):
             self.assertEqual(limited.read_text(encoding="utf-8"), "")
 
 
+    def test_writer_disk_guard_stops_before_write_at_hard_limit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "disk_limited.jsonl"
+            writer = JsonlWriter(path, 1000, min_free_bytes=100, hard_free_bytes=20)
+            disk = type("Disk", (), {"free": 20, "total": 1000})()
+            with patch("okx_public_market_observation_collector.shutil.disk_usage", return_value=disk):
+                with self.assertRaisesRegex(CaptureStop, "disk-space safe stop"):
+                    writer.write({"record_type": "must_not_write"})
+            writer.close()
+            self.assertEqual(path.read_text(encoding="utf-8"), "")
+
+    def test_writer_disk_guard_allows_write_above_hard_limit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "disk_ok.jsonl"
+            writer = JsonlWriter(path, 1000, min_free_bytes=100, hard_free_bytes=20)
+            disk = type("Disk", (), {"free": 101, "total": 1000})()
+            with patch("okx_public_market_observation_collector.shutil.disk_usage", return_value=disk):
+                writer.write({"record_type": "allowed"})
+            writer.close()
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["record_type"], "allowed")
+
+    def test_capture_requires_both_disk_thresholds(self):
+        from okx_public_market_observation_collector import capture
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaisesRegex(ValueError, "supplied together"):
+                capture(30, temp, min_free_bytes=100)
+
 if __name__ == "__main__":
     unittest.main()
