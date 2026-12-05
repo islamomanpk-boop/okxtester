@@ -37,6 +37,18 @@ class RawReconciliationTests(unittest.TestCase):
         self.assertIn("normalized_row_not_found_in_raw",
                       [item["issue"] for item in reconcile_records([record])["issues"]])
 
+    def test_channel_mismatch_is_detected(self):
+        record = self.make_record()
+        record["channel"] = "mark-price"
+        self.assertIn("channel_mismatch",
+                      [item["issue"] for item in reconcile_records([record])["issues"]])
+
+    def test_action_mismatch_is_detected(self):
+        record = self.make_record()
+        record["action"] = "snapshot"
+        self.assertIn("action_mismatch",
+                      [item["issue"] for item in reconcile_records([record])["issues"]])
+
     def test_invalid_json_and_missing_raw_are_reported(self):
         result = reconcile_records([{"raw_payload": "{", "raw_sha256": "x"},
                                     {"record_type": "market_data"}])
