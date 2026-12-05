@@ -19,7 +19,8 @@ from urllib.request import Request, urlopen
 
 import websocket
 
-from paper_observation_manifest_chain import append_daily_chain_record\nfrom paper_observation_storage_guard import assess_storage
+from paper_observation_manifest_chain import append_daily_chain_record
+from paper_observation_storage_guard import assess_storage
 from paper_observation_segment_lifecycle import create_incomplete_marker, finalize_segment_marker
 
 BASE_URL = "https://www.okx.com"
