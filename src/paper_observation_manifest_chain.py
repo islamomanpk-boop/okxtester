@@ -89,7 +89,7 @@ def append_daily_chain_record(chain_path, manifest):
                 previous = record["manifest_sha256"]
             record = build_chain_record(manifest, previous)
             handle.seek(0, 2)
-            handle.write(canonical_json(record) + "\\n")
+            handle.write(canonical_json(record) + "\n")
             handle.flush()
             import os
             os.fsync(handle.fileno())
