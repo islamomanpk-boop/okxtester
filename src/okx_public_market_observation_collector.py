@@ -19,6 +19,8 @@ from urllib.request import Request, urlopen
 
 import websocket
 
+from paper_observation_storage_guard import assess_storage
+
 BASE_URL = "https://www.okx.com"
 WS_URL = "wss://ws.okx.com/ws/v5/public"
 ASSETS = ("BTC", "ETH", "SOL", "DOGE", "AVAX")
@@ -192,10 +194,12 @@ def instrument_request(inst_id):
 
 
 class JsonlWriter:
-    def __init__(self, path, max_bytes):
+    def __init__(self, path, max_bytes, min_free_bytes=None, hard_free_bytes=None):
         self.path = Path(path)
         self.handle = self.path.open("x", encoding="utf-8")
         self.max_bytes = int(max_bytes)
+        self.min_free_bytes = min_free_bytes
+        self.hard_free_bytes = hard_free_bytes
         self.bytes_written = 0
         self.records = 0
 
@@ -204,6 +208,16 @@ class JsonlWriter:
         size = len(line.encode("utf-8"))
         if enforce_limit and self.bytes_written + size > self.max_bytes:
             raise CaptureStop("raw segment reached configured byte limit")
+        if self.min_free_bytes is not None:
+            try:
+                disk = shutil.disk_usage(self.path.parent)
+                assessment = assess_storage(
+                    disk.free, disk.total, self.min_free_bytes, self.hard_free_bytes
+                )
+            except OSError as exc:
+                raise CaptureStop("disk-space check failed: " + str(exc)) from exc
+            if assessment["safe_stop"]:
+                raise CaptureStop("disk-space safe stop: " + assessment["reason"])
         self.handle.write(line)
         self.handle.flush()
         self.bytes_written += size
@@ -331,14 +345,22 @@ def record_message(writer, raw, connection_number, book_state, counts):
     return parsed
 
 
-def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=5):
+def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=5,
+             min_free_bytes=None, hard_free_bytes=None):
     if not 30 <= int(duration_seconds) <= 600:
         raise ValueError("duration_seconds must be between 30 and 600")
+    if (min_free_bytes is None) != (hard_free_bytes is None):
+        raise ValueError("both disk-space thresholds must be supplied together")
+    if min_free_bytes is not None:
+        if (not isinstance(min_free_bytes, int) or isinstance(min_free_bytes, bool)
+                or not isinstance(hard_free_bytes, int) or isinstance(hard_free_bytes, bool)
+                or hard_free_bytes < 0 or min_free_bytes < hard_free_bytes):
+            raise ValueError("invalid disk-space thresholds")
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     raw_path = output_dir / f"market_events_{stamp}.jsonl"
-    writer = JsonlWriter(raw_path, max_bytes)
+    writer = JsonlWriter(raw_path, max_bytes, min_free_bytes, hard_free_bytes)
     started = utc_now()
     provenance = capture_provenance(duration_seconds, max_bytes)
     clock_start = clock_health_snapshot()
@@ -524,8 +546,12 @@ def main(argv=None):
     parser.add_argument("--duration-seconds", type=int, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--max-bytes", type=int, default=100_000_000)
+    parser.add_argument("--min-free-bytes", type=int)
+    parser.add_argument("--hard-free-bytes", type=int)
     args = parser.parse_args(argv)
-    report = capture(args.duration_seconds, args.output_dir, args.max_bytes)
+    report = capture(args.duration_seconds, args.output_dir, args.max_bytes,
+                     min_free_bytes=args.min_free_bytes,
+                     hard_free_bytes=args.hard_free_bytes)
     print(json.dumps({
         "stop_reason": report["stop_reason"],
         "raw_segment_bytes": report["raw_segment_bytes"],
