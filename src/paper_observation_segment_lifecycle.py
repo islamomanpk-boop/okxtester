@@ -5,6 +5,7 @@ both raw data and its finalized manifest exist. A leftover marker means the
 segment must be treated as incomplete, even if the process disappeared.
 """
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -43,6 +44,12 @@ def finalize_segment_marker(raw_path, manifest_path):
     if payload.get("raw_segment") != raw_path.name:
         raise ValueError("marker raw segment does not match")
     marker.unlink()
+    # Persist the directory-entry removal where the platform supports it.
+    directory_fd = os.open(str(marker.parent), os.O_RDONLY)
+    try:
+        os.fsync(directory_fd)
+    finally:
+        os.close(directory_fd)
     return marker
 
 
