@@ -1,4 +1,5 @@
 import json
+import signal
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -14,6 +15,7 @@ from okx_public_market_observation_collector import (
     clock_health_snapshot,
     decode_object,
     parse_instrument_response,
+    record_message,
     sha256_hex,
 )
 
@@ -81,6 +83,46 @@ class PublicObservationCollectorTests(unittest.TestCase):
             decode_object("[1,2]")
         with self.assertRaises(ValueError):
             decode_object("not-json")
+
+    def test_books_message_uses_instrument_id_from_arg(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "books.jsonl"
+            writer = JsonlWriter(path, 100000)
+            counts = {"books_messages": 0, "book_sequence_anomalies": 0}
+            book_state = {}
+
+            payload = {
+                "arg": {"channel": "books", "instId": "BTC-USDT-SWAP"},
+                "action": "snapshot",
+                "data": [{
+                    "asks": [["50001", "2", "0", "1"]],
+                    "bids": [["50000", "3", "0", "1"]],
+                    "ts": "1796530000000",
+                    "prevSeqId": -1,
+                    "seqId": 10
+                }]
+            }
+
+            try:
+                parsed = record_message(
+                    writer, json.dumps(payload), 1, book_state, counts
+                )
+            finally:
+                writer.close()
+
+            self.assertEqual(parsed["arg"]["instId"], "BTC-USDT-SWAP")
+            self.assertEqual(counts["books_messages"], 1)
+            self.assertEqual(counts["book_sequence_anomalies"], 0)
+
+            records = [
+                json.loads(line)
+                for line in path.read_text().splitlines()
+            ]
+            self.assertEqual(len(records), 1)
+            self.assertEqual(records[0]["record_type"], "market_data")
+            self.assertEqual(records[0]["channel"], "books")
+            self.assertEqual(records[0]["inst_id"], "BTC-USDT-SWAP")
+            self.assertEqual(records[0]["book_sequence_status"], "SNAPSHOT_RESET")
 
     def test_book_sequence_snapshot_and_normal_update(self):
         self.assertEqual(
@@ -210,6 +252,48 @@ class PublicObservationCollectorTests(unittest.TestCase):
             self.assertEqual(len(raw_files), 1)
             self.assertTrue(marker_path_for(raw_files[0]).exists())
 
+
+    def test_sigterm_gracefully_finalizes_capture(self):
+        from okx_public_market_observation_collector import capture
+        from paper_observation_segment_lifecycle import marker_path_for
+
+        class FakeWebSocket:
+            def settimeout(self, value):
+                pass
+
+            def send(self, value):
+                pass
+
+            def close(self):
+                pass
+
+        previous_term_handler = signal.getsignal(signal.SIGTERM)
+        previous_hup_handler = signal.getsignal(signal.SIGHUP)
+
+        def connect_and_request_shutdown(*args, **kwargs):
+            signal.raise_signal(signal.SIGTERM)
+            return FakeWebSocket()
+
+        with tempfile.TemporaryDirectory() as temp:
+            with patch(
+                "okx_public_market_observation_collector.websocket.create_connection",
+                side_effect=connect_and_request_shutdown,
+            ):
+                report = capture(30, temp, max_reconnects=0)
+
+            raw_files = list(Path(temp).glob("market_events_*.jsonl"))
+            manifests = list(Path(temp).glob("manifest_*.json"))
+            self.assertEqual(len(raw_files), 1)
+            self.assertEqual(len(manifests), 1)
+            self.assertEqual(report["stop_reason"], "graceful_shutdown_SIGTERM")
+
+            manifest = json.loads(manifests[0].read_text())
+            self.assertEqual(manifest["stop_reason"], "graceful_shutdown_SIGTERM")
+            self.assertFalse(marker_path_for(raw_files[0]).exists())
+            self.assertTrue(list(Path(temp).glob("manifest_chain_*.jsonl")))
+
+        self.assertEqual(signal.getsignal(signal.SIGTERM), previous_term_handler)
+        self.assertEqual(signal.getsignal(signal.SIGHUP), previous_hup_handler)
 
     def test_interrupted_capture_leaves_incomplete_marker(self):
         from okx_public_market_observation_collector import capture

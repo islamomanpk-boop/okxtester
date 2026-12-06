@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -284,6 +285,8 @@ def record_message(writer, raw, connection_number, book_state, counts):
         if not isinstance(row, dict):
             continue
         inst_id = row.get("instId")
+        if inst_id is None and channel != INSTRUMENTS_CHANNEL:
+            inst_id = arg.get("instId")
         if channel != INSTRUMENTS_CHANNEL and inst_id not in EXPECTED_IDS:
             continue
         if channel == INSTRUMENTS_CHANNEL and inst_id not in EXPECTED_IDS:
@@ -393,8 +396,14 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
     last_channel_seen = {}
     connection_number = 0
     stop_reason = "duration_elapsed"
+    shutdown_signals = []
+    previous_signal_handlers = {}
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        previous_signal_handlers[sig] = signal.getsignal(sig)
+        signal.signal(sig, lambda signum, frame: shutdown_signals.append(signum))
+
     try:
-        while time.monotonic() < deadline:
+        while time.monotonic() < deadline and not shutdown_signals:
             connection_number += 1
             if connection_number > int(max_reconnects) + 1:
                 stop_reason = "maximum_reconnects_exceeded"
@@ -422,7 +431,9 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
                 }
                 acknowledged = set()
                 ack_deadline = min(deadline, time.monotonic() + 25)
-                while expected - acknowledged and time.monotonic() < ack_deadline:
+                while (expected - acknowledged
+                       and time.monotonic() < ack_deadline
+                       and not shutdown_signals):
                     try:
                         raw = ws.recv()
                     except websocket.WebSocketTimeoutException:
@@ -436,6 +447,8 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
                     if parsed.get("event") == "subscribe":
                         arg = parsed.get("arg") or {}
                         acknowledged.add((arg.get("channel"), arg.get("instId"), arg.get("instType")))
+                if shutdown_signals:
+                    break
                 if expected - acknowledged:
                     raise TimeoutError(f"subscription acknowledgements missing: {len(expected - acknowledged)}")
                 writer.write({
@@ -453,7 +466,7 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
                 }
                 last_message = time.monotonic()
                 heartbeat_sent = None
-                while time.monotonic() < deadline:
+                while time.monotonic() < deadline and not shutdown_signals:
                     try:
                         raw = ws.recv()
                     except websocket.WebSocketTimeoutException:
@@ -517,7 +530,13 @@ def capture(duration_seconds, output_dir, max_bytes=100_000_000, max_reconnects=
                     except Exception:
                         pass
     finally:
-        writer.close()
+        try:
+            writer.close()
+        finally:
+            if shutdown_signals:
+                stop_reason = "graceful_shutdown_" + signal.Signals(shutdown_signals[0]).name
+            for sig, previous_handler in previous_signal_handlers.items():
+                signal.signal(sig, previous_handler)
 
     clock_end = clock_health_snapshot()
     manifest = {
