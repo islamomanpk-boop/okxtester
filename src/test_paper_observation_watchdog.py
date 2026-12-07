@@ -40,8 +40,8 @@ class WatchdogSnapshotTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             raw = Path(directory) / "events.jsonl"
             raw.write_text(
-                json.dumps({"record_type": "market_data", "received_at_utc": "2026-12-07T15:00:00Z"}) + "\\n" +
-                json.dumps({"record_type": "connection_lifecycle", "at_utc": "2026-12-07T15:04:59Z"}) + "\\n",
+                json.dumps({"record_type": "market_data", "received_at_utc": "2026-12-07T15:00:00Z"}) + "\n" +
+                json.dumps({"record_type": "connection_lifecycle", "at_utc": "2026-12-07T15:04:59Z"}) + "\n",
                 encoding="utf-8",
             )
             self.assertEqual(latest_record_age_seconds(raw, now=now), 300.0)
@@ -51,7 +51,7 @@ class WatchdogSnapshotTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             raw = Path(directory) / "events.jsonl"
             raw.write_text(
-                json.dumps({"record_type": "connection_lifecycle", "at_utc": "2026-12-07T15:00:29Z"}) + "\\n",
+                json.dumps({"record_type": "connection_lifecycle", "at_utc": "2026-12-07T15:00:29Z"}) + "\n",
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "no market_data"):
