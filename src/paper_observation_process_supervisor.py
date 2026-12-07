@@ -41,7 +41,8 @@ def run_collector_with_graceful_timeout(command, timeout_seconds, popen_factory=
         raise
 
 def run_supervised(duration_seconds, output_dir, max_bytes=100_000_000, max_restarts=1,
-                   min_free_bytes=None, hard_free_bytes=None, runner=None, sleep=time.sleep,\n                   popen_factory=subprocess.Popen):
+                   min_free_bytes=None, hard_free_bytes=None, runner=None, sleep=time.sleep,
+                   popen_factory=subprocess.Popen):
     if not isinstance(duration_seconds, int) or isinstance(duration_seconds, bool) or not 30 <= duration_seconds <= 600:
         raise ValueError("duration_seconds must be an integer from 30 to 600")
     if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes <= 0:
