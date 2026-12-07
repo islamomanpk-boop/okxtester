@@ -25,6 +25,8 @@ concurrency:
 jobs:
   offline-paper-account-tests:
     runs-on: ubuntu-latest
+    env:
+      PYTHONUNBUFFERED: "1"
     timeout-minutes: 10
     steps:
       - name: Check out gateway branch
