@@ -49,7 +49,8 @@ for exchange time.
 
 - No WebSocket client or automatic reconnect.
 - No REST backfill, gap repair, or durable candle store.
-- No 15m/4h/1d aggregation.
+- Builds UTC-aligned 15m/4h/1d candles from contiguous confirmed 1m input.
+- Each aggregate includes `ts` (bucket open) and `available_at` (bucket close); it is emitted only after all source minutes are accepted.
 - No strategy signals, order submission, or fill inference.
 - No claim that a parsed candle stream is complete beyond the continuity
   observed by one in-memory stream instance.
