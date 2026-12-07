@@ -1,7 +1,7 @@
 [Unit]
 Description=Read-only OKX paper-observation watchdog snapshot
 Documentation=file:/home/researchadmin/okxtester-paper-observation-v2/docs/PAPER_OBSERVATION_WATCHDOG_SYSTEMD_TEMPLATE_AUDIT.md
-ConditionPathIsExecutable=/home/researchadmin/.venvs/okx-observation/bin/python
+ConditionFileIsExecutable=/home/researchadmin/.venvs/okx-observation/bin/python
 
 [Service]
 Type=oneshot
