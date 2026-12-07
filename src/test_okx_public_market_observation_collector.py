@@ -295,6 +295,25 @@ class PublicObservationCollectorTests(unittest.TestCase):
         self.assertEqual(signal.getsignal(signal.SIGTERM), previous_term_handler)
         self.assertEqual(signal.getsignal(signal.SIGHUP), previous_hup_handler)
 
+    def test_manifest_chain_failure_keeps_segment_incomplete(self):
+        from okx_public_market_observation_collector import capture
+        from paper_observation_segment_lifecycle import marker_path_for
+
+        with tempfile.TemporaryDirectory() as temp:
+            with patch("okx_public_market_observation_collector.websocket.create_connection",
+                       side_effect=OSError("injected connection failure")), \
+                 patch("okx_public_market_observation_collector.time.monotonic", return_value=0), \
+                 patch("okx_public_market_observation_collector.append_daily_chain_record",
+                       side_effect=OSError("injected chain append failure")):
+                with self.assertRaisesRegex(OSError, "injected chain append failure"):
+                    capture(30, temp, max_reconnects=0)
+
+            raw_files = list(Path(temp).glob("market_events_*.jsonl"))
+            manifests = list(Path(temp).glob("manifest_*.json"))
+            self.assertEqual(len(raw_files), 1)
+            self.assertEqual(len(manifests), 1)
+            self.assertTrue(marker_path_for(raw_files[0]).exists())
+
     def test_interrupted_capture_leaves_incomplete_marker(self):
         from okx_public_market_observation_collector import capture
         from paper_observation_segment_lifecycle import marker_path_for
