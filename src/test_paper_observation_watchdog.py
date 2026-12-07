@@ -30,11 +30,21 @@ class WatchdogSnapshotTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             raw = Path(directory) / "events.jsonl"
             raw.write_text(
-                json.dumps({"record_type": "market_data", "received_at_utc": "2026-12-07T15:00:00Z"}) + "\n"
-                + '{"partial":',
+                json.dumps({"record_type": "market_data", "received_at_utc": "2026-12-07T15:00:00Z"}) + "\n",
                 encoding="utf-8",
             )
             self.assertEqual(latest_record_age_seconds(raw, now=now), 30.0)
+
+    def test_incomplete_latest_jsonl_record_fails_closed(self):
+        now = datetime(2026, 12, 7, 15, 0, 30, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            raw = Path(directory) / "events.jsonl"
+            raw.write_text(
+                '{"received_at_utc":"2026-12-07T15:00:00Z"}\n{"partial":',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "incomplete or invalid"):
+                latest_record_age_seconds(raw, now=now)
 
     def test_future_timestamp_is_rejected(self):
         now = datetime(2026, 12, 7, 15, 0, 0, tzinfo=timezone.utc)
@@ -44,9 +54,7 @@ class WatchdogSnapshotTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "future"):
                 latest_record_age_seconds(raw, now=now)
 
-    @patch("paper_observation_watchdog.clock_sync_snapshot", return_value={"status": "PASS", "ntp_synchronized": True})
-    @patch("paper_observation_watchdog.shutil.disk_usage", return_value=SimpleNamespace(free=20_000, total=100_000))
-    def test_snapshot_is_read_only_and_reports_healthy_state(self, disk, clock):
+    def test_snapshot_is_read_only_and_reports_healthy_state(self):
         now = datetime(2026, 12, 7, 15, 0, 30, tzinfo=timezone.utc)
         with tempfile.TemporaryDirectory() as directory:
             proc = Path(directory) / "proc"
