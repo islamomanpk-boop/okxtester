@@ -8,7 +8,7 @@ from pathlib import Path
 
 from paper_account_store import PaperAccountStore
 from paper_execution_gateway import PaperExecutionGateway
-from okx_paper_market_data_adapter import parse_mark_price_message
+from okx_paper_market_data_adapter import (\n    ConfirmedCandle1mStream,\n    ConfirmedHigherTimeframeBuilder,\n    parse_mark_price_message,\n)
 
 
 NOW = 1_800_000_000.0
@@ -87,6 +87,40 @@ class PaperExecutionGatewayTests(unittest.TestCase):
                 "BTC-USDT-SWAP", "BUY", 100, 90, 120, marks,
             )
         self.assertIsNone(self.store.get_order("stale-adapter-order"))
+    def test_confirmed_market_data_pipeline_reaches_gateway_without_auto_fill(self):
+        start_ms = int(NOW * 1000)
+        candle_rows = [
+            [
+                str(start_ms + minute * 60_000),
+                "100", "102", "99", "101", "2.5", "250", "252.5", "1",
+            ]
+            for minute in range(15)
+        ]
+        candle_message = {
+            "arg": {"channel": "candle1m", "instId": "BTC-USDT-SWAP"},
+            "data": candle_rows,
+        }
+        stream = ConfirmedCandle1mStream()
+        builder = ConfirmedHigherTimeframeBuilder(["15m"])
+        confirmed = stream.ingest(candle_message)
+        higher_timeframes = builder.ingest(confirmed)
+        self.assertEqual(len(confirmed), 15)
+        self.assertEqual(len(higher_timeframes), 1)
+        self.assertEqual(higher_timeframes[0]["available_at"], start_ms + 900_000)
+
+        mark_message = {
+            "arg": {"channel": "mark-price", "instId": "BTC-USDT-SWAP"},
+            "data": [{"markPx": "100", "ts": str(start_ms)}],
+        }
+        marks = parse_mark_price_message(mark_message)
+        result = self.gateway.submit_order(
+            "pipeline-order", "pipeline-client", "BTC-USDT-SWAP", "BUY",
+            100, 90, 120, marks,
+        )
+        self.assertTrue(result["approved"])
+        self.assertEqual(result["order"]["status"], "NEW")
+        self.assertEqual(self.store.list_positions(), [])
+        self.assertEqual(self.store.list_orders(status="FILLED"), [])
     def test_submit_creates_risk_approved_new_order(self):
         result = self.submit_long()
         self.assertTrue(result["approved"])
