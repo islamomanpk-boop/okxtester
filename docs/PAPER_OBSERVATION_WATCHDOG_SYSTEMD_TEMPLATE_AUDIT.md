@@ -49,3 +49,8 @@ Do not install, daemon-reload, enable, or start these units without explicit use
 A read-only `systemd-analyze verify` on the VPS reported that the initial `ConditionPathIsExecutable=` spelling was unknown. The service template was corrected to `ConditionFileIsExecutable=`, which is the documented systemd unit condition (available since systemd 244). This correction is committed, but VPS syntax verification must be repeated before considering the template validated. No unit was installed, loaded, enabled, or started.
 
 Reference: [systemd 255 unit documentation](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html).
+
+
+## Required environment file (fail-closed)
+
+The service now uses a required `EnvironmentFile=/home/researchadmin/.config/okx-observation-watchdog.env` (without the optional `-` prefix). This prevents systemd from attempting to launch the watchdog with missing `RAW_FILE`, `MIN_FREE_BYTES`, or `HARD_FREE_BYTES` values when the configuration file is absent. The example file remains a template only; it is not copied into the user's home directory and contains a placeholder raw-file path. Before any separately approved deployment, an operator must create the real environment file with the exact active JSONL path and reviewed thresholds. No environment file, unit installation, daemon reload, enablement, or service execution has been performed.
