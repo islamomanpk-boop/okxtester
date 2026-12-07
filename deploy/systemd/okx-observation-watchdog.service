@@ -1,0 +1,30 @@
+[Unit]
+Description=Read-only OKX paper-observation watchdog snapshot
+Documentation=file:%h/okxtester-paper-observation-v2/docs/PAPER_OBSERVATION_WATCHDOG_SYSTEMD_TEMPLATE_AUDIT.md
+ConditionPathIsExecutable=%h/.venvs/okx-observation/bin/python
+
+[Service]
+Type=oneshot
+User=researchadmin
+WorkingDirectory=%h/okxtester-paper-observation-v2/src
+EnvironmentFile=-%h/.config/okx-observation-watchdog.env
+ExecStart=%h/.venvs/okx-observation/bin/python %h/okxtester-paper-observation-v2/src/paper_observation_watchdog.py --raw-file ${RAW_FILE} --disk-path %h --min-free-bytes ${MIN_FREE_BYTES} --hard-free-bytes ${HARD_FREE_BYTES} --max-event-age-seconds 30
+SuccessExitStatus=2
+TimeoutStartSec=15
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+ProtectClock=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+StandardOutput=journal
+StandardError=journal
