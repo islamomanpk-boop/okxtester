@@ -15,6 +15,7 @@ import threading
 import time
 from contextlib import contextmanager
 from datetime import datetime
+from pathlib import Path
 
 from paper_account_risk import evaluate_entry
 
@@ -35,9 +36,7 @@ class PaperExecutionGateway:
             "future_tolerance_seconds", future_tolerance_seconds
         )
         self._clock = clock or time.time
-        self._lock_path = str(
-            __import__("pathlib").Path(store.db_path).resolve()
-        ) + ".gateway.lock"
+        self._lock_path = str(Path(store.db_path).resolve()) + ".gateway.lock"
 
     @staticmethod
     def _positive_setting(name, value):
