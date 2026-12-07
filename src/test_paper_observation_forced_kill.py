@@ -26,7 +26,7 @@ from paper_observation_segment_lifecycle import create_incomplete_marker
 raw = Path(sys.argv[1])
 create_incomplete_marker(raw, "2026-12-07T00:00:00Z")
 with raw.open("xb") as handle:
-    handle.write(b'{"event":"partial-before-crash"}\\n')
+    handle.write(b'{"event":"partial-before-crash"}\n')
     handle.flush()
     os.fsync(handle.fileno())
 print("READY", flush=True)
