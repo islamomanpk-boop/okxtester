@@ -15,6 +15,21 @@ def _utc_now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def _validated_utc_timestamp(name, value):
+    """Require timezone-aware ISO-8601 and normalize it to UTC."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} must be a timezone-aware ISO-8601 string")
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(
+            f"{name} must be a valid timezone-aware ISO-8601 string"
+        ) from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{name} must include a timezone")
+    return parsed.astimezone(timezone.utc).isoformat()
+
+
 def _finite_positive(name, value):
     value = float(value)
     if not math.isfinite(value) or value <= 0:
@@ -498,6 +513,15 @@ class PaperAccountStore:
             ).fetchone()
         return dict(row) if row else None
 
+    def get_order_by_client_order_id(self, client_order_id):
+        """Look up an order by its caller-supplied idempotency key."""
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM paper_orders WHERE client_order_id=?",
+                (client_order_id,),
+            ).fetchone()
+        return dict(row) if row else None
+
     def list_orders(self, status=None):
         """List persisted orders, optionally filtered by status."""
         with self._connection() as conn:
@@ -524,6 +548,8 @@ class PaperAccountStore:
 
         fill_price = _finite_positive("fill_price", fill_price)
         fill_quantity = _finite_positive("fill_quantity", fill_quantity)
+        if filled_at is not None:
+            filled_at = _validated_utc_timestamp("filled_at", filled_at)
         with self._connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
 
@@ -733,6 +759,8 @@ class PaperAccountStore:
         funding_pnl = float(funding_pnl)
         if not math.isfinite(funding_pnl):
             raise ValueError("funding_pnl must be finite")
+        if closed_at is not None:
+            closed_at = _validated_utc_timestamp("closed_at", closed_at)
 
         with self._connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -772,6 +800,15 @@ class PaperAccountStore:
             if position is None:
                 raise ValueError("Open position does not exist")
 
+            opened_at = _validated_utc_timestamp(
+                "stored opened_at", position["opened_at"]
+            )
+            closed_at = _validated_utc_timestamp(
+                "closed_at", closed_at if closed_at is not None else _utc_now()
+            )
+            if datetime.fromisoformat(closed_at) < datetime.fromisoformat(opened_at):
+                raise ValueError("closed_at cannot be earlier than opened_at")
+
             tolerance = max(1e-12, float(position["quantity"]) * 1e-9)
             if abs(exit_quantity - float(position["quantity"])) > tolerance:
                 raise ValueError("Only full position exits are supported in V1")
@@ -808,7 +845,6 @@ class PaperAccountStore:
             )):
                 raise ValueError("Exit accounting produced a non-finite value")
 
-            closed_at = closed_at or _utc_now()
             payload = {
                 "position_id": position_id,
                 "asset": position["asset"],
