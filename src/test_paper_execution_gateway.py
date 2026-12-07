@@ -1,18 +1,22 @@
 import json
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from paper_account_store import PaperAccountStore
 from paper_execution_gateway import PaperExecutionGateway
 
 
+NOW = 1_800_000_000.0
+
+
 class PaperExecutionGatewayTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.store = PaperAccountStore(
-            str(Path(self.temp.name) / "paper-test.sqlite")
-        )
+        self.db_path = str(Path(self.temp.name) / "paper-test.sqlite")
+        self.store = PaperAccountStore(self.db_path)
         self.store.create_account(
             initial_equity=1000,
             taker_fee_rate=0.0005,
@@ -20,15 +24,24 @@ class PaperExecutionGatewayTests(unittest.TestCase):
             risk_fraction=0.005,
             max_gross_leverage=1.0,
         )
-        self.gateway = PaperExecutionGateway(self.store)
+        self.gateway = PaperExecutionGateway(
+            self.store, clock=lambda: NOW, mark_max_age_seconds=5,
+        )
 
     def tearDown(self):
         self.temp.cleanup()
 
+    @staticmethod
+    def marks(**assets):
+        return {
+            asset: {"price": price, "timestamp": NOW}
+            for asset, price in assets.items()
+        }
+
     def submit_long(self):
         return self.gateway.submit_order(
             "order-1", "client-1", "BTC-USDT-SWAP", "BUY",
-            100, 90, 120, {},
+            100, 90, 120, self.marks(**{"BTC-USDT-SWAP": 100}),
         )
 
     def test_submit_creates_risk_approved_new_order(self):
@@ -49,7 +62,7 @@ class PaperExecutionGatewayTests(unittest.TestCase):
         self.submit_long()
         result = self.gateway.submit_order(
             "order-2", "client-2", "ETH-USDT-SWAP", "BUY",
-            10, 9, 12, {},
+            10, 9, 12, self.marks(**{"ETH-USDT-SWAP": 10}),
         )
         self.assertFalse(result["approved"])
         self.assertIn("another_new_order_is_pending", result["reasons"])
@@ -66,7 +79,7 @@ class PaperExecutionGatewayTests(unittest.TestCase):
         )
         result = self.gateway.submit_order(
             "order-1", "client-1", "BTC-USDT-SWAP", "BUY",
-            100, 90, 120, {"BTC-USDT-SWAP": 100},
+            100, 90, 120, self.marks(**{"BTC-USDT-SWAP": 100}),
         )
         self.assertFalse(result["approved"])
         self.assertIn(
@@ -77,7 +90,8 @@ class PaperExecutionGatewayTests(unittest.TestCase):
     def test_explicit_fill_persists_position_stop_and_target(self):
         submitted = self.submit_long()
         result = self.gateway.record_fill(
-            "order-1", "fill-1", 100, submitted["quantity"], {},
+            "order-1", "fill-1", 100, submitted["quantity"],
+            self.marks(**{"BTC-USDT-SWAP": 100}),
         )
         self.assertTrue(result["applied"])
         position = self.store.get_position("BTC-USDT-SWAP")
@@ -88,7 +102,8 @@ class PaperExecutionGatewayTests(unittest.TestCase):
         submitted = self.submit_long()
         with self.assertRaisesRegex(ValueError, "risk-approved quantity"):
             self.gateway.record_fill(
-                "order-1", "fill-2", 110, submitted["quantity"], {},
+                "order-1", "fill-2", 110, submitted["quantity"],
+                self.marks(**{"BTC-USDT-SWAP": 100}),
             )
         self.assertEqual(self.store.get_order("order-1")["status"], "NEW")
         self.assertIsNone(self.store.get_position("BTC-USDT-SWAP"))
@@ -98,7 +113,8 @@ class PaperExecutionGatewayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "risk-approved quantity"):
             self.gateway.record_fill(
                 "order-1", "fill-3", 100,
-                submitted["quantity"] * 1.01, {},
+                submitted["quantity"] * 1.01,
+                self.marks(**{"BTC-USDT-SWAP": 100}),
             )
         self.assertEqual(self.store.get_order("order-1")["status"], "NEW")
         self.assertIsNone(self.store.get_position("BTC-USDT-SWAP"))
@@ -106,11 +122,12 @@ class PaperExecutionGatewayTests(unittest.TestCase):
     def test_short_order_persists_short_bracket(self):
         result = self.gateway.submit_order(
             "short-1", "short-client-1", "ETH-USDT-SWAP", "SELL",
-            100, 110, 80, {},
+            100, 110, 80, self.marks(**{"ETH-USDT-SWAP": 100}),
         )
         self.assertTrue(result["approved"])
         fill = self.gateway.record_fill(
-            "short-1", "short-fill-1", 100, result["quantity"], {},
+            "short-1", "short-fill-1", 100, result["quantity"],
+            self.marks(**{"ETH-USDT-SWAP": 100}),
         )
         self.assertTrue(fill["applied"])
         position = self.store.get_position("ETH-USDT-SWAP")
@@ -128,4 +145,61 @@ class PaperExecutionGatewayTests(unittest.TestCase):
                 "manual-1", "manual-fill-1", 100, 0.01, {},
             )
 
+    def test_stale_mark_is_rejected(self):
+        stale = {"BTC-USDT-SWAP": {"price": 100, "timestamp": NOW - 6}}
+        with self.assertRaisesRegex(ValueError, "Stale mark price"):
+            self.gateway.submit_order(
+                "stale-1", "stale-client-1", "BTC-USDT-SWAP", "BUY",
+                100, 90, 120, stale,
+            )
+        self.assertIsNone(self.store.get_order("stale-1"))
 
+    def test_missing_timestamp_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Missing timestamped mark"):
+            self.gateway.submit_order(
+                "missing-1", "missing-client-1", "BTC-USDT-SWAP", "BUY",
+                100, 90, 120, {"BTC-USDT-SWAP": 100},
+            )
+        self.assertIsNone(self.store.get_order("missing-1"))
+
+    def test_future_dated_mark_is_rejected(self):
+        future = {"BTC-USDT-SWAP": {"price": 100, "timestamp": NOW + 2}}
+        with self.assertRaisesRegex(ValueError, "Future-dated mark"):
+            self.gateway.submit_order(
+                "future-1", "future-client-1", "BTC-USDT-SWAP", "BUY",
+                100, 90, 120, future,
+            )
+        self.assertIsNone(self.store.get_order("future-1"))
+
+    def test_separate_gateway_instances_serialize_concurrent_submissions(self):
+        second_store = PaperAccountStore(self.db_path)
+        second_gateway = PaperExecutionGateway(
+            second_store, clock=lambda: NOW, mark_max_age_seconds=5,
+        )
+        barrier = threading.Barrier(2)
+
+        def submit(gateway, order_id, client_id, asset, price):
+            barrier.wait()
+            return gateway.submit_order(
+                order_id, client_id, asset, "BUY",
+                price, price * 0.9, price * 1.2,
+                self.marks(**{asset: price}),
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(
+                submit, self.gateway, "concurrent-1", "concurrent-client-1",
+                "BTC-USDT-SWAP", 100,
+            )
+            second = pool.submit(
+                submit, second_gateway, "concurrent-2", "concurrent-client-2",
+                "ETH-USDT-SWAP", 10,
+            )
+            results = [first.result(timeout=10), second.result(timeout=10)]
+
+        self.assertEqual(sum(result["approved"] for result in results), 1)
+        self.assertEqual(len(self.store.list_orders(status="NEW")), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
