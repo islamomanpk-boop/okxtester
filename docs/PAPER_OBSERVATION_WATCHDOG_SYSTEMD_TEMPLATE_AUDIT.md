@@ -16,13 +16,14 @@ The service invokes `src/paper_observation_watchdog.py` from the existing observ
 
 ## Deliberate safety properties
 
-1. **Exact file selection:** `RAW_FILE` must name one exact active `market_events_*.jsonl` file. No glob, newest-file heuristic, symlink convention, or automatic capture-directory selection is used.
-2. **Read-only:** the watchdog reads procfs, the bounded raw-file tail, disk usage, and host clock-sync state. The service has no process-control, collector-launch, restart, or notification command.
-3. **No network access:** the unit restricts address families to Unix sockets. No OKX connection or notification sender is part of this service.
-4. **No automatic remediation:** no restart policy, signal, stop action, deletion, rotation, or recovery action is configured.
-5. **No active installation:** these files are repository templates only. They have not been copied to `/etc/systemd/system`, loaded by systemd, enabled, started, or tested on the VPS.
-6. **Safe-stop reporting:** watchdog exit code 2 means a safe-stop recommendation. `SuccessExitStatus=2` lets systemd record the oneshot execution as completed while the structured warning remains visible in the journal. This does not stop the collector.
-7. **Operator-controlled thresholds:** the example uses a 14 GiB preferred reserve and 13 GiB hard reserve. These are sample values, not a fresh disk measurement or authorization to change the collector's own thresholds.
+1. **Explicit absolute paths:** the system service uses the known `/home/researchadmin` paths. It deliberately avoids the `%h` specifier because a system-level unit's home-directory expansion can refer to the system manager's user (typically root), not the `User=researchadmin` account.
+2. **Exact file selection:** `RAW_FILE` must name one exact active `market_events_*.jsonl` file. No glob, newest-file heuristic, symlink convention, or automatic capture-directory selection is used.
+3. **Read-only:** the watchdog reads procfs, the bounded raw-file tail, disk usage, and host clock-sync state. The service has no process-control, collector-launch, restart, or notification command.
+4. **No network access:** the unit restricts address families to Unix sockets. No OKX connection or notification sender is part of this service.
+5. **No automatic remediation:** no restart policy, signal, stop action, deletion, rotation, or recovery action is configured.
+6. **No active installation:** these files are repository templates only. They have not been copied to `/etc/systemd/system`, loaded by systemd, enabled, started, or tested on the VPS.
+7. **Safe-stop reporting:** watchdog exit code 2 means a safe-stop recommendation. `SuccessExitStatus=2` lets systemd record the oneshot execution as completed while the structured warning remains visible in the journal. This does not stop the collector.
+8. **Operator-controlled thresholds:** the example uses a 14 GiB preferred reserve and 13 GiB hard reserve. These are sample values, not a fresh disk measurement or authorization to change the collector's own thresholds.
 
 ## Operational limitation
 
