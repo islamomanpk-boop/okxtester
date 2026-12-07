@@ -97,5 +97,72 @@ class RawReconciliationTests(unittest.TestCase):
         self.assertEqual(result["issues"][0]["issue"], "raw_payload_missing_or_not_text")
 
 
+    def make_baseline(self, instrument=None):
+        instrument = instrument or {"instId": "BTC-USDT-SWAP", "tickSz": "0.1"}
+        payload = {"code": "0", "data": [instrument]}
+        raw = json.dumps(payload, separators=(",", ":"))
+        return {
+            "record_type": "rest_instrument_baseline",
+            "inst_id": "BTC-USDT-SWAP",
+            "instrument": dict(instrument),
+            "raw_payload": raw,
+            "raw_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+        }
+
+    def test_rest_baseline_exact_raw_instrument_match_passes(self):
+        self.assertEqual(reconcile_records([self.make_baseline()])["issue_count"], 0)
+
+    def test_rest_baseline_detects_normalized_instrument_mutation(self):
+        record = self.make_baseline()
+        record["instrument"]["tickSz"] = "0.2"
+        self.assertIn("baseline_instrument_raw_mismatch",
+                      [x["issue"] for x in reconcile_records([record])["issues"]])
+
+    def test_rest_baseline_detects_raw_instrument_id_mismatch(self):
+        record = self.make_baseline({"instId": "ETH-USDT-SWAP", "tickSz": "0.1"})
+        self.assertIn("baseline_raw_inst_id_mismatch",
+                      [x["issue"] for x in reconcile_records([record])["issues"]])
+
+    def test_market_data_channel_schema_detects_missing_trade_price(self):
+        record = self.make_record()
+        payload = json.loads(record["raw_payload"])
+        del payload["data"][0]["tradeId"]
+        record["raw_payload"] = json.dumps(payload, separators=(",", ":"))
+        record["raw_sha256"] = hashlib.sha256(record["raw_payload"].encode()).hexdigest()
+        self.assertIn("market_data_field_missing:tradeId",
+                      [x["issue"] for x in reconcile_records([record])["issues"]])
+
+    def test_book_sequence_status_is_recomputed(self):
+        payload = {
+            "arg": {"channel": "books", "instId": "BTC-USDT-SWAP"},
+            "action": "snapshot",
+            "data": [{"ts": "1", "asks": [], "bids": [], "seqId": 10,
+                      "prevSeqId": -1}],
+        }
+        raw = json.dumps(payload, separators=(",", ":"))
+        record = {
+            "record_type": "market_data", "raw_payload": raw,
+            "raw_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+            "channel": "books", "inst_id": "BTC-USDT-SWAP",
+            "exchange_ts": "1", "action": "snapshot",
+            "book_sequence_status": "SEQUENCE_OK",
+        }
+        self.assertIn("book_sequence_status_mismatch",
+                      [x["issue"] for x in reconcile_records([record])["issues"]])
+
+    def test_invalid_jsonl_record_is_reported(self):
+        import tempfile
+        from pathlib import Path
+        from paper_observation_raw_reconciliation import reconcile_jsonl
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "bad.jsonl"
+            path.write_text('not-json\\n[]\\n', encoding="utf-8")
+            result = reconcile_jsonl(path)
+        self.assertEqual(
+            [x["issue"] for x in result["issues"]],
+            ["jsonl_invalid_json", "jsonl_record_not_object"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
