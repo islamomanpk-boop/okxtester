@@ -180,3 +180,89 @@ class MarkPriceParserTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HigherTimeframeBuilderTests(unittest.TestCase):
+    def make_candle(self, ts, *, inst_id="BTC-USDT-SWAP", price=100.0):
+        return {
+            "inst_id": inst_id, "ts": ts, "open": price, "high": price + 2,
+            "low": price - 1, "close": price + 1, "vol": 1.5, "confirm": 1,
+        }
+
+    def test_emits_only_complete_15m_bucket_with_ohlcv_aggregation(self):
+        from okx_paper_market_data_adapter import ConfirmedHigherTimeframeBuilder
+        builder = ConfirmedHigherTimeframeBuilder(["15m"])
+        start = 1_800_000_000_000
+        emitted = []
+        for minute in range(15):
+            emitted.extend(builder.ingest([
+                self.make_candle(start + minute * 60_000, price=100 + minute)
+            ]))
+        self.assertEqual(len(emitted), 1)
+        bar = emitted[0]
+        self.assertEqual(bar["ts"], start)
+        self.assertEqual(bar["open"], 100)
+        self.assertEqual(bar["high"], 116)
+        self.assertEqual(bar["low"], 99)
+        self.assertEqual(bar["close"], 115)
+        self.assertEqual(bar["vol"], 22.5)
+        self.assertEqual(bar["timeframe"], "15m")
+
+    def test_discards_initial_partial_bucket_then_starts_at_next_boundary(self):
+        from okx_paper_market_data_adapter import ConfirmedHigherTimeframeBuilder
+        builder = ConfirmedHigherTimeframeBuilder(["15m"])
+        start = 1_800_000_000_000
+        partial_start = start + 60_000
+        self.assertEqual(builder.ingest([
+            self.make_candle(partial_start + i * 60_000) for i in range(14)
+        ]), [])
+        result = builder.ingest([
+            self.make_candle(start + 15 * 60_000 + i * 60_000)
+            for i in range(15)
+        ])
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["ts"], start + 15 * 60_000)
+
+    def test_builds_4h_and_1d_only_after_all_source_minutes(self):
+        from okx_paper_market_data_adapter import ConfirmedHigherTimeframeBuilder
+        builder = ConfirmedHigherTimeframeBuilder(["4h", "1d"])
+        start = 1_800_000_000_000
+        result = []
+        for minute in range(24 * 60):
+            result.extend(builder.ingest([
+                self.make_candle(start + minute * 60_000)
+            ]))
+        self.assertEqual(
+            [(x["timeframe"], x["ts"]) for x in result],
+            [("4h", start), ("4h", start + 4 * 60 * 60_000),
+             ("4h", start + 8 * 60 * 60_000),
+             ("4h", start + 12 * 60 * 60_000),
+             ("4h", start + 16 * 60 * 60_000),
+             ("4h", start + 20 * 60 * 60_000), ("1d", start)]
+        )
+
+    def test_gap_rejects_batch_without_advancing_builder_state(self):
+        from okx_paper_market_data_adapter import ConfirmedHigherTimeframeBuilder
+        builder = ConfirmedHigherTimeframeBuilder(["15m"])
+        start = 1_800_000_000_000
+        with self.assertRaisesRegex(ValueError, "contiguous"):
+            builder.ingest([
+                self.make_candle(start),
+                self.make_candle(start + 120_000),
+            ])
+        self.assertIsNone(builder.last_timestamp("BTC-USDT-SWAP"))
+        self.assertEqual(builder.ingest([
+            self.make_candle(start + i * 60_000) for i in range(15)
+        ])[0]["timeframe"], "15m")
+
+    def test_rejects_unsupported_timeframe_and_unconfirmed_input(self):
+        from okx_paper_market_data_adapter import ConfirmedHigherTimeframeBuilder
+        with self.assertRaisesRegex(ValueError, "Unsupported"):
+            ConfirmedHigherTimeframeBuilder(["5m"])
+        builder = ConfirmedHigherTimeframeBuilder(["15m"])
+        candle = self.make_candle(1_800_000_000_000)
+        candle["confirm"] = 0
+        with self.assertRaisesRegex(ValueError, "confirmed"):
+            builder.ingest([candle])
+
+
