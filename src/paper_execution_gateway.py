@@ -325,6 +325,10 @@ class PaperExecutionGateway:
                 raise ValueError(
                     "Fill quantity exceeds current risk-approved quantity"
                 )
+            order_quantity = float(order["quantity"])
+            order_tolerance = max(1e-12, order_quantity * 1e-9)
+            if abs(float(fill_quantity) - order_quantity) > order_tolerance:
+                raise ValueError("Only full order fills are supported in V1")
 
             return self.store.record_entry_fill(
                 order_id=order_id,
