@@ -15,8 +15,30 @@ def append_event(path, event, **fields):
         handle.flush()
         os.fsync(handle.fileno())
 
+
+def run_collector_with_graceful_timeout(command, timeout_seconds, popen_factory=subprocess.Popen,
+                                        terminate_grace_seconds=10):
+    """Run collector; request SIGTERM on timeout before bounded SIGKILL escalation."""
+    process = popen_factory(command)
+    try:
+        return subprocess.CompletedProcess(command, process.wait(timeout=timeout_seconds))
+    except subprocess.TimeoutExpired:
+        try:
+            process.terminate()
+        except ProcessLookupError:
+            pass
+        try:
+            process.wait(timeout=terminate_grace_seconds)
+        except subprocess.TimeoutExpired:
+            try:
+                process.kill()
+            except ProcessLookupError:
+                pass
+            process.wait()
+        raise
+
 def run_supervised(duration_seconds, output_dir, max_bytes=100_000_000, max_restarts=1,
-                   min_free_bytes=None, hard_free_bytes=None, runner=subprocess.run, sleep=time.sleep):
+                   min_free_bytes=None, hard_free_bytes=None, runner=None, sleep=time.sleep,\n                   popen_factory=subprocess.Popen):
     if not isinstance(duration_seconds, int) or isinstance(duration_seconds, bool) or not 30 <= duration_seconds <= 600:
         raise ValueError("duration_seconds must be an integer from 30 to 600")
     if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes <= 0:
@@ -46,7 +68,7 @@ def run_supervised(duration_seconds, output_dir, max_bytes=100_000_000, max_rest
         append_event(events, "attempt_started", attempt=attempt, attempt_dir=attempt_dir.name,
                      max_restarts=max_restarts)
         try:
-            result = runner(command, check=False, timeout=duration_seconds + 90)
+            result = (runner(command, check=False, timeout=duration_seconds + 90)\n                      if runner is not None else\n                      run_collector_with_graceful_timeout(\n                          command, duration_seconds + 90, popen_factory=popen_factory\n                      ))
             last_code = int(result.returncode)
         except subprocess.TimeoutExpired as exc:
             last_code = 124
