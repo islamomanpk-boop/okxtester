@@ -34,17 +34,56 @@ def parse_utc(value):
     return parsed.astimezone(timezone.utc)
 
 
-def collector_process_matches(pid, proc_root="/proc"):
-    """Return true only when /proc identifies PID as the expected collector."""
+def _read_process_args(pid, proc_root="/proc"):
+    """Read a process argv vector from procfs; return None if it vanished."""
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
-        return False
-    cmdline = Path(proc_root) / str(pid) / "cmdline"
+        return None
     try:
-        parts = cmdline.read_bytes().split(b"\0")
+        raw = (Path(proc_root) / str(pid) / "cmdline").read_bytes()
     except (OSError, ValueError):
+        return None
+    return [part.decode("utf-8", errors="replace") for part in raw.split(b"\\0") if part]
+
+
+def _collector_output_dir(args):
+    for index, arg in enumerate(args):
+        if arg == "--output-dir" and index + 1 < len(args):
+            return args[index + 1]
+        if arg.startswith("--output-dir="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def collector_process_matches(pid, proc_root="/proc", expected_output_dir=None):
+    """Match the expected collector and optionally its exact output directory."""
+    args = _read_process_args(pid, proc_root=proc_root)
+    if not args or not any(Path(arg).name == COLLECTOR_NAME for arg in args):
         return False
-    return any(Path(part.decode("utf-8", errors="replace")).name == COLLECTOR_NAME
-               for part in parts if part)
+    if expected_output_dir is None:
+        return True
+    actual = _collector_output_dir(args)
+    return bool(actual) and Path(actual).resolve() == Path(expected_output_dir).resolve()
+
+
+def discover_collector_pid(raw_file, proc_root="/proc"):
+    """Discover exactly one collector whose --output-dir owns raw_file."""
+    expected_dir = Path(raw_file).resolve().parent
+    try:
+        entries = list(Path(proc_root).iterdir())
+    except OSError as exc:
+        raise ValueError("cannot enumerate procfs") from exc
+    matches = [
+        int(entry.name) for entry in entries if entry.name.isdigit()
+        and collector_process_matches(
+            int(entry.name), proc_root=proc_root,
+            expected_output_dir=expected_dir,
+        )
+    ]
+    if not matches:
+        raise ValueError("no collector process matches raw-file output directory")
+    if len(matches) != 1:
+        raise ValueError("multiple collector processes match raw-file output directory")
+    return matches[0]
 
 
 def latest_record_age_seconds(path, now=None, tail_bytes=65536):
@@ -115,7 +154,19 @@ def clock_sync_snapshot():
 def build_snapshot(pid, raw_file, disk_path, min_free_bytes, hard_free_bytes,
                    max_event_age_seconds, now=None, proc_root="/proc"):
     """Build a passive health snapshot; no side effects beyond bounded reads."""
-    process_alive = collector_process_matches(pid, proc_root=proc_root)
+    process_error = None
+    try:
+        if pid is None:
+            pid = discover_collector_pid(raw_file, proc_root=proc_root)
+        process_alive = collector_process_matches(
+            pid, proc_root=proc_root,
+            expected_output_dir=Path(raw_file).resolve().parent,
+        )
+        if not process_alive:
+            process_error = "collector PID does not match expected script and output directory"
+    except ValueError as exc:
+        process_alive = False
+        process_error = str(exc)
     try:
         event_age = latest_record_age_seconds(raw_file, now=now)
         event_error = None
@@ -128,7 +179,10 @@ def build_snapshot(pid, raw_file, disk_path, min_free_bytes, hard_free_bytes,
         event_age if event_age is not None else 0,
         max_event_age_seconds,
     )
-    if event_error and process_alive:
+    if process_error:
+        process = {"status": "PROCESS_DISCOVERY_FAILED", "safe_stop": True,
+                   "reason": process_error}
+    elif event_error and process_alive:
         process = {"status": "FEED_UNAVAILABLE", "safe_stop": True,
                    "reason": event_error}
 
@@ -157,7 +211,7 @@ def build_snapshot(pid, raw_file, disk_path, min_free_bytes, hard_free_bytes,
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pid", type=int, required=True)
+    parser.add_argument("--pid", type=int, default=None, help="optional explicit PID; otherwise discover exactly one matching collector")
     parser.add_argument("--raw-file", type=Path, required=True)
     parser.add_argument("--disk-path", type=Path, default=Path.home())
     parser.add_argument("--min-free-bytes", type=int, required=True)
