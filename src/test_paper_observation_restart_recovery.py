@@ -74,7 +74,7 @@ class RestartRecoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             previous_path = root / "segment-001.jsonl"
-            previous_path.write_bytes(b'{"event":"first"}\\n')
+            previous_path.write_bytes(b'{"event":"first"}\n')
             create_incomplete_marker(previous_path, "2026-12-07T00:00:00Z")
 
             previous_identity = file_identity(previous_path)
@@ -100,7 +100,7 @@ class RestartRecoveryTests(unittest.TestCase):
             # Simulate a new process starting a fresh segment after restart.
             new_path = root / "segment-002.jsonl"
             create_incomplete_marker(new_path, "2026-12-07T00:02:00Z")
-            new_path.write_bytes(b'{"event":"after-restart"}\\n')
+            new_path.write_bytes(b'{"event":"after-restart"}\n')
             new_identity = file_identity(new_path)
             restart = build_restart_record(
                 previous_identity, new_identity, "simulated process restart"
