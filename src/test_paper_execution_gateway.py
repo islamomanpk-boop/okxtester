@@ -67,6 +67,24 @@ class PaperExecutionGatewayTests(unittest.TestCase):
         self.assertEqual(result["order"]["status"], "NEW")
         self.assertEqual(self.store.list_positions(), [])
 
+    def test_repeated_submission_returns_original_order(self):
+        first = self.submit_long()
+        retry = self.submit_long()
+        self.assertTrue(first["approved"])
+        self.assertTrue(retry["approved"])
+        self.assertTrue(retry["replayed"])
+        self.assertEqual(retry["order"]["order_id"], "order-1")
+        self.assertEqual(len(self.store.list_orders()), 1)
+
+    def test_reused_client_order_id_with_changed_request_is_rejected(self):
+        self.submit_long()
+        with self.assertRaisesRegex(ValueError, "different order"):
+            self.gateway.submit_order(
+                "different-order", "client-1", "BTC-USDT-SWAP", "BUY",
+                101, 90, 120, self.marks(**{"BTC-USDT-SWAP": 100}),
+            )
+        self.assertEqual(len(self.store.list_orders()), 1)
+
     def test_order_persists_stop_target_and_risk_gate(self):
         result = self.submit_long()
         details = json.loads(result["order"]["details_json"])
