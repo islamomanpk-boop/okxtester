@@ -48,4 +48,4 @@ Added `src/test_paper_observation_forced_kill.py` and wired it into `.github/wor
 - The test never launches the OKX collector, opens a network connection, accesses the VPS capture directories, or changes existing evidence.
 - This proves crash visibility and preservation for the isolated lifecycle contract. It does **not** prove automatic recovery, collector-level crash behavior, actual VPS filesystem pressure handling, or unattended supervision.
 
-Validation is pending the automatic GitHub Actions run on `paper-observation-v2`.
+Validation: **PASS** — GitHub Actions run [47855955587](https://github.com/islamomanpk-boop/okxtester/actions/runs/47855955587) completed successfully on commit `f135dceaeef69163f117631d726587041213f864`. Both compilation and the complete offline contract-test step passed.
