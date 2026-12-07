@@ -498,6 +498,15 @@ class PaperAccountStore:
             ).fetchone()
         return dict(row) if row else None
 
+    def get_order_by_client_order_id(self, client_order_id):
+        """Look up an order by its caller-supplied idempotency key."""
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM paper_orders WHERE client_order_id=?",
+                (client_order_id,),
+            ).fetchone()
+        return dict(row) if row else None
+
     def list_orders(self, status=None):
         """List persisted orders, optionally filtered by status."""
         with self._connection() as conn:
