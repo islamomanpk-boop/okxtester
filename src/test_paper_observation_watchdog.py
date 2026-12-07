@@ -9,6 +9,7 @@ from unittest.mock import patch
 from paper_observation_watchdog import (
     build_snapshot,
     collector_process_matches,
+    discover_collector_pid,
     latest_record_age_seconds,
 )
 
@@ -24,6 +25,39 @@ class WatchdogSnapshotTests(unittest.TestCase):
             cmdline.write_bytes(b"/usr/bin/python\0/home/user/unrelated.py\0")
             self.assertFalse(collector_process_matches(123, proc_root=directory))
             self.assertFalse(collector_process_matches(999, proc_root=directory))
+
+    def test_discovery_requires_exactly_one_matching_output_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            capture = root / "capture"
+            capture.mkdir()
+            proc = root / "proc"
+            for pid in (101, 202):
+                item = proc / str(pid)
+                item.mkdir(parents=True)
+                (item / "cmdline").write_bytes(
+                    b"/usr/bin/python\\0/home/user/okx_public_market_observation_collector.py\\0--output-dir\\0" +
+                    str(capture).encode() + b"\\0"
+                )
+            raw = capture / "market.jsonl"
+            with self.assertRaisesRegex(ValueError, "multiple collector"):
+                discover_collector_pid(raw, proc_root=str(proc))
+            (proc / "202" / "cmdline").write_bytes(b"/usr/bin/python\\0/home/user/unrelated.py\\0")
+            self.assertEqual(discover_collector_pid(raw, proc_root=str(proc)), 101)
+
+    def test_discovery_fails_closed_when_output_directory_does_not_match(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            capture = root / "capture"
+            capture.mkdir()
+            proc = root / "proc" / "101"
+            proc.mkdir(parents=True)
+            (proc / "cmdline").write_bytes(
+                b"/usr/bin/python\\0/home/user/okx_public_market_observation_collector.py\\0--output-dir\\0" +
+                str(root / "different").encode() + b"\\0"
+            )
+            with self.assertRaisesRegex(ValueError, "no collector"):
+                discover_collector_pid(capture / "market.jsonl", proc_root=str(root / "proc"))
 
     def test_latest_complete_record_age_uses_received_at(self):
         now = datetime(2026, 12, 7, 15, 0, 30, tzinfo=timezone.utc)
