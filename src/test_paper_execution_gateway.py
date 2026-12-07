@@ -132,6 +132,35 @@ class PaperExecutionGatewayTests(unittest.TestCase):
         self.assertEqual(position["stop_price"], 90)
         self.assertEqual(position["target_price"], 120)
 
+    def test_entry_fill_retry_is_idempotent_after_order_filled(self):
+        submitted = self.submit_long()
+        args = (
+            "order-1", "fill-retry-1", 100, submitted["quantity"],
+        )
+        first = self.gateway.record_fill(
+            *args, self.marks(**{"BTC-USDT-SWAP": 100}),
+        )
+        balance_after_first = self.store.get_account()["cash_balance"]
+        second = self.gateway.record_fill(
+            *args, {},
+        )
+        self.assertTrue(first["applied"])
+        self.assertFalse(second["applied"])
+        self.assertEqual(
+            first["position"]["position_id"],
+            second["position"]["position_id"],
+        )
+        self.assertEqual(
+            self.store.get_account()["cash_balance"], balance_after_first,
+        )
+        self.assertEqual(len(self.store.list_positions()), 1)
+        with self.assertRaisesRegex(ValueError, "different content"):
+            self.gateway.record_fill(
+                "order-1", "fill-retry-1", 101, submitted["quantity"], {},
+            )
+        self.assertEqual(
+            self.store.get_account()["cash_balance"], balance_after_first,
+        )
     def test_better_fill_price_allows_original_smaller_order_quantity(self):
         submitted = self.submit_long()
         result = self.gateway.record_fill(
