@@ -27,6 +27,18 @@ class SupervisorTests(unittest.TestCase):
             self.assertEqual(events[-1]["status"], "SUCCESS")
             self.assertEqual(events[-1]["attempts"], 3)
 
+    def test_hard_timeout_is_logged_and_retry_is_bounded(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            runner = Mock(side_effect=[subprocess.TimeoutExpired("collector", 120),
+                                       type("R", (), {"returncode": 0})()])
+            sleep = Mock()
+            self.assertEqual(run_supervised(30, d, max_restarts=1, runner=runner, sleep=sleep), 0)
+            self.assertEqual(runner.call_count, 2)
+            self.assertEqual(runner.call_args_list[0].kwargs["timeout"], 120)
+            events = [json.loads(x) for x in (Path(d) / "supervisor_events.jsonl").read_text().splitlines()]
+            self.assertTrue(any(event["event"] == "attempt_timeout" for event in events))
+
     def test_zero_restarts_means_one_attempt(self):
         with tempfile.TemporaryDirectory() as d:
             runner = Mock(return_value=type("R", (), {"returncode": 7})())
