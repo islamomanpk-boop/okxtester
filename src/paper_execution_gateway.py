@@ -280,7 +280,7 @@ class PaperExecutionGateway:
 
             approved_quantity = float(decision["quantity"])
             tolerance = max(1e-12, approved_quantity * 1e-9)
-            if abs(float(fill_quantity) - approved_quantity) > tolerance:
+            if float(fill_quantity) > approved_quantity + tolerance:
                 raise ValueError(
                     "Fill quantity exceeds current risk-approved quantity"
                 )
