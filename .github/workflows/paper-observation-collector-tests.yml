@@ -1,0 +1,50 @@
+name: Paper Observation Public Collector Tests
+# Keep this workflow path-triggered on the isolated observation branch; workflow edits also retrigger the offline suite.
+on:
+  push:
+    branches: [paper-observation-v2]
+    paths:
+      - src/okx_public_market_observation_collector.py
+      - src/test_okx_public_market_observation_collector.py
+      - src/paper_observation_manifest_chain.py
+      - src/test_paper_observation_manifest_chain.py
+      - src/paper_observation_storage_guard.py
+      - src/test_paper_observation_storage_guard.py
+      - src/paper_observation_raw_reconciliation.py
+      - src/test_paper_observation_raw_reconciliation.py
+      - src/paper_observation_restart_recovery.py
+      - src/test_paper_observation_restart_recovery.py
+      - src/paper_observation_segment_lifecycle.py
+      - src/test_paper_observation_segment_lifecycle.py
+      - src/paper_observation_process_supervisor.py
+      - src/test_paper_observation_process_supervisor.py
+      - src/test_paper_observation_forced_kill.py
+      - src/paper_observation_watchdog.py
+      - src/test_paper_observation_watchdog.py
+      - .github/workflows/paper-observation-collector-tests.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paper-observation-collector-tests
+  cancel-in-progress: false
+jobs:
+  offline-contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out isolated observation branch
+        uses: actions/checkout@v4
+        with:
+          ref: paper-observation-v2
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned WebSocket dependency
+        run: python -m pip install websocket-client==1.8.0
+      - name: Compile collector and tests
+        run: python -m py_compile src/okx_public_market_observation_collector.py src/test_okx_public_market_observation_collector.py src/paper_observation_manifest_chain.py src/test_paper_observation_manifest_chain.py src/paper_observation_storage_guard.py src/test_paper_observation_storage_guard.py src/paper_observation_raw_reconciliation.py src/test_paper_observation_raw_reconciliation.py src/paper_observation_restart_recovery.py src/test_paper_observation_restart_recovery.py src/paper_observation_segment_lifecycle.py src/test_paper_observation_segment_lifecycle.py src/paper_observation_process_supervisor.py src/test_paper_observation_process_supervisor.py src/test_paper_observation_forced_kill.py src/paper_observation_watchdog.py src/test_paper_observation_watchdog.py
+      - name: Run offline contract tests
+        working-directory: src
+        run: python -m unittest -v test_okx_public_market_observation_collector test_paper_observation_manifest_chain test_paper_observation_storage_guard test_paper_observation_raw_reconciliation test_paper_observation_restart_recovery test_paper_observation_segment_lifecycle test_paper_observation_process_supervisor test_paper_observation_forced_kill test_paper_observation_watchdog
