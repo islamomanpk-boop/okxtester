@@ -75,3 +75,10 @@ python src/paper_observation_watchdog.py \\
 \`\`\`
 
 The example is documentation only; it was not executed. Validation: **PASS** — GitHub Actions run [47857006901](https://github.com/islamomanpk-boop/okxtester/actions/runs/47857006901) completed successfully on commit `a051faec1e0948a546a9f9c3fd0b5c47f6c50b5`. Python compilation and the complete offline contract suite passed (83 tests). A subsequent documentation-only commit updated this audit.
+
+
+## Market-data freshness correction (2026-12-07)
+
+The one-shot watchdog freshness check now selects the latest `record_type=market_data` row in its bounded 64 KiB tail. A newer lifecycle/control/baseline/integrity row can no longer make a stalled market-data feed appear fresh. A tail with no market-data row fails closed. The final nonblank JSONL row must still parse as a JSON object; an incomplete final row remains a hard feed-health error.
+
+Regression coverage includes a later lifecycle row masking an old market-data row, a control-only tail, and future timestamps. GitHub Actions run [47858112032](https://github.com/islamomanpk-boop/okxtester/actions/runs/47858112032) completed successfully on commit `a3a876661c7df1218f0c32cb43a14271b4c3856e`; compile and the complete offline suite passed (86 tests).
