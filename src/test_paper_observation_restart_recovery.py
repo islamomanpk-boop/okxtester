@@ -59,3 +59,68 @@ class RestartRecoveryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_offline_restart_preserves_finalized_segment_and_opens_new_segment(self):
+        import json
+
+        from paper_observation_manifest_chain import (
+            append_daily_chain_record,
+            verify_chain_record,
+            verify_raw_segment_recovery,
+        )
+        from paper_observation_segment_lifecycle import (
+            create_incomplete_marker,
+            finalize_segment_marker,
+            is_segment_incomplete,
+        )
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            previous_path = root / "segment-001.jsonl"
+            previous_path.write_bytes(b'{"event":"first"}\\n')
+            create_incomplete_marker(previous_path, "2026-12-07T00:00:00Z")
+
+            previous_identity = file_identity(previous_path)
+            manifest = {
+                "ended_at_utc": "2026-12-07T00:01:00Z",
+                "raw_segment": previous_path.name,
+                "raw_segment_bytes": previous_identity["bytes"],
+                "raw_segment_sha256": previous_identity["sha256"],
+            }
+            manifest_path = root / "manifest_001.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            chain_path = root / "manifest_chain_2026-12-07.jsonl"
+            chain_record = append_daily_chain_record(chain_path, manifest)
+            finalize_segment_marker(previous_path, manifest_path)
+
+            self.assertFalse(is_segment_incomplete(previous_path))
+            self.assertTrue(verify_raw_segment_recovery(
+                previous_path,
+                previous_identity["sha256"],
+                previous_identity["bytes"],
+            ))
+
+            # Simulate a new process starting a fresh segment after restart.
+            new_path = root / "segment-002.jsonl"
+            create_incomplete_marker(new_path, "2026-12-07T00:02:00Z")
+            new_path.write_bytes(b'{"event":"after-restart"}\\n')
+            new_identity = file_identity(new_path)
+            restart = build_restart_record(
+                previous_identity, new_identity, "simulated process restart"
+            )
+
+            self.assertTrue(verify_restart_record(restart))
+            self.assertTrue(restart["previous_segment_preserved"])
+            self.assertTrue(is_segment_incomplete(new_path))
+            self.assertFalse(is_segment_incomplete(previous_path))
+            self.assertEqual(file_identity(previous_path), previous_identity)
+            self.assertTrue(verify_raw_segment_recovery(
+                previous_path,
+                previous_identity["sha256"],
+                previous_identity["bytes"],
+            ))
+            self.assertTrue(verify_chain_record(chain_record))
+            self.assertEqual(
+                json.loads(chain_path.read_text(encoding="utf-8"))["manifest_sha256"],
+                chain_record["manifest_sha256"],
+            )
