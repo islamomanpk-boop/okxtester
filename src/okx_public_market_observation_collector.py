@@ -326,16 +326,6 @@ def record_message(writer, raw, connection_number, book_state, counts):
                     "raw_sha256": sha256_hex(raw),
                 })
         event_ts = row.get("ts")
-        if channel == "books":
-            counts["books_messages"] += 1
-        elif channel == "trades":
-            counts["trade_messages"] += 1
-        elif channel == "mark-price":
-            counts["mark_price_messages"] += 1
-        elif channel == "funding-rate":
-            counts["funding_rate_messages"] += 1
-        elif channel == INSTRUMENTS_CHANNEL:
-            counts["instrument_messages"] += 1
         writer.write({
             "record_type": "market_data",
             "received_at_utc": now,
@@ -350,6 +340,18 @@ def record_message(writer, raw, connection_number, book_state, counts):
             "raw_payload": raw,
             "raw_sha256": sha256_hex(raw),
         })
+        # Manifest message counts describe successfully persisted market-data
+        # rows, not messages rejected by the byte/disk guard.
+        if channel == "books":
+            counts["books_messages"] += 1
+        elif channel == "trades":
+            counts["trade_messages"] += 1
+        elif channel == "mark-price":
+            counts["mark_price_messages"] += 1
+        elif channel == "funding-rate":
+            counts["funding_rate_messages"] += 1
+        elif channel == INSTRUMENTS_CHANNEL:
+            counts["instrument_messages"] += 1
     return parsed
 
 
