@@ -164,3 +164,134 @@ def parse_mark_price_message(payload):
         if existing is None or quote["timestamp"] > existing["timestamp"]:
             quotes[inst_id] = quote
     return quotes
+
+
+TIMEFRAME_INTERVALS_MS = {
+    "15m": 15 * 60_000,
+    "4h": 4 * 60 * 60_000,
+    "1d": 24 * 60 * 60_000,
+}
+
+
+class ConfirmedHigherTimeframeBuilder:
+    """Build UTC-aligned 15m/4h/1d candles from confirmed contiguous 1m bars.
+
+    A timeframe bucket is emitted only when every constituent 1m candle is
+    present and the final constituent candle has closed. If the builder is
+    first started mid-bucket, that partial bucket is discarded. No gaps are
+    repaired and no partial higher-timeframe candle is exposed.
+    """
+
+    def __init__(self, timeframes=None):
+        selected = tuple(timeframes or TIMEFRAME_INTERVALS_MS)
+        if not selected or any(name not in TIMEFRAME_INTERVALS_MS for name in selected):
+            raise ValueError("Unsupported or empty higher timeframe selection")
+        self._intervals = {name: TIMEFRAME_INTERVALS_MS[name] for name in selected}
+        self._state = {}
+        self._last_timestamp = {}
+
+    def ingest(self, candles):
+        """Consume parsed confirmed 1m candle dictionaries and emit closed bars."""
+        if not isinstance(candles, (list, tuple)):
+            raise ValueError("candles must be a list or tuple")
+        staged_state = {
+            key: dict(value) for key, value in self._state.items()
+        }
+        staged_last = dict(self._last_timestamp)
+        emitted = []
+
+        for candle in candles:
+            if not isinstance(candle, dict):
+                raise ValueError("1m candle must be an object")
+            inst_id = candle.get("inst_id")
+            if not isinstance(inst_id, str) or not inst_id.strip():
+                raise ValueError("1m candle is missing inst_id")
+            ts = _exchange_timestamp_ms(candle.get("ts"), "candle ts")
+            if ts % MINUTE_MS:
+                raise ValueError("1m candle timestamp is not minute-aligned")
+            if candle.get("confirm", 1) != 1:
+                raise ValueError("Only confirmed 1m candles can be aggregated")
+
+            previous = staged_last.get(inst_id)
+            if previous is not None and ts - previous != MINUTE_MS:
+                raise ValueError("Higher-timeframe input must be contiguous 1m candles")
+
+            values = {
+                field: _finite_number(candle.get(field), field, positive=True)
+                for field in ("open", "high", "low", "close")
+            }
+            volume = _finite_number(candle.get("vol", 0), "volume", nonnegative=True)
+            if values["low"] > values["high"]:
+                raise ValueError("1m candle low exceeds high")
+            if values["high"] < max(values["open"], values["close"]):
+                raise ValueError("1m candle high is below open or close")
+            if values["low"] > min(values["open"], values["close"]):
+                raise ValueError("1m candle low is above open or close")
+
+            for timeframe, interval in self._intervals.items():
+                bucket_start = ts - (ts % interval)
+                key = (inst_id, timeframe)
+                state = staged_state.get(key)
+
+                if state is None:
+                    if ts != bucket_start:
+                        continue
+                    state = {
+                        "ts": bucket_start,
+                        "count": 0,
+                        "open": values["open"],
+                        "high": values["high"],
+                        "low": values["low"],
+                        "close": values["close"],
+                        "vol": 0.0,
+                    }
+                elif state["ts"] != bucket_start:
+                    # A prior bucket that did not reach its expected count is
+                    # never emitted; start only at the next exact boundary.
+                    if ts != bucket_start:
+                        staged_state.pop(key, None)
+                        continue
+                    state = {
+                        "ts": bucket_start,
+                        "count": 0,
+                        "open": values["open"],
+                        "high": values["high"],
+                        "low": values["low"],
+                        "close": values["close"],
+                        "vol": 0.0,
+                    }
+
+                if state["count"] == 0:
+                    state["open"] = values["open"]
+                state["high"] = max(state["high"], values["high"])
+                state["low"] = min(state["low"], values["low"])
+                state["close"] = values["close"]
+                state["vol"] += volume
+                state["count"] += 1
+
+                expected = interval // MINUTE_MS
+                if state["count"] == expected and ts + MINUTE_MS == bucket_start + interval:
+                    emitted.append({
+                        "inst_id": inst_id,
+                        "timeframe": timeframe,
+                        "ts": bucket_start,
+                        "open": state["open"],
+                        "high": state["high"],
+                        "low": state["low"],
+                        "close": state["close"],
+                        "vol": state["vol"],
+                        "confirm": 1,
+                    })
+                    staged_state.pop(key, None)
+                else:
+                    staged_state[key] = state
+
+            staged_last[inst_id] = ts
+
+        self._state = staged_state
+        self._last_timestamp = staged_last
+        return emitted
+
+    def last_timestamp(self, inst_id):
+        """Return the last accepted 1m candle-open timestamp for an instrument."""
+        return self._last_timestamp.get(inst_id)
