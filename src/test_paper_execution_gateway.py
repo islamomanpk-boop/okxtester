@@ -56,11 +56,22 @@ class PaperExecutionGatewayTests(unittest.TestCase):
         self.assertIsNone(self.store.get_order("order-2"))
 
     def test_rejected_risk_decision_creates_no_order(self):
+        self.store.create_order(
+            "existing-order", "existing-client", "BTC-USDT-SWAP",
+            "BUY", "MARKET", 0.001,
+        )
+        self.store.record_entry_fill(
+            "existing-order", "existing-fill", 100, 0.001,
+            stop_price=90, target_price=120,
+        )
         result = self.gateway.submit_order(
             "order-1", "client-1", "BTC-USDT-SWAP", "BUY",
-            100, 110, 120, {},
+            100, 90, 120, {"BTC-USDT-SWAP": 100},
         )
         self.assertFalse(result["approved"])
+        self.assertIn(
+            "asset_already_has_open_position", result["reasons"]
+        )
         self.assertIsNone(self.store.get_order("order-1"))
 
     def test_explicit_fill_persists_position_stop_and_target(self):
