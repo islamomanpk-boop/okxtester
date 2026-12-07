@@ -77,7 +77,7 @@ class ConfirmedCandleParserTests(unittest.TestCase):
             )
 
     def test_rejects_invalid_ohlc_and_negative_volume(self):
-        with self.assertRaisesRegex(ValueError, "high exceeds low"):
+        with self.assertRaisesRegex(ValueError, "low exceeds high"):
             parse_confirmed_candle1m_message(
                 candle_payload([candle(1_800_000_000_000, **{"2": "98"})])
             )
