@@ -36,13 +36,13 @@ class WatchdogSnapshotTests(unittest.TestCase):
                 item = proc / str(pid)
                 item.mkdir(parents=True)
                 (item / "cmdline").write_bytes(
-                    b"/usr/bin/python\\0/home/user/okx_public_market_observation_collector.py\\0--output-dir\\0" +
-                    str(capture).encode() + b"\\0"
+                    b"/usr/bin/python\0/home/user/okx_public_market_observation_collector.py\0--output-dir\0" +
+                    str(capture).encode() + b"\0"
                 )
             raw = capture / "market.jsonl"
             with self.assertRaisesRegex(ValueError, "multiple collector"):
                 discover_collector_pid(raw, proc_root=str(proc))
-            (proc / "202" / "cmdline").write_bytes(b"/usr/bin/python\\0/home/user/unrelated.py\\0")
+            (proc / "202" / "cmdline").write_bytes(b"/usr/bin/python\0/home/user/unrelated.py\0")
             self.assertEqual(discover_collector_pid(raw, proc_root=str(proc)), 101)
 
     def test_discovery_fails_closed_when_output_directory_does_not_match(self):
@@ -53,8 +53,8 @@ class WatchdogSnapshotTests(unittest.TestCase):
             proc = root / "proc" / "101"
             proc.mkdir(parents=True)
             (proc / "cmdline").write_bytes(
-                b"/usr/bin/python\\0/home/user/okx_public_market_observation_collector.py\\0--output-dir\\0" +
-                str(root / "different").encode() + b"\\0"
+                b"/usr/bin/python\0/home/user/okx_public_market_observation_collector.py\0--output-dir\0" +
+                str(root / "different").encode() + b"\0"
             )
             with self.assertRaisesRegex(ValueError, "no collector"):
                 discover_collector_pid(capture / "market.jsonl", proc_root=str(root / "proc"))
@@ -118,7 +118,7 @@ class WatchdogSnapshotTests(unittest.TestCase):
             capture = Path(directory) / "capture"
             capture.mkdir()
             (proc / "123" / "cmdline").write_bytes(
-                b"/usr/bin/python\\0/home/user/okx_public_market_observation_collector.py\\0--output-dir\\0" + str(capture).encode() + b"\\0"
+                b"/usr/bin/python\0/home/user/okx_public_market_observation_collector.py\0--output-dir\0" + str(capture).encode() + b"\0"
             )
             raw = capture / "events.jsonl"
             raw.write_text('{"record_type":"market_data","received_at_utc":"2026-12-07T15:00:00Z"}\n', encoding="utf-8")
