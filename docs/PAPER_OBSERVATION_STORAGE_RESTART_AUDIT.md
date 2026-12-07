@@ -36,12 +36,16 @@ Status: **OFFLINE SAFEGUARD CONTRACTS TESTED; OPERATIONAL WATCHDOG AND REAL-FILE
 
 The safeguards are adequate to proceed to a separately authorized, bounded smoke-capture readiness review, provided the run uses conservative byte and disk reserves and an operator can inspect the output immediately afterward. This audit does not authorize unattended or sustained capture.
 
-## Required checks before any bounded smoke capture
-
-1. Confirm the target filesystem's current free space and set conservative `--min-free-bytes` and `--hard-free-bytes` values.
-2. Use a fresh output directory and a short bounded duration; preserve all output files.
-3. After capture, verify raw file SHA/size against the manifest, daily chain integrity, marker absence on successful finalization, and raw reconciliation results.
-4. If the process is interrupted, treat the marker as incomplete; do not rename, delete, or silently accept that segment.
-5. Review actual event rates and bytes/second before estimating any longer retention budget.
-
 No network connection, capture, process supervision, deletion, or persistent service was started during this audit.
+
+## Follow-up: isolated forced-kill integration test
+
+Added `src/test_paper_observation_forced_kill.py` and wired it into `.github/workflows/paper-observation-collector-tests.yml`.
+
+- The test launches only a tiny helper subprocess in a temporary directory on Linux.
+- The helper creates an incomplete marker, writes and fsyncs a small partial JSONL file, then waits.
+- The parent sends SIGKILL and verifies the process died, the partial bytes remain byte-for-byte unchanged, and the `.inprogress` marker remains.
+- The test never launches the OKX collector, opens a network connection, accesses the VPS capture directories, or changes existing evidence.
+- This proves crash visibility and preservation for the isolated lifecycle contract. It does **not** prove automatic recovery, collector-level crash behavior, actual VPS filesystem pressure handling, or unattended supervision.
+
+Validation is pending the automatic GitHub Actions run on `paper-observation-v2`.
