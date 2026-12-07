@@ -8,7 +8,6 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -49,7 +48,7 @@ def collector_process_matches(pid, proc_root="/proc"):
 
 
 def latest_record_age_seconds(path, now=None, tail_bytes=65536):
-    """Read only a bounded tail and return age of its latest complete JSON object."""
+    """Read a bounded tail and fail closed if its final nonblank JSONL row is invalid."""
     path = Path(path)
     with path.open("rb") as handle:
         handle.seek(0, os.SEEK_END)
@@ -59,24 +58,24 @@ def latest_record_age_seconds(path, now=None, tail_bytes=65536):
     lines = tail.splitlines()
     if size > tail_bytes and lines:
         lines = lines[1:]
-    for line in reversed(lines):
-        if not line.strip():
-            continue
-        try:
-            record = json.loads(line)
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            continue
-        if not isinstance(record, dict):
-            continue
-        for field in TIMESTAMP_FIELDS:
-            if field in record:
-                stamp = parse_utc(record[field])
-                current = now or utc_now()
-                age = (current - stamp).total_seconds()
-                if age < 0:
-                    raise ValueError("latest record timestamp is in the future")
-                return age
-    raise ValueError("no complete record with a supported UTC timestamp in bounded tail")
+    last_line = next((line for line in reversed(lines) if line.strip()), None)
+    if last_line is None:
+        raise ValueError("no complete JSONL record in bounded tail")
+    try:
+        record = json.loads(last_line)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ValueError("latest JSONL record is incomplete or invalid") from exc
+    if not isinstance(record, dict):
+        raise ValueError("latest JSONL record is not an object")
+    timestamp = next((record[field] for field in TIMESTAMP_FIELDS if field in record), None)
+    if timestamp is None:
+        raise ValueError("latest JSONL record has no supported UTC timestamp")
+    stamp = parse_utc(timestamp)
+    current = now or utc_now()
+    age = (current - stamp).total_seconds()
+    if age < 0:
+        raise ValueError("latest record timestamp is in the future")
+    return age
 
 
 def clock_sync_snapshot():
