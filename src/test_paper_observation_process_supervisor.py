@@ -1,0 +1,48 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock
+from paper_observation_process_supervisor import run_supervised
+
+class SupervisorTests(unittest.TestCase):
+    def test_success_does_not_retry(self):
+        with tempfile.TemporaryDirectory() as d:
+            runner = Mock(return_value=type("R", (), {"returncode": 0})())
+            sleep = Mock()
+            self.assertEqual(run_supervised(30, d, max_restarts=2, runner=runner, sleep=sleep), 0)
+            self.assertEqual(runner.call_count, 1)
+            sleep.assert_not_called()
+
+    def test_retries_are_bounded_and_logged(self):
+        with tempfile.TemporaryDirectory() as d:
+            runner = Mock(side_effect=[type("R", (), {"returncode": 1})(),
+                                       type("R", (), {"returncode": 1})(),
+                                       type("R", (), {"returncode": 0})()])
+            sleep = Mock()
+            self.assertEqual(run_supervised(30, d, max_restarts=2, runner=runner, sleep=sleep), 0)
+            self.assertEqual(runner.call_count, 3)
+            self.assertEqual([c.args[0] for c in sleep.call_args_list], [1, 2])
+            events = [json.loads(x) for x in (Path(d) / "supervisor_events.jsonl").read_text().splitlines()]
+            self.assertEqual(events[-1]["status"], "SUCCESS")
+            self.assertEqual(events[-1]["attempts"], 3)
+
+    def test_zero_restarts_means_one_attempt(self):
+        with tempfile.TemporaryDirectory() as d:
+            runner = Mock(return_value=type("R", (), {"returncode": 7})())
+            self.assertEqual(run_supervised(30, d, max_restarts=0, runner=runner, sleep=Mock()), 7)
+            self.assertEqual(runner.call_count, 1)
+
+    def test_rejects_restart_limit_above_three(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(ValueError, "0 to 3"):
+                run_supervised(30, d, max_restarts=4, runner=Mock())
+
+    def test_never_reuses_attempt_directory(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "attempt_01").mkdir()
+            with self.assertRaises(FileExistsError):
+                run_supervised(30, d, max_restarts=0, runner=Mock())
+
+if __name__ == "__main__":
+    unittest.main()
