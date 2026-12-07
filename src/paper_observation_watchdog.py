@@ -62,14 +62,30 @@ def latest_record_age_seconds(path, now=None, tail_bytes=65536):
     if last_line is None:
         raise ValueError("no complete JSONL record in bounded tail")
     try:
-        record = json.loads(last_line)
+        final_record = json.loads(last_line)
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise ValueError("latest JSONL record is incomplete or invalid") from exc
-    if not isinstance(record, dict):
+    if not isinstance(final_record, dict):
         raise ValueError("latest JSONL record is not an object")
-    timestamp = next((record[field] for field in TIMESTAMP_FIELDS if field in record), None)
+
+    # Feed freshness must be based on market data, not a later control,
+    # lifecycle, baseline, or integrity row that could mask a stalled feed.
+    market_record = None
+    for line in reversed(lines):
+        if not line.strip():
+            continue
+        try:
+            candidate = json.loads(line)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        if isinstance(candidate, dict) and candidate.get("record_type") == "market_data":
+            market_record = candidate
+            break
+    if market_record is None:
+        raise ValueError("no market_data record in bounded tail")
+    timestamp = next((market_record[field] for field in TIMESTAMP_FIELDS if field in market_record), None)
     if timestamp is None:
-        raise ValueError("latest JSONL record has no supported UTC timestamp")
+        raise ValueError("latest market_data record has no supported UTC timestamp")
     stamp = parse_utc(timestamp)
     current = now or utc_now()
     age = (current - stamp).total_seconds()
