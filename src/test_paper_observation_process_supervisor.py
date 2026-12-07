@@ -56,5 +56,32 @@ class SupervisorTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 run_supervised(30, d, max_restarts=0, runner=Mock())
 
+
+    def test_disk_thresholds_are_forwarded_to_collector(self):
+        with tempfile.TemporaryDirectory() as d:
+            runner = Mock(return_value=type("R", (), {"returncode": 0})())
+            self.assertEqual(
+                run_supervised(
+                    30, d, max_restarts=0, min_free_bytes=500,
+                    hard_free_bytes=100, runner=runner, sleep=Mock()
+                ),
+                0,
+            )
+            command = runner.call_args.args[0]
+            self.assertIn("--min-free-bytes", command)
+            self.assertIn("500", command)
+            self.assertIn("--hard-free-bytes", command)
+            self.assertIn("100", command)
+
+    def test_disk_thresholds_must_be_supplied_as_a_pair(self):
+        with tempfile.TemporaryDirectory() as d:
+            runner = Mock()
+            with self.assertRaisesRegex(ValueError, "both disk-space thresholds"):
+                run_supervised(
+                    30, d, max_restarts=0, min_free_bytes=500,
+                    runner=runner, sleep=Mock()
+                )
+            runner.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
