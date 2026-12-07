@@ -46,8 +46,13 @@ def run_supervised(duration_seconds, output_dir, max_bytes=100_000_000, max_rest
         append_event(events, "attempt_started", attempt=attempt, attempt_dir=attempt_dir.name,
                      max_restarts=max_restarts)
         try:
-            result = runner(command, check=False)
+            result = runner(command, check=False, timeout=duration_seconds + 90)
             last_code = int(result.returncode)
+        except subprocess.TimeoutExpired as exc:
+            last_code = 124
+            append_event(events, "attempt_timeout", attempt=attempt,
+                         timeout_seconds=duration_seconds + 90,
+                         error=str(exc)[:300])
         except OSError as exc:
             last_code = 127
             append_event(events, "attempt_launch_error", attempt=attempt,
