@@ -1,4 +1,5 @@
 import json
+import multiprocessing
 import tempfile
 import threading
 import unittest
@@ -10,6 +11,21 @@ from paper_execution_gateway import PaperExecutionGateway
 
 
 NOW = 1_800_000_000.0
+
+
+def _process_submit_worker(db_path, barrier, result_queue, order_id, client_id, asset, price):
+    store = PaperAccountStore(db_path)
+    gateway = PaperExecutionGateway(
+        store, clock=lambda: NOW, mark_max_age_seconds=5,
+    )
+    barrier.wait(timeout=10)
+    result = gateway.submit_order(
+        order_id, client_id, asset, "BUY", price, price * 0.9, price * 1.2,
+        {asset: {"price": price, "timestamp": NOW}},
+    )
+    result_queue.put(bool(result["approved"]))
+
+
 
 
 class PaperExecutionGatewayTests(unittest.TestCase):
@@ -170,6 +186,51 @@ class PaperExecutionGatewayTests(unittest.TestCase):
                 100, 90, 120, future,
             )
         self.assertIsNone(self.store.get_order("future-1"))
+
+    def test_separate_processes_serialize_concurrent_submissions(self):
+        context = multiprocessing.get_context("spawn")
+        barrier = context.Barrier(2)
+        result_queue = context.Queue()
+        processes = [
+            context.Process(
+                target=_process_submit_worker,
+                args=(
+                    self.db_path, barrier, result_queue,
+                    "process-order-1", "process-client-1",
+                    "BTC-USDT-SWAP", 100,
+                ),
+            ),
+            context.Process(
+                target=_process_submit_worker,
+                args=(
+                    self.db_path, barrier, result_queue,
+                    "process-order-2", "process-client-2",
+                    "ETH-USDT-SWAP", 10,
+                ),
+            ),
+        ]
+        try:
+            for process in processes:
+                process.start()
+            for process in processes:
+                process.join(timeout=15)
+            self.assertTrue(
+                all(not process.is_alive() for process in processes),
+                "Gateway subprocess did not finish",
+            )
+            self.assertEqual(
+                [process.exitcode for process in processes], [0, 0]
+            )
+            approvals = [result_queue.get(timeout=3) for _ in processes]
+            self.assertEqual(sum(approvals), 1)
+            self.assertEqual(len(self.store.list_orders(status="NEW")), 1)
+        finally:
+            for process in processes:
+                if process.is_alive():
+                    process.terminate()
+                    process.join(timeout=3)
+            result_queue.close()
+            result_queue.join_thread()
 
     def test_separate_gateway_instances_serialize_concurrent_submissions(self):
         second_store = PaperAccountStore(self.db_path)
