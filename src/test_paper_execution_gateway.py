@@ -118,4 +118,3 @@ class PaperExecutionGatewayTests(unittest.TestCase):
             )
 
 
-if __tests__ = 0) { }
