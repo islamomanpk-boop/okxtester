@@ -35,7 +35,7 @@ The unit runs once per minute when enabled. It is not enabled by these files. Th
 
 - Existing watchdog code and its 10 VPS unit tests were already verified by the user on commit `5bdc91a`.
 - This template addition has not yet been installed or executed by systemd.
-- No service/timer syntax check on the VPS has been performed.
+- A read-only `systemd-analyze verify` of both unit templates was subsequently run on the VPS after the directive correction; it exited without warnings or errors. This verifies unit-file syntax only, not service runtime behavior or sandbox compatibility.
 - No new capture, process, network connection, disk-pressure test, or notification was initiated.
 - PR #18 remains Draft/Open/Unmerged; PR #19 remains Draft/Open/Unmerged.
 
@@ -46,7 +46,7 @@ Do not install, daemon-reload, enable, or start these units without explicit use
 
 ## systemd 255 directive correction
 
-A read-only `systemd-analyze verify` on the VPS reported that the initial `ConditionPathIsExecutable=` spelling was unknown. The service template was corrected to `ConditionFileIsExecutable=`, which is the documented systemd unit condition (available since systemd 244). This correction is committed, but VPS syntax verification must be repeated before considering the template validated. No unit was installed, loaded, enabled, or started.
+A read-only `systemd-analyze verify` on the VPS reported that the initial `ConditionPathIsExecutable=` spelling was unknown. The service template was corrected to `ConditionFileIsExecutable=`, which is the documented systemd unit condition (available since systemd 244). This correction is committed. The later read-only VPS `systemd-analyze verify` of both the service and timer completed without warnings or errors. No unit was installed, loaded, enabled, or started.
 
 Reference: [systemd 255 unit documentation](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html).
 
@@ -54,3 +54,8 @@ Reference: [systemd 255 unit documentation](https://www.freedesktop.org/software
 ## Required environment file (fail-closed)
 
 The service now uses a required `EnvironmentFile=/home/researchadmin/.config/okx-observation-watchdog.env` (without the optional `-` prefix). This prevents systemd from attempting to launch the watchdog with missing `RAW_FILE`, `MIN_FREE_BYTES`, or `HARD_FREE_BYTES` values when the configuration file is absent. The example file remains a template only; it is not copied into the user's home directory and contains a placeholder raw-file path. Before any separately approved deployment, an operator must create the real environment file with the exact active JSONL path and reviewed thresholds. No environment file, unit installation, daemon reload, enablement, or service execution has been performed.
+
+
+## VPS syntax verification evidence
+
+The user subsequently reported that `systemd-analyze verify` was run against both `okx-observation-watchdog.service` and `okx-observation-watchdog.timer` on the VPS and exited with no warnings or errors. At that time, `git status --short` was clean, HEAD was `72e8d4a`, and free disk space was `15,115,833,344` bytes (about 14.07 GiB), above the 13 GiB reserve. This is operator-provided verification evidence; it does not demonstrate that the service can execute successfully under its sandbox, and the units remain inactive templates.
