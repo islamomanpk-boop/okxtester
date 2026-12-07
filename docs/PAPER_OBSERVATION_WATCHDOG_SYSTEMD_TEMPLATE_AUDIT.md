@@ -42,3 +42,10 @@ The unit runs once per minute when enabled. It is not enabled by these files. Th
 ## Deployment gate
 
 Do not install, daemon-reload, enable, or start these units without explicit user approval. Before any later deployment, review the exact `RAW_FILE`, thresholds, systemd version, service sandbox compatibility, and the current free-space reserve. Preserve at least 13 GiB free disk space.
+
+
+## systemd 255 directive correction
+
+A read-only `systemd-analyze verify` on the VPS reported that the initial `ConditionPathIsExecutable=` spelling was unknown. The service template was corrected to `ConditionFileIsExecutable=`, which is the documented systemd unit condition (available since systemd 244). This correction is committed, but VPS syntax verification must be repeated before considering the template validated. No unit was installed, loaded, enabled, or started.
+
+Reference: [systemd 255 unit documentation](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html).
