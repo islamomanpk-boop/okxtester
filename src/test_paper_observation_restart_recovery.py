@@ -57,9 +57,6 @@ class RestartRecoveryTests(unittest.TestCase):
         self.assertFalse(verify_restart_record(record))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_offline_restart_preserves_finalized_segment_and_opens_new_segment(self):
         import json
 
@@ -124,3 +121,11 @@ if __name__ == "__main__":
                 json.loads(chain_path.read_text(encoding="utf-8"))["manifest_sha256"],
                 chain_record["manifest_sha256"],
             )
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+if __name__ == "__main__":
+    unittest.main()
