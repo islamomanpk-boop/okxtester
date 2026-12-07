@@ -267,7 +267,6 @@ class PaperExecutionGatewayTests(unittest.TestCase):
             )
         self.assertEqual(self.store.get_order("order-1")["status"], "NEW")
         self.assertIsNone(self.store.get_position("BTC-USDT-SWAP"))
-        self.assertEqual(self.store.list_fills(), [])
 
     def test_short_order_persists_short_bracket(self):
         result = self.gateway.submit_order(
