@@ -180,6 +180,69 @@ class PaperExecutionGateway:
             )
             return {**decision, "order": order}
 
+    def cancel_order(self, order_id):
+        """Cancel a gateway-owned NEW order after caller reconciliation."""
+        with self._lock, self._account_lock():
+            order = self.store.get_order(order_id)
+            if order is None:
+                raise ValueError("Order does not exist")
+            details = json.loads(order["details_json"])
+            if details.get("gateway") != "paper-execution-gateway-v1":
+                raise ValueError("Order was not created by this gateway")
+            return self.store.cancel_order(order_id)
+
+    def recovery_snapshot(self):
+        """Read-only startup view; never guesses whether a pending order filled."""
+        with self._lock, self._account_lock():
+            pending = []
+            for order in self.store.list_orders(status="NEW"):
+                details = json.loads(order["details_json"])
+                pending.append({
+                    "order_id": order["order_id"],
+                    "client_order_id": order["client_order_id"],
+                    "asset": order["asset"],
+                    "side": order["side"],
+                    "quantity": order["quantity"],
+                    "created_at": order["created_at"],
+                    "gateway_owned": (
+                        details.get("gateway") == "paper-execution-gateway-v1"
+                    ),
+                    "status": "REQUIRES_MANUAL_RECONCILIATION",
+                })
+            return {
+                "pending_order_count": len(pending),
+                "manual_reconciliation_required": bool(pending),
+                "pending_orders": pending,
+                "automatic_cancellation_performed": False,
+            }
+
+    def record_exit_fill(
+        self, position_id, fill_id, exit_price, exit_quantity,
+        exit_reason, funding_pnl, mark_prices, closed_at=None,
+    ):
+        """Persist an explicit full exit; funding outcome must be supplied."""
+        with self._lock, self._account_lock():
+            positions = self.store.list_positions()
+            position = next(
+                (item for item in positions
+                 if item["position_id"] == position_id),
+                None,
+            )
+            if position is not None:
+                self._fresh_prices(mark_prices, {position["asset"]})
+            # If the position is already closed, the store permits only an
+            # identical event-ID retry; this keeps retries idempotent even
+            # when the original mark quote has since become stale.
+            return self.store.record_exit_fill(
+                position_id=position_id,
+                fill_id=fill_id,
+                exit_price=exit_price,
+                exit_quantity=exit_quantity,
+                exit_reason=exit_reason,
+                funding_pnl=funding_pnl,
+                closed_at=closed_at,
+            )
+
     def record_fill(
         self, order_id, fill_id, fill_price, fill_quantity,
         mark_prices, filled_at=None,
