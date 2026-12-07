@@ -74,4 +74,4 @@ python src/paper_observation_watchdog.py \\
   --max-event-age-seconds 30
 \`\`\`
 
-The example is documentation only; it was not executed. The new watchdog test suite is pending its GitHub Actions run.
+The example is documentation only; it was not executed. Validation: **PASS** — GitHub Actions run [47857006901](https://github.com/islamomanpk-boop/okxtester/actions/runs/47857006901) completed successfully on commit `a051faec1e0948a546a9f9c3fd0b5c47f6c50b5`. Python compilation and the complete offline contract suite passed (83 tests). A subsequent documentation-only commit updated this audit.
