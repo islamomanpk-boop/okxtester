@@ -13,6 +13,7 @@ on:
       - src/okx_paper_market_data_adapter.py
       - src/test_okx_paper_market_data_adapter.py
       - src/execution_engine.py
+      - src/test_execution_engine.py
       - src/funding_coverage.py
       - .github/workflows/paper-execution-gateway-tests.yml
   workflow_dispatch:
@@ -49,7 +50,10 @@ jobs:
             src/paper_execution_gateway.py \
             src/test_paper_execution_gateway.py \
             src/okx_paper_market_data_adapter.py \
-            src/test_okx_paper_market_data_adapter.py
+            src/test_okx_paper_market_data_adapter.py \
+            src/execution_engine.py \
+            src/test_execution_engine.py \
+            src/funding_coverage.py
       - name: Run focused paper account tests
         working-directory: src
         run: |
@@ -57,4 +61,5 @@ jobs:
             test_paper_account_store \
             test_paper_account_risk \
             test_paper_execution_gateway \
-            test_okx_paper_market_data_adapter
+            test_okx_paper_market_data_adapter \
+            test_execution_engine
