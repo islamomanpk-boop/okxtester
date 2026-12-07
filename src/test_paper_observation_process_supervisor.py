@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
-from paper_observation_process_supervisor import run_supervised
+from paper_observation_process_supervisor import run_supervised, run_collector_with_graceful_timeout
 
 class SupervisorTests(unittest.TestCase):
     def test_success_does_not_retry(self):
@@ -82,6 +82,37 @@ class SupervisorTests(unittest.TestCase):
                     runner=runner, sleep=Mock()
                 )
             runner.assert_not_called()
+
+
+    def test_timeout_sends_terminate_and_waits_for_graceful_exit(self):
+        import subprocess
+        process = Mock()
+        process.wait.side_effect = [subprocess.TimeoutExpired("collector", 120), -15]
+        factory = Mock(return_value=process)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            run_collector_with_graceful_timeout(
+                ["collector"], 120, popen_factory=factory, terminate_grace_seconds=10
+            )
+        process.terminate.assert_called_once()
+        process.wait.assert_any_call(timeout=10)
+        process.kill.assert_not_called()
+
+    def test_timeout_kills_only_after_terminate_grace_expires(self):
+        import subprocess
+        process = Mock()
+        process.wait.side_effect = [
+            subprocess.TimeoutExpired("collector", 120),
+            subprocess.TimeoutExpired("collector", 10),
+            -9,
+        ]
+        factory = Mock(return_value=process)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            run_collector_with_graceful_timeout(
+                ["collector"], 120, popen_factory=factory, terminate_grace_seconds=10
+            )
+        process.terminate.assert_called_once()
+        process.kill.assert_called_once()
+        process.wait.assert_called_with()
 
 if __name__ == "__main__":
     unittest.main()
