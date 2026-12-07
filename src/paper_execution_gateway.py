@@ -1,13 +1,20 @@
 """Strategy-neutral paper order gateway.
 
-This V1 gateway requires a single writer process. Its in-process lock
-serializes calls made through one gateway instance; do not run multiple
-gateway processes against the same account database yet.
+All account mutations must go through this gateway while it is active.
+A local SQLite-adjacent advisory lock serializes gateway calls across
+threads and processes on the same host. Do not share this SQLite database
+across hosts or bypass the gateway with direct store writes.
 """
 
+import fcntl
 import json
 import math
+import os
+import stat
 import threading
+import time
+from contextlib import contextmanager
+from datetime import datetime
 
 from paper_account_risk import evaluate_entry
 
@@ -15,9 +22,100 @@ from paper_account_risk import evaluate_entry
 class PaperExecutionGateway:
     """Risk-gated explicit-fill gateway; never connects to an exchange."""
 
-    def __init__(self, store):
+    def __init__(
+        self, store, mark_max_age_seconds=5.0, clock=None,
+        future_tolerance_seconds=1.0,
+    ):
         self.store = store
         self._lock = threading.RLock()
+        self.mark_max_age_seconds = self._positive_setting(
+            "mark_max_age_seconds", mark_max_age_seconds
+        )
+        self.future_tolerance_seconds = self._nonnegative_setting(
+            "future_tolerance_seconds", future_tolerance_seconds
+        )
+        self._clock = clock or time.time
+        self._lock_path = str(
+            __import__("pathlib").Path(store.db_path).resolve()
+        ) + ".gateway.lock"
+
+    @staticmethod
+    def _positive_setting(name, value):
+        value = float(value)
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(f"{name} must be finite and positive")
+        return value
+
+    @staticmethod
+    def _nonnegative_setting(name, value):
+        value = float(value)
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f"{name} must be finite and non-negative")
+        return value
+
+    @contextmanager
+    def _account_lock(self):
+        flags = os.O_CREAT | os.O_RDWR
+        if hasattr(os, "O_NOFOLLOW"):
+            flags |= os.O_NOFOLLOW
+        fd = os.open(self._lock_path, flags, 0o600)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise RuntimeError("Gateway lock path is not a regular file")
+            os.fchmod(fd, 0o600)
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            finally:
+                os.close(fd)
+
+    @staticmethod
+    def _timestamp_seconds(value):
+        if isinstance(value, bool):
+            raise ValueError("Mark timestamp must be epoch seconds or ISO-8601")
+        if isinstance(value, (int, float)):
+            timestamp = float(value)
+        elif isinstance(value, str):
+            try:
+                parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise ValueError("Mark timestamp must be valid ISO-8601") from exc
+            if parsed.tzinfo is None:
+                raise ValueError("Mark timestamp must include a timezone")
+            timestamp = parsed.timestamp()
+        else:
+            raise ValueError("Mark timestamp must be epoch seconds or ISO-8601")
+        if not math.isfinite(timestamp):
+            raise ValueError("Mark timestamp must be finite")
+        return timestamp
+
+    def _fresh_prices(self, mark_prices, required_assets):
+        if not isinstance(mark_prices, dict):
+            raise ValueError("mark_prices must be a dictionary")
+        now = float(self._clock())
+        if not math.isfinite(now):
+            raise ValueError("Gateway clock returned a non-finite timestamp")
+
+        normalized = {}
+        for asset in sorted(set(required_assets)):
+            quote = mark_prices.get(asset)
+            if not isinstance(quote, dict) or "price" not in quote or "timestamp" not in quote:
+                raise ValueError(
+                    f"Missing timestamped mark quote for {asset}"
+                )
+            price = float(quote["price"])
+            if not math.isfinite(price) or price <= 0:
+                raise ValueError(f"Invalid mark price for {asset}")
+            timestamp = self._timestamp_seconds(quote["timestamp"])
+            age = now - timestamp
+            if age > self.mark_max_age_seconds:
+                raise ValueError(f"Stale mark price for {asset}")
+            if age < -self.future_tolerance_seconds:
+                raise ValueError(f"Future-dated mark price for {asset}")
+            normalized[asset] = price
+        return normalized
 
     @staticmethod
     def _validate_bracket(side, entry_price, stop_price, target_price):
@@ -39,11 +137,17 @@ class PaperExecutionGateway:
         self, order_id, client_order_id, asset, side, entry_price,
         stop_price, target_price, mark_prices, order_type="MARKET",
     ):
-        """Create a NEW order only after risk approval; no fill is implied."""
-        with self._lock:
+        """Create a NEW order only after fresh-mark risk approval."""
+        with self._lock, self._account_lock():
             side = self._validate_bracket(
                 side, entry_price, stop_price, target_price
             )
+            required_assets = {asset}
+            required_assets.update(
+                position["asset"] for position in self.store.list_positions()
+            )
+            fresh_prices = self._fresh_prices(mark_prices, required_assets)
+
             pending = self.store.list_orders(status="NEW")
             if pending:
                 return {
@@ -53,7 +157,7 @@ class PaperExecutionGateway:
                 }
 
             decision = evaluate_entry(
-                self.store, asset, side, entry_price, stop_price, mark_prices
+                self.store, asset, side, entry_price, stop_price, fresh_prices
             )
             if not decision["approved"]:
                 return {**decision, "order": None}
@@ -64,6 +168,7 @@ class PaperExecutionGateway:
                 "stop_price": float(stop_price),
                 "target_price": float(target_price),
                 "fill_policy": "explicit_full_fill_only",
+                "mark_max_age_seconds": self.mark_max_age_seconds,
             }
             order = self.store.create_order(
                 order_id=order_id,
@@ -80,8 +185,8 @@ class PaperExecutionGateway:
         self, order_id, fill_id, fill_price, fill_quantity,
         mark_prices, filled_at=None,
     ):
-        """Recheck risk at actual fill price, then persist one full fill."""
-        with self._lock:
+        """Recheck fresh marks and risk, then persist one full explicit fill."""
+        with self._lock, self._account_lock():
             order = self.store.get_order(order_id)
             if order is None:
                 raise ValueError("Order does not exist")
@@ -93,13 +198,17 @@ class PaperExecutionGateway:
                 raise ValueError("Order was not created by this gateway")
             stop = details.get("stop_price")
             target = details.get("target_price")
-            self._validate_bracket(
-                order["side"], fill_price, stop, target
+            self._validate_bracket(order["side"], fill_price, stop, target)
+
+            required_assets = {order["asset"]}
+            required_assets.update(
+                position["asset"] for position in self.store.list_positions()
             )
+            fresh_prices = self._fresh_prices(mark_prices, required_assets)
 
             decision = evaluate_entry(
                 self.store, order["asset"], order["side"],
-                fill_price, stop, mark_prices,
+                fill_price, stop, fresh_prices,
             )
             if not decision["approved"]:
                 raise ValueError(
