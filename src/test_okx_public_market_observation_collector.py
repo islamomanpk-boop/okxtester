@@ -124,6 +124,31 @@ class PublicObservationCollectorTests(unittest.TestCase):
             self.assertEqual(records[0]["inst_id"], "BTC-USDT-SWAP")
             self.assertEqual(records[0]["book_sequence_status"], "SNAPSHOT_RESET")
 
+    def test_market_data_count_increments_only_after_successful_write(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "limited_books.jsonl"
+            writer = JsonlWriter(path, 1)
+            counts = {"books_messages": 0, "book_sequence_anomalies": 0}
+            payload = {
+                "arg": {"channel": "books", "instId": "BTC-USDT-SWAP"},
+                "action": "snapshot",
+                "data": [{
+                    "asks": [["50001", "2", "0", "1"]],
+                    "bids": [["50000", "3", "0", "1"]],
+                    "ts": "1796530000000",
+                    "prevSeqId": -1,
+                    "seqId": 10
+                }]
+            }
+            try:
+                with self.assertRaises(CaptureStop):
+                    record_message(writer, json.dumps(payload), 1, {}, counts)
+            finally:
+                writer.close()
+
+            self.assertEqual(counts["books_messages"], 0)
+            self.assertEqual(path.read_text(encoding="utf-8"), "")
+
     def test_book_sequence_snapshot_and_normal_update(self):
         self.assertEqual(
             classify_book_sequence(None, -1, 10, "snapshot"),
