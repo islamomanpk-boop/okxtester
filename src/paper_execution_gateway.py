@@ -141,6 +141,35 @@ class PaperExecutionGateway:
             side = self._validate_bracket(
                 side, entry_price, stop_price, target_price
             )
+            existing = self.store.get_order_by_client_order_id(
+                client_order_id
+            )
+            if existing is not None:
+                details = json.loads(existing["details_json"])
+                prior_gate = details.get("risk_gate")
+                same_request = (
+                    existing["order_id"] == order_id
+                    and existing["asset"] == asset
+                    and existing["side"] == side
+                    and existing["order_type"] == order_type
+                    and details.get("gateway") == "paper-execution-gateway-v1"
+                    and float(prior_gate.get("entry_price", float("nan")))
+                        == float(entry_price)
+                    and float(details.get("stop_price", float("nan")))
+                        == float(stop_price)
+                    and float(details.get("target_price", float("nan")))
+                        == float(target_price)
+                ) if isinstance(prior_gate, dict) else False
+                if not same_request:
+                    raise ValueError(
+                        "client_order_id already exists with different order"
+                    )
+                return {
+                    **prior_gate,
+                    "order": existing,
+                    "replayed": True,
+                }
+
             required_assets = {asset}
             required_assets.update(
                 position["asset"] for position in self.store.list_positions()
