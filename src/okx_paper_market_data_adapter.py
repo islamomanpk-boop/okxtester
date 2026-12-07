@@ -275,6 +275,7 @@ class ConfirmedHigherTimeframeBuilder:
                         "inst_id": inst_id,
                         "timeframe": timeframe,
                         "ts": bucket_start,
+                        "available_at": bucket_start + interval,
                         "open": state["open"],
                         "high": state["high"],
                         "low": state["low"],
