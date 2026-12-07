@@ -8,7 +8,14 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
-RISK_POLICY_APPROVAL_STATUS = "NOT_APPROVED"
+# Owner-confirmed risk limits only; wider policy approval and trading remain blocked.
+RISK_POLICY_APPROVAL_STATUS = "OWNER_CONFIRMED_RISK_LIMITS_ONLY"
+CONFIRMED_RISK_CONTRACT = {
+    "risk_fraction_per_position": Decimal("0.005"),
+    "max_gross_leverage": Decimal("1"),
+    "taker_fee_rate": Decimal("0.0005"),
+    "slippage_stress_bps": Decimal("2"),
+}
 REQUIRED_FIELDS = (
     "policy_id",
     "policy_version",
@@ -20,6 +27,7 @@ REQUIRED_FIELDS = (
     "equity_replenishment_policy",
     "drawdown_treatment",
     "risk_fraction_per_position",
+    "risk_budget_includes_fees_and_slippage",
     "max_gross_leverage",
     "max_total_open_risk_fraction",
     "max_concurrent_positions",
@@ -115,6 +123,15 @@ def validate_risk_policy_record(policy):
             )
             if cluster > 1:
                 errors.append("max_overlap_cluster_exposure_fraction must not exceed 1")
+        except RiskPolicyError:
+            pass
+
+    if policy.get("risk_budget_includes_fees_and_slippage") is not True:
+        errors.append("risk budget must include entry/exit fees and adverse slippage")
+    for field, expected in CONFIRMED_RISK_CONTRACT.items():
+        try:
+            if _decimal(policy.get(field), field) != expected:
+                errors.append(f"{field} must match the owner-confirmed risk contract ({expected})")
         except RiskPolicyError:
             pass
 
