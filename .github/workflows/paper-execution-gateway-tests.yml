@@ -47,11 +47,14 @@ jobs:
             src/paper_account_risk.py \
             src/test_paper_account_risk.py \
             src/paper_execution_gateway.py \
-            src/test_paper_execution_gateway.py
+            src/test_paper_execution_gateway.py \\
+            src/okx_paper_market_data_adapter.py \\
+            src/test_okx_paper_market_data_adapter.py
       - name: Run focused paper account tests
         working-directory: src
         run: |
           python -m unittest -v \
             test_paper_account_store \
             test_paper_account_risk \
-            test_paper_execution_gateway
+            test_paper_execution_gateway \\
+            test_okx_paper_market_data_adapter
