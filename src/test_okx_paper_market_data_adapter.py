@@ -201,6 +201,7 @@ class HigherTimeframeBuilderTests(unittest.TestCase):
         self.assertEqual(len(emitted), 1)
         bar = emitted[0]
         self.assertEqual(bar["ts"], start)
+        self.assertEqual(bar["available_at"], start + 15 * 60_000)
         self.assertEqual(bar["open"], 100)
         self.assertEqual(bar["high"], 116)
         self.assertEqual(bar["low"], 99)
