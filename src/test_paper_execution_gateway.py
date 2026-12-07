@@ -461,5 +461,34 @@ class PaperExecutionGatewayTests(unittest.TestCase):
         self.assertEqual(len(self.store.list_orders(status="NEW")), 1)
 
 
+    def test_restart_recovery_preserves_pending_order_and_fails_closed(self):
+        self.submit_long()
+        before = self.store.get_order("order-1")
+        restarted_store = PaperAccountStore(self.db_path)
+        restarted_gateway = PaperExecutionGateway(
+            restarted_store, clock=lambda: NOW, mark_max_age_seconds=5,
+        )
+
+        snapshot = restarted_gateway.recovery_snapshot()
+        after = restarted_store.get_order("order-1")
+
+        self.assertEqual(snapshot["pending_order_count"], 1)
+        self.assertTrue(snapshot["manual_reconciliation_required"])
+        self.assertFalse(snapshot["automatic_cancellation_performed"])
+        self.assertEqual(after["status"], "NEW")
+        self.assertEqual(after["order_id"], before["order_id"])
+        self.assertEqual(restarted_store.list_positions(), [])
+
+        blocked = restarted_gateway.submit_order(
+            "after-restart-order", "after-restart-client",
+            "ETH-USDT-SWAP", "BUY", 10, 9, 12,
+            {"ETH-USDT-SWAP": {"price": 10, "timestamp": NOW}},
+        )
+        self.assertFalse(blocked["approved"])
+        self.assertIn("another_new_order_is_pending", blocked["reasons"])
+        self.assertIsNone(restarted_store.get_order("after-restart-order"))
+        self.assertEqual(restarted_store.get_order("order-1")["status"], "NEW")
+
+
 if __name__ == "__main__":
     unittest.main()
