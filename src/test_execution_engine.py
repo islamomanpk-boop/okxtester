@@ -206,6 +206,23 @@ class ExecutionEngineTests(unittest.TestCase):
         )
         self.assertAlmostEqual(result["funding_pnl"], expected)
 
+    def test_funding_at_exit_timestamp_is_included(self):
+        bars = [
+            bar(60000, 100, 100.5, 99.5, 100),
+            bar(120000, 100, 100.5, 89, 90),
+            bar(180000, 100, 100.5, 99.5, 100),
+        ]
+        result = simulate_trade(
+            bars, 0, 1, 90, 110, 1000, config(),
+            funding_events=[
+                {"funding_time": 120000, "funding_rate": 0.001}
+            ],
+        )
+        self.assertEqual(result["exit_reason"], "stop")
+        self.assertEqual(result["exit_time"], 120000)
+        self.assertEqual(result["funding_settlements_applied"], 1)
+        self.assertLess(result["funding_pnl"], 0)
+
     def test_funding_short_receives_positive_rate(self):
         bars = [
             bar(60000, 100, 100.5, 99.5, 100),
