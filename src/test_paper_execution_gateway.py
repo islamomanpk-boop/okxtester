@@ -161,6 +161,83 @@ class PaperExecutionGatewayTests(unittest.TestCase):
                 "manual-1", "manual-fill-1", 100, 0.01, {},
             )
 
+    def test_gateway_cancels_only_its_own_pending_orders(self):
+        self.submit_long()
+        self.assertTrue(self.gateway.cancel_order("order-1"))
+        self.assertFalse(self.gateway.cancel_order("order-1"))
+        self.assertEqual(self.store.get_order("order-1")["status"], "CANCELLED")
+
+    def test_gateway_refuses_to_cancel_unmanaged_order(self):
+        self.store.create_order(
+            "manual-cancel-1", "manual-cancel-client-1",
+            "BTC-USDT-SWAP", "BUY", "MARKET", 0.01,
+        )
+        with self.assertRaisesRegex(ValueError, "not created by this gateway"):
+            self.gateway.cancel_order("manual-cancel-1")
+        self.assertEqual(
+            self.store.get_order("manual-cancel-1")["status"], "NEW"
+        )
+
+    def test_recovery_snapshot_reports_pending_order_without_mutating_it(self):
+        self.submit_long()
+        snapshot = self.gateway.recovery_snapshot()
+        self.assertTrue(snapshot["manual_reconciliation_required"])
+        self.assertEqual(snapshot["pending_order_count"], 1)
+        self.assertTrue(snapshot["pending_orders"][0]["gateway_owned"])
+        self.assertFalse(snapshot["automatic_cancellation_performed"])
+        self.assertEqual(self.store.get_order("order-1")["status"], "NEW")
+
+    def test_explicit_exit_records_trade_and_requires_funding_input(self):
+        submitted = self.submit_long()
+        self.gateway.record_fill(
+            "order-1", "entry-for-exit", 100, submitted["quantity"],
+            self.marks(**{"BTC-USDT-SWAP": 100}),
+        )
+        position = self.store.get_position("BTC-USDT-SWAP")
+        result = self.gateway.record_exit_fill(
+            position["position_id"], "exit-through-gateway",
+            105, position["quantity"], "manual_close", 0.25,
+            self.marks(**{"BTC-USDT-SWAP": 105}),
+        )
+        self.assertTrue(result["applied"])
+        self.assertAlmostEqual(result["trade"]["funding_pnl"], 0.25)
+        self.assertIsNone(self.store.get_position("BTC-USDT-SWAP"))
+
+    def test_exit_retry_is_idempotent_after_position_closed(self):
+        submitted = self.submit_long()
+        self.gateway.record_fill(
+            "order-1", "entry-for-exit-retry", 100, submitted["quantity"],
+            self.marks(**{"BTC-USDT-SWAP": 100}),
+        )
+        position = self.store.get_position("BTC-USDT-SWAP")
+        args = (
+            position["position_id"], "exit-retry-through-gateway",
+            105, position["quantity"], "manual_close", 0.0,
+        )
+        first = self.gateway.record_exit_fill(
+            *args, self.marks(**{"BTC-USDT-SWAP": 105}),
+        )
+        second = self.gateway.record_exit_fill(*args, {})
+        self.assertTrue(first["applied"])
+        self.assertFalse(second["applied"])
+        self.assertEqual(len(self.store.list_trades()), 1)
+
+    def test_stale_mark_blocks_exit_without_mutating_position(self):
+        submitted = self.submit_long()
+        self.gateway.record_fill(
+            "order-1", "entry-for-stale-exit", 100, submitted["quantity"],
+            self.marks(**{"BTC-USDT-SWAP": 100}),
+        )
+        position = self.store.get_position("BTC-USDT-SWAP")
+        stale = {"BTC-USDT-SWAP": {"price": 105, "timestamp": NOW - 6}}
+        with self.assertRaisesRegex(ValueError, "Stale mark price"):
+            self.gateway.record_exit_fill(
+                position["position_id"], "stale-exit-fill",
+                105, position["quantity"], "manual_close", 0.0, stale,
+            )
+        self.assertIsNotNone(self.store.get_position("BTC-USDT-SWAP"))
+        self.assertEqual(self.store.list_trades(), [])
+
     def test_stale_mark_is_rejected(self):
         stale = {"BTC-USDT-SWAP": {"price": 100, "timestamp": NOW - 6}}
         with self.assertRaisesRegex(ValueError, "Stale mark price"):
