@@ -85,7 +85,7 @@ class WatchdogSnapshotTests(unittest.TestCase):
                 b"/usr/bin/python\0/home/user/okx_public_market_observation_collector.py\0"
             )
             raw = Path(directory) / "events.jsonl"
-            raw.write_text('{"received_at_utc":"2026-12-07T15:00:00Z"}\n', encoding="utf-8")
+            raw.write_text('{"record_type":"market_data","received_at_utc":"2026-12-07T15:00:00Z"}\n', encoding="utf-8")
             with patch("paper_observation_watchdog.clock_sync_snapshot", return_value={"status": "PASS", "ntp_synchronized": True}), \
                  patch("paper_observation_watchdog.shutil.disk_usage", return_value=SimpleNamespace(free=20_000, total=100_000)):
                 report = build_snapshot(
@@ -103,7 +103,7 @@ class WatchdogSnapshotTests(unittest.TestCase):
     def test_missing_process_fails_closed_without_signalling(self):
         with tempfile.TemporaryDirectory() as directory:
             raw = Path(directory) / "events.jsonl"
-            raw.write_text('{"received_at_utc":"2026-12-07T15:00:00Z"}\n', encoding="utf-8")
+            raw.write_text('{"record_type":"market_data","received_at_utc":"2026-12-07T15:00:00Z"}\n', encoding="utf-8")
             with patch("paper_observation_watchdog.clock_sync_snapshot", return_value={"status": "PASS"}), \
                  patch("paper_observation_watchdog.shutil.disk_usage", return_value=SimpleNamespace(free=20_000, total=100_000)):
                 report = build_snapshot(
