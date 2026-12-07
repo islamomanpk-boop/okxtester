@@ -3,13 +3,31 @@ import hashlib
 import json
 
 
+RAW_PAYLOAD_REQUIRED_TYPES = {
+    "websocket_control",
+    "websocket_unclassified",
+    "rest_instrument_baseline",
+    "market_data",
+}
+
+
 def reconcile_records(records):
-    """Validate raw bytes/hash and verify normalized fields against a raw data row."""
+    """Validate raw bytes/hash and verify normalized fields against a raw data row.
+
+    Connection lifecycle and integrity-event records intentionally reference
+    transport/source events without embedding raw_payload. They are excluded
+    from raw-payload validation. This checks linkage and raw integrity, not
+    every normalized market-data field.
+    """
     checked = 0
     issues = []
     for line_number, record in enumerate(records, 1):
         checked += 1
+        record_type = record.get("record_type")
         raw = record.get("raw_payload")
+
+        if record_type not in RAW_PAYLOAD_REQUIRED_TYPES and raw is None:
+            continue
         if not isinstance(raw, str):
             issues.append({"line": line_number, "issue": "raw_payload_missing_or_not_text"})
             continue
@@ -24,8 +42,9 @@ def reconcile_records(records):
         if not isinstance(payload, dict):
             issues.append({"line": line_number, "issue": "raw_payload_not_object"})
             continue
-        if record.get("record_type") != "market_data":
+        if record_type != "market_data":
             continue
+
         arg = payload.get("arg") or {}
         channel, data = arg.get("channel"), payload.get("data")
         if not isinstance(data, list) or not data:
@@ -34,9 +53,13 @@ def reconcile_records(records):
         if any(not isinstance(row, dict) for row in data):
             issues.append({"line": line_number, "issue": "market_data_row_not_object"})
             continue
+
+        # Per-instrument OKX subscriptions carry instId in arg; books rows
+        # commonly omit it. Prefer row-level instId, then use the envelope.
+        envelope_inst_id = arg.get("instId")
         matches = [
             row for row in data
-            if row.get("instId") == record.get("inst_id")
+            if (row.get("instId") or envelope_inst_id) == record.get("inst_id")
             and row.get("ts") == record.get("exchange_ts")
         ]
         if not matches:

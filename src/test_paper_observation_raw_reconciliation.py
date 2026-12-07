@@ -51,8 +51,50 @@ class RawReconciliationTests(unittest.TestCase):
 
     def test_invalid_json_and_missing_raw_are_reported(self):
         result = reconcile_records([{"raw_payload": "{", "raw_sha256": "x"},
-                                    {"record_type": "market_data"}])
+                                     {"record_type": "market_data"}])
         self.assertEqual(result["issue_count"], 2)
+
+    def test_books_row_uses_subscription_inst_id_fallback(self):
+        payload = {
+            "arg": {"channel": "books", "instId": "SOL-USDT-SWAP"},
+            "action": "snapshot",
+            "data": [{"ts": "1796654269200", "asks": [], "bids": []}],
+        }
+        raw = json.dumps(payload, separators=(",", ":"))
+        record = {
+            "record_type": "market_data", "inst_id": "SOL-USDT-SWAP",
+            "exchange_ts": "1796654269200", "channel": "books",
+            "action": "snapshot", "raw_payload": raw,
+            "raw_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+        }
+        self.assertEqual(reconcile_records([record])["issue_count"], 0)
+
+    def test_row_inst_id_takes_precedence_over_envelope(self):
+        payload = {
+            "arg": {"channel": "trades", "instId": "SOL-USDT-SWAP"},
+            "data": [{"instId": "BTC-USDT-SWAP", "ts": "123"}],
+        }
+        raw = json.dumps(payload, separators=(",", ":"))
+        record = {
+            "record_type": "market_data", "inst_id": "BTC-USDT-SWAP",
+            "exchange_ts": "123", "channel": "trades", "action": None,
+            "raw_payload": raw, "raw_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+        }
+        self.assertEqual(reconcile_records([record])["issue_count"], 0)
+
+    def test_connection_lifecycle_without_raw_payload_is_valid(self):
+        record = {"record_type": "connection_lifecycle", "event": "connect_attempt"}
+        self.assertEqual(reconcile_records([record])["issue_count"], 0)
+
+    def test_integrity_event_without_raw_payload_is_valid(self):
+        record = {"record_type": "integrity_event", "status": "SNAPSHOT_RESET",
+                  "raw_sha256": "a" * 64}
+        self.assertEqual(reconcile_records([record])["issue_count"], 0)
+
+    def test_market_data_still_requires_raw_payload(self):
+        record = {"record_type": "market_data", "inst_id": "SOL-USDT-SWAP"}
+        result = reconcile_records([record])
+        self.assertEqual(result["issues"][0]["issue"], "raw_payload_missing_or_not_text")
 
 
 if __name__ == "__main__":
