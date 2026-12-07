@@ -42,7 +42,7 @@ def _read_process_args(pid, proc_root="/proc"):
         raw = (Path(proc_root) / str(pid) / "cmdline").read_bytes()
     except (OSError, ValueError):
         return None
-    return [part.decode("utf-8", errors="replace") for part in raw.split(b"\\0") if part]
+    return [part.decode("utf-8", errors="replace") for part in raw.split(b"\0") if part]
 
 
 def _collector_output_dir(args):
@@ -162,7 +162,7 @@ def build_snapshot(pid, raw_file, disk_path, min_free_bytes, hard_free_bytes,
             pid, proc_root=proc_root,
             expected_output_dir=Path(raw_file).resolve().parent,
         )
-        if not process_alive:
+        if not process_alive and _read_process_args(pid, proc_root=proc_root):
             process_error = "collector PID does not match expected script and output directory"
     except ValueError as exc:
         process_alive = False
