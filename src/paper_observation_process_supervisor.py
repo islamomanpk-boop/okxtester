@@ -72,7 +72,13 @@ def run_supervised(duration_seconds, output_dir, max_bytes=100_000_000, max_rest
         append_event(events, "attempt_started", attempt=attempt, attempt_dir=attempt_dir.name,
                      max_restarts=max_restarts)
         try:
-            result = (runner(command, check=False, timeout=duration_seconds + 90)\n                      if runner is not None else\n                      run_collector_with_graceful_timeout(\n                          command, duration_seconds + 90, popen_factory=popen_factory\n                      ))
+            result = (
+                runner(command, check=False, timeout=duration_seconds + 90)
+                if runner is not None else
+                run_collector_with_graceful_timeout(
+                    command, duration_seconds + 90, popen_factory=popen_factory
+                )
+            )
             last_code = int(result.returncode)
         except subprocess.TimeoutExpired as exc:
             last_code = 124
