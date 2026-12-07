@@ -401,12 +401,12 @@ class PaperAccountStoreTests(unittest.TestCase):
         first = self.store.record_exit_fill(
             position["position_id"], "exit-time-retry",
             51000, 0.01, "manual",
-            closed_at="2026-12-07T10:00:00+00:00",
+            closed_at="2027-01-01T10:00:00+00:00",
         )
         second = self.store.record_exit_fill(
             position["position_id"], "exit-time-retry",
             51000, 0.01, "manual",
-            closed_at="2026-12-07T13:00:00+03:00",
+            closed_at="2027-01-01T13:00:00+03:00",
         )
         self.assertTrue(first["applied"])
         self.assertFalse(second["applied"])
