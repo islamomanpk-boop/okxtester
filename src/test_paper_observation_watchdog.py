@@ -72,7 +72,7 @@ class WatchdogSnapshotTests(unittest.TestCase):
         now = datetime(2026, 12, 7, 15, 0, 0, tzinfo=timezone.utc)
         with tempfile.TemporaryDirectory() as directory:
             raw = Path(directory) / "events.jsonl"
-            raw.write_text('{"at_utc":"2026-12-07T15:00:01Z"}\n', encoding="utf-8")
+            raw.write_text('{"record_type":"market_data","at_utc":"2026-12-07T15:00:01Z"}\n', encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "future"):
                 latest_record_age_seconds(raw, now=now)
 
