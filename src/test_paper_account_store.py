@@ -273,7 +273,8 @@ class PaperAccountStoreTests(unittest.TestCase):
             filled_at="2026-12-07T13:00:00+03:00",
         )
         self.assertEqual(
-            result["position"]["opened_at"], "2026-12-07T10:00:00+00:00"
+            self.store.get_position("BTC-USDT-SWAP")["opened_at"],
+            "2026-12-07T10:00:00+00:00"
         )
 
     def test_entry_fill_is_idempotent(self):
