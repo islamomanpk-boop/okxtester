@@ -20,16 +20,17 @@ def complete_policy():
         "equity_replenishment_policy": "SYNTHETIC_TEST_ONLY",
         "drawdown_treatment": "SYNTHETIC_TEST_ONLY",
         "fixed_hypothetical_equity_amount": "10000",
-        "risk_fraction_per_position": "0.001",
+        "risk_fraction_per_position": "0.005",
         "max_gross_leverage": "1",
-        "max_total_open_risk_fraction": "0.01",
+        "max_total_open_risk_fraction": "0.005",
         "max_concurrent_positions": 2,
         "max_positions_per_asset": 1,
         "max_positions_per_overlap_cluster": 1,
         "max_overlap_cluster_exposure_fraction": "0.005",
+        "risk_budget_includes_fees_and_slippage": True,
         "stop_trigger_reference": "last",
         "taker_fee_rate": "0.0005",
-        "slippage_stress_bps": "5",
+        "slippage_stress_bps": "2",
         "instrument_metadata_effective_date_required": True,
         "contract_rounding_policy": "FLOOR_LOT_REJECT_BELOW_MIN",
         "portfolio_conflict_policy": "ONE_POSITION_PER_ASSET",
@@ -60,6 +61,22 @@ class Stage3BRiskPolicyTests(unittest.TestCase):
         self.assertEqual(result["status"], "BLOCKED_REQUIRES_SEPARATE_POLICY_APPROVAL")
         self.assertFalse(result["position_sizing_enabled"])
         self.assertFalse(result["order_emission_enabled"])
+
+    def test_owner_confirmed_risk_contract_is_required_and_costs_are_inside_budget(self):
+        policy = complete_policy()
+        self.assertTrue(validate_risk_policy_record(policy)["valid"])
+        self.assertEqual(assess_stage3b_readiness(policy)["approval_status"], "OWNER_CONFIRMED_RISK_LIMITS_ONLY")
+        for field, value in (
+            ("risk_fraction_per_position", "0.004"),
+            ("max_gross_leverage", "2"),
+            ("taker_fee_rate", "0.0004"),
+            ("slippage_stress_bps", "3"),
+            ("risk_budget_includes_fees_and_slippage", False),
+        ):
+            with self.subTest(field=field):
+                changed = complete_policy()
+                changed[field] = value
+                self.assertFalse(validate_risk_policy_record(changed)["valid"])
 
     def test_fixed_equity_requires_positive_explicit_amount(self):
         policy = complete_policy()
