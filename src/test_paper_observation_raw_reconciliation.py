@@ -64,7 +64,8 @@ class RawReconciliationTests(unittest.TestCase):
         record = {
             "record_type": "market_data", "inst_id": "SOL-USDT-SWAP",
             "exchange_ts": "1796654269200", "channel": "books",
-            "action": "snapshot", "raw_payload": raw,
+            "action": "snapshot", "book_sequence_status": "SNAPSHOT_RESET",
+            "raw_payload": raw,
             "raw_sha256": hashlib.sha256(raw.encode()).hexdigest(),
         }
         self.assertEqual(reconcile_records([record])["issue_count"], 0)
@@ -156,7 +157,7 @@ class RawReconciliationTests(unittest.TestCase):
         from paper_observation_raw_reconciliation import reconcile_jsonl
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "bad.jsonl"
-            path.write_text('not-json\\n[]\\n', encoding="utf-8")
+            path.write_text('not-json\n[]\n', encoding="utf-8")
             result = reconcile_jsonl(path)
         self.assertEqual(
             [x["issue"] for x in result["issues"]],
