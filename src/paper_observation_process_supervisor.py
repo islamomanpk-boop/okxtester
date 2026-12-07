@@ -18,7 +18,10 @@ def append_event(path, event, **fields):
 
 def run_collector_with_graceful_timeout(command, timeout_seconds, popen_factory=subprocess.Popen,
                                         terminate_grace_seconds=10):
-    """Run collector; request SIGTERM on timeout before bounded SIGKILL escalation."""
+    """Run collector; request SIGTERM on timeout before bounded SIGKILL escalation.
+
+    The collector can then execute its signal handler and close/fsync its raw segment.
+    """
     process = popen_factory(command)
     try:
         return subprocess.CompletedProcess(command, process.wait(timeout=timeout_seconds))
