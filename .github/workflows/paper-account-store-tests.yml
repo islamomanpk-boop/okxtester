@@ -9,6 +9,7 @@ on:
       - src/paper_account_risk.py
       - src/test_paper_account_risk.py
       - src/test_paper_account_lifecycle_integration.py
+      - src/test_paper_gateway_account_lifecycle_integration.py
       - src/paper_execution_gateway.py
       - src/test_paper_execution_gateway.py
       - src/okx_paper_market_data_adapter.py
@@ -56,4 +57,5 @@ jobs:
             test_paper_account_risk \
             test_paper_execution_gateway \
             test_okx_paper_market_data_adapter \
-            test_paper_account_lifecycle_integration
+            test_paper_account_lifecycle_integration \\
+            test_paper_gateway_account_lifecycle_integration
