@@ -247,6 +247,36 @@ class PaperAccountStoreTests(unittest.TestCase):
             self.store.get_order("ord-fill-1")["status"], "FILLED"
         )
 
+    def test_entry_fill_rejects_naive_timestamp_without_mutation(self):
+        self.create()
+        self.store.create_order(
+            "ord-time-1", "client-time-1", "BTC-USDT-SWAP",
+            "BUY", "market", 0.01,
+        )
+        with self.assertRaisesRegex(ValueError, "include a timezone"):
+            self.store.record_entry_fill(
+                "ord-time-1", "fill-time-1", 50000, 0.01,
+                filled_at="2026-12-07T10:00:00",
+            )
+        self.assertEqual(self.store.get_order("ord-time-1")["status"], "NEW")
+        self.assertIsNone(self.store.get_position("BTC-USDT-SWAP"))
+        self.assertEqual(self.store.get_account()["cash_balance"], 1000)
+
+    def test_entry_fill_normalizes_timestamp_to_utc(self):
+        self.create()
+        self.store.create_order(
+            "ord-time-2", "client-time-2", "BTC-USDT-SWAP",
+            "BUY", "market", 0.01,
+        )
+        result = self.store.record_entry_fill(
+            "ord-time-2", "fill-time-2", 50000, 0.01,
+            filled_at="2026-12-07T13:00:00+03:00",
+        )
+        self.assertEqual(
+            self.store.get_position("BTC-USDT-SWAP")["opened_at"],
+            "2026-12-07T10:00:00+00:00"
+        )
+
     def test_entry_fill_is_idempotent(self):
         self.create()
         self.store.create_order(
@@ -339,6 +369,48 @@ class PaperAccountStoreTests(unittest.TestCase):
         self.assertAlmostEqual(trade["fees"], 0.475)
         self.assertAlmostEqual(trade["net_pnl"], 50.525)
         self.assertAlmostEqual(result["cash_balance"], 1050.525)
+
+    def test_exit_rejects_naive_timestamp_without_mutation(self):
+        position = self._open_test_position("BUY")
+        before = self.store.get_account()["cash_balance"]
+        with self.assertRaisesRegex(ValueError, "include a timezone"):
+            self.store.record_exit_fill(
+                position["position_id"], "exit-time-naive",
+                51000, 0.01, "manual",
+                closed_at="2026-12-07T11:00:00",
+            )
+        self.assertIsNotNone(self.store.get_position("BTC-USDT-SWAP"))
+        self.assertEqual(self.store.get_account()["cash_balance"], before)
+        self.assertEqual(self.store.list_trades(), [])
+
+    def test_exit_rejects_close_before_open_without_mutation(self):
+        position = self._open_test_position("BUY")
+        before = self.store.get_account()["cash_balance"]
+        with self.assertRaisesRegex(ValueError, "earlier than opened_at"):
+            self.store.record_exit_fill(
+                position["position_id"], "exit-time-before-open",
+                51000, 0.01, "manual",
+                closed_at="2000-01-01T00:00:00+00:00",
+            )
+        self.assertIsNotNone(self.store.get_position("BTC-USDT-SWAP"))
+        self.assertEqual(self.store.get_account()["cash_balance"], before)
+        self.assertEqual(self.store.list_trades(), [])
+
+    def test_exit_retry_normalizes_equivalent_timezone(self):
+        position = self._open_test_position("BUY")
+        first = self.store.record_exit_fill(
+            position["position_id"], "exit-time-retry",
+            51000, 0.01, "manual",
+            closed_at="2027-01-01T10:00:00+00:00",
+        )
+        second = self.store.record_exit_fill(
+            position["position_id"], "exit-time-retry",
+            51000, 0.01, "manual",
+            closed_at="2027-01-01T13:00:00+03:00",
+        )
+        self.assertTrue(first["applied"])
+        self.assertFalse(second["applied"])
+        self.assertEqual(len(self.store.list_trades()), 1)
 
     def test_exit_fill_is_idempotent(self):
         position = self._open_test_position("BUY")
