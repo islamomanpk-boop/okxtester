@@ -8,6 +8,7 @@ from pathlib import Path
 
 from paper_account_store import PaperAccountStore
 from paper_execution_gateway import PaperExecutionGateway
+from okx_paper_market_data_adapter import parse_mark_price_message
 
 
 NOW = 1_800_000_000.0
@@ -60,6 +61,32 @@ class PaperExecutionGatewayTests(unittest.TestCase):
             100, 90, 120, self.marks(**{"BTC-USDT-SWAP": 100}),
         )
 
+    def test_okx_mark_adapter_output_feeds_gateway_directly(self):
+        payload = {
+            "arg": {"channel": "mark-price", "instId": "BTC-USDT-SWAP"},
+            "data": [{"markPx": "100", "ts": str(int(NOW * 1000))}],
+        }
+        marks = parse_mark_price_message(payload)
+        result = self.gateway.submit_order(
+            "adapter-order", "adapter-client", "BTC-USDT-SWAP", "BUY",
+            100, 90, 120, marks,
+        )
+        self.assertTrue(result["approved"])
+        self.assertEqual(result["order"]["status"], "NEW")
+        self.assertEqual(marks["BTC-USDT-SWAP"]["timestamp"], NOW)
+
+    def test_stale_okx_mark_adapter_output_blocks_gateway_order(self):
+        payload = {
+            "arg": {"channel": "mark-price", "instId": "BTC-USDT-SWAP"},
+            "data": [{"markPx": "100", "ts": str(int((NOW - 10) * 1000))}],
+        }
+        marks = parse_mark_price_message(payload)
+        with self.assertRaisesRegex(ValueError, "Stale mark price"):
+            self.gateway.submit_order(
+                "stale-adapter-order", "stale-adapter-client",
+                "BTC-USDT-SWAP", "BUY", 100, 90, 120, marks,
+            )
+        self.assertIsNone(self.store.get_order("stale-adapter-order"))
     def test_submit_creates_risk_approved_new_order(self):
         result = self.submit_long()
         self.assertTrue(result["approved"])
