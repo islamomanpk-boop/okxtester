@@ -8,7 +8,11 @@ from pathlib import Path
 
 from paper_account_store import PaperAccountStore
 from paper_execution_gateway import PaperExecutionGateway
-from okx_paper_market_data_adapter import (\n    ConfirmedCandle1mStream,\n    ConfirmedHigherTimeframeBuilder,\n    parse_mark_price_message,\n)
+from okx_paper_market_data_adapter import (
+    ConfirmedCandle1mStream,
+    ConfirmedHigherTimeframeBuilder,
+    parse_mark_price_message,
+)
 
 
 NOW = 1_800_000_000.0
