@@ -759,6 +759,8 @@ class PaperAccountStore:
         funding_pnl = float(funding_pnl)
         if not math.isfinite(funding_pnl):
             raise ValueError("funding_pnl must be finite")
+        if closed_at is not None:
+            closed_at = _validated_utc_timestamp("closed_at", closed_at)
 
         with self._connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
