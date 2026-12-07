@@ -114,6 +114,16 @@ class PaperExecutionGatewayTests(unittest.TestCase):
         self.assertEqual(position["stop_price"], 90)
         self.assertEqual(position["target_price"], 120)
 
+    def test_better_fill_price_allows_original_smaller_order_quantity(self):
+        submitted = self.submit_long()
+        result = self.gateway.record_fill(
+            "order-1", "fill-better-price", 95, submitted["quantity"],
+            self.marks(**{"BTC-USDT-SWAP": 100}),
+        )
+        self.assertTrue(result["applied"])
+        position = self.store.get_position("BTC-USDT-SWAP")
+        self.assertAlmostEqual(position["quantity"], submitted["quantity"])
+
     def test_fill_rechecks_actual_fill_price(self):
         submitted = self.submit_long()
         with self.assertRaisesRegex(ValueError, "risk-approved quantity"):
