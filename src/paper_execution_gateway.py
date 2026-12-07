@@ -281,14 +281,26 @@ class PaperExecutionGateway:
             order = self.store.get_order(order_id)
             if order is None:
                 raise ValueError("Order does not exist")
-            if order["status"] != "NEW":
-                raise ValueError("Only NEW orders can be filled")
-
             details = json.loads(order["details_json"])
             if details.get("gateway") != "paper-execution-gateway-v1":
                 raise ValueError("Order was not created by this gateway")
             stop = details.get("stop_price")
             target = details.get("target_price")
+
+            # A FILLED order may only pass through the store event-ID
+            # idempotency check. New or changed fills remain rejected.
+            if order["status"] == "FILLED":
+                return self.store.record_entry_fill(
+                    order_id=order_id,
+                    fill_id=fill_id,
+                    fill_price=fill_price,
+                    fill_quantity=fill_quantity,
+                    filled_at=filled_at,
+                    stop_price=stop,
+                    target_price=target,
+                )
+            if order["status"] != "NEW":
+                raise ValueError("Only NEW orders can be filled")
             self._validate_bracket(order["side"], fill_price, stop, target)
 
             required_assets = {order["asset"]}
