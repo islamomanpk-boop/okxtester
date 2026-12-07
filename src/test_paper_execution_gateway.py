@@ -257,6 +257,18 @@ class PaperExecutionGatewayTests(unittest.TestCase):
         self.assertEqual(self.store.get_order("order-1")["status"], "NEW")
         self.assertIsNone(self.store.get_position("BTC-USDT-SWAP"))
 
+    def test_partial_fill_is_rejected_without_mutation(self):
+        submitted = self.submit_long()
+        with self.assertRaisesRegex(ValueError, "Only full order fills"):
+            self.gateway.record_fill(
+                "order-1", "partial-fill", 100,
+                submitted["quantity"] * 0.99,
+                self.marks(**{"BTC-USDT-SWAP": 100}),
+            )
+        self.assertEqual(self.store.get_order("order-1")["status"], "NEW")
+        self.assertIsNone(self.store.get_position("BTC-USDT-SWAP"))
+        self.assertEqual(self.store.list_fills(), [])
+
     def test_short_order_persists_short_bracket(self):
         result = self.gateway.submit_order(
             "short-1", "short-client-1", "ETH-USDT-SWAP", "SELL",
