@@ -35,12 +35,34 @@ class WatchdogSnapshotTests(unittest.TestCase):
             )
             self.assertEqual(latest_record_age_seconds(raw, now=now), 30.0)
 
+    def test_later_control_record_does_not_mask_stale_market_data(self):
+        now = datetime(2026, 12, 7, 15, 5, 0, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            raw = Path(directory) / "events.jsonl"
+            raw.write_text(
+                json.dumps({"record_type": "market_data", "received_at_utc": "2026-12-07T15:00:00Z"}) + "\\n" +
+                json.dumps({"record_type": "connection_lifecycle", "at_utc": "2026-12-07T15:04:59Z"}) + "\\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(latest_record_age_seconds(raw, now=now), 300.0)
+
+    def test_missing_market_data_is_rejected_even_with_recent_control_record(self):
+        now = datetime(2026, 12, 7, 15, 0, 30, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            raw = Path(directory) / "events.jsonl"
+            raw.write_text(
+                json.dumps({"record_type": "connection_lifecycle", "at_utc": "2026-12-07T15:00:29Z"}) + "\\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "no market_data"):
+                latest_record_age_seconds(raw, now=now)
+
     def test_incomplete_latest_jsonl_record_fails_closed(self):
         now = datetime(2026, 12, 7, 15, 0, 30, tzinfo=timezone.utc)
         with tempfile.TemporaryDirectory() as directory:
             raw = Path(directory) / "events.jsonl"
             raw.write_text(
-                '{"received_at_utc":"2026-12-07T15:00:00Z"}\n{"partial":',
+                '{"record_type":"market_data","received_at_utc":"2026-12-07T15:00:00Z"}\n{"partial":',
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "incomplete or invalid"):
