@@ -226,7 +226,7 @@ class HigherTimeframeBuilderTests(unittest.TestCase):
     def test_builds_4h_and_1d_only_after_all_source_minutes(self):
         from okx_paper_market_data_adapter import ConfirmedHigherTimeframeBuilder
         builder = ConfirmedHigherTimeframeBuilder(["4h", "1d"])
-        start = 1_800_000_000_000
+        start = 1_799_971_200_000  # UTC midnight boundary
         result = []
         for minute in range(24 * 60):
             result.extend(builder.ingest([
