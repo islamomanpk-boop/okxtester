@@ -9,7 +9,7 @@ class RawReconciliationTests(unittest.TestCase):
     def make_record(self, rows=None):
         raw = json.dumps({
             "arg": {"channel": "trades", "instId": "BTC-USDT-SWAP"},
-            "data": rows or [{"instId": "BTC-USDT-SWAP", "ts": "123", "tradeId": "x"}],
+            "data": rows or [{"instId": "BTC-USDT-SWAP", "ts": "123", "tradeId": "x", "px": "1", "sz": "2", "side": "buy"}],
         }, separators=(",", ":"))
         return {
             "record_type": "market_data", "raw_payload": raw,
@@ -22,8 +22,8 @@ class RawReconciliationTests(unittest.TestCase):
         self.assertEqual(reconcile_records([self.make_record()])["issue_count"], 0)
 
     def test_multi_row_raw_payload_matches_individual_normalized_record(self):
-        rows = [{"instId": "ETH-USDT-SWAP", "ts": "122"},
-                {"instId": "BTC-USDT-SWAP", "ts": "123"}]
+        rows = [{"instId": "ETH-USDT-SWAP", "ts": "122", "px": "1", "sz": "2", "side": "sell", "tradeId": "y"},
+                {"instId": "BTC-USDT-SWAP", "ts": "123", "px": "1", "sz": "2", "side": "buy", "tradeId": "x"}]
         self.assertEqual(reconcile_records([self.make_record(rows)])["issue_count"], 0)
 
     def test_hash_mismatch_detected(self):
@@ -58,7 +58,7 @@ class RawReconciliationTests(unittest.TestCase):
         payload = {
             "arg": {"channel": "books", "instId": "SOL-USDT-SWAP"},
             "action": "snapshot",
-            "data": [{"ts": "1796654269200", "asks": [], "bids": []}],
+            "data": [{"ts": "1796654269200", "asks": [], "bids": [], "seqId": 10, "prevSeqId": -1}],
         }
         raw = json.dumps(payload, separators=(",", ":"))
         record = {
@@ -72,7 +72,7 @@ class RawReconciliationTests(unittest.TestCase):
     def test_row_inst_id_takes_precedence_over_envelope(self):
         payload = {
             "arg": {"channel": "trades", "instId": "SOL-USDT-SWAP"},
-            "data": [{"instId": "BTC-USDT-SWAP", "ts": "123"}],
+            "data": [{"instId": "BTC-USDT-SWAP", "ts": "123", "px": "1", "sz": "2", "side": "buy", "tradeId": "x"}],
         }
         raw = json.dumps(payload, separators=(",", ":"))
         record = {
